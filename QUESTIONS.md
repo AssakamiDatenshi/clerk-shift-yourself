@@ -25,3 +25,8 @@
 10. An intern cannot be demoted: that sector wipes the reputation instead.
 11. Promotion happens in the morning. A better business card lowers the thresholds a little and
     raises all reputation earned.
+12. Without a watch there is no clock and no lunch notice. Clues: walking colleagues head to the
+    canteen, and after the punctual window the stomach "growls". Lunch on time with a watch gives a
+    status bonus and unlocks the proper lunch. Free tea counts as lunch.
+13. The assistant carries one delivery at a time (including bringing signatures back). While he
+    carries it, the deadline does not apply.

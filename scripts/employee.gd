@@ -29,7 +29,8 @@ func frame() -> int:
 	return int(anim * 1.5) % 2  # sitting people type slowly
 
 
-func update(delta: float, map: FloorMap, hero: Vector2) -> void:
+## gathering: canteen cells; during lunch walking people drift there (a clue without a watch).
+func update(delta: float, map: FloorMap, hero: Vector2, gathering: Array = []) -> void:
 	anim += delta
 	if not walker:
 		return
@@ -41,7 +42,8 @@ func update(delta: float, map: FloorMap, hero: Vector2) -> void:
 		anim = 0.0
 		wait -= delta
 		if wait <= 0.0:
-			path = map.path_to(map.cell_of(pos), map.random_free_cell())
+			var goal := map.random_free_cell() if gathering.is_empty() else gathering.pick_random() as Vector2i
+			path = map.path_to(map.cell_of(pos), goal)
 			wait = 1.0 + randf() * 3.0
 		return
 	step_along(delta, Balance.WALKER_SPEED)

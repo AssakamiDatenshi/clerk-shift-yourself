@@ -202,7 +202,8 @@
     "cheap": "Simple lunch - ${n}",
     "good": "Proper lunch - ${n}",
     "result": "Lunch with colleagues: reputation {rep}, suspicion goes down.",
-    "intern": "Interns do not get a lunch break."
+    "intern": "Interns do not get a lunch break.",
+    "hint_nowatch": "Your stomach is growling. Colleagues are already in the canteen."
   },
   "minigame": {
     "sort_title": "Sorting: {a}/{b}",

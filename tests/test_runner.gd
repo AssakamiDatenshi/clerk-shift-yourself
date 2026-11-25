@@ -45,6 +45,7 @@ func _run() -> void:
 	await _check_scenes()
 	await _check_office()
 	await _check_street()
+	await _check_floor_play()
 
 
 func _check_scripts() -> void:
@@ -271,3 +272,77 @@ func _check_career() -> void:
 	var plain := GameState.threshold(2)
 	GameState.run["card"]["paper"] = 2
 	check(GameState.threshold(2) < plain, "career: business card does not help")
+
+
+## On every floor: every kind of task is finished by walking the real scene, lunch and
+## the assistant work.
+func _check_floor_play() -> void:
+	for level in GameState.positions.size():
+		GameState.new_run("Test")
+		GameState.run["level"] = level
+		GameState.run["money"] = 1000
+		GameState.run["watch"] = true
+		var tag := "play %d: " % (level + 1)
+		var office: Node = load("res://scenes/office.tscn").instantiate()
+		add_child(office)
+		await frames(3)
+		check((office.assistant != null) == (level >= Balance.ASSISTANT_FROM_LEVEL), tag + "assistant presence")
+		for type in Balance.LEVEL_TASKS[level]:
+			office.tasks.active.clear()
+			var task: Dictionary = office.tasks.add_offer(type, office.people[0].info["id"])
+			office.tasks.take(task)
+			var guard := 0
+			while office.tasks.active.has(task) and guard < 8:
+				guard += 1
+				var points: Array = office.target_points()
+				check(points.size() == 1, tag + "no marker for " + type)
+				var step: Dictionary = office.tasks.step_of(task)
+				if step.has("person"):
+					office.interact({"kind": "person", "person": office.people.filter(
+						func(e): return e.info["id"] == step["person"])[0]})
+				else:
+					office.use_object(step["object"])
+					if is_instance_valid(office.minigame) and not office.minigame.is_queued_for_deletion():
+						var game: Node = office.minigame
+						while not game.is_queued_for_deletion():
+							if game.mode == "sort":
+								game.press(game.SORT_KEYS[game.current])
+							elif game.mode == "report":
+								game.press(game.sequence[game.count])
+							else:
+								game.marker = game.zone + 0.01
+								game.press("action")
+					elif step.get("game", "") == "decision":
+						choice_menu(office.modal).choose()
+				await frames(2)
+			check(not office.tasks.active.has(task), tag + "stuck on " + type)
+		if office.assistant:
+			office.tasks.active.clear()
+			var errand: Dictionary = office.tasks.add_offer("deliver", office.people[0].info["id"])
+			office.tasks.take(errand)
+			var done_before: int = office.tasks.done
+			office.give_to_assistant(errand)
+			check(office.assistant.is_busy(), tag + "assistant did not take the papers")
+			for _i in 600:
+				office._update_assistant(0.1)
+				if not office.assistant.is_busy():
+					break
+			check(office.tasks.done == done_before + 1, tag + "assistant did not deliver")
+		if level >= Balance.LUNCH_FROM_LEVEL:
+			office.elapsed = Balance.DAY_SECONDS * float(Balance.LUNCH_START + 5 - Balance.DAY_START) \
+				/ (Balance.DAY_END - Balance.DAY_START)
+			check(office.lunch.is_open(office.clock()), tag + "lunch closed at lunch time")
+			office.use_object("cafeteria")
+			choice_menu(office.modal).choose()
+			check(office.lunch.eaten and GameState.run["counters"]["lunches"] == 1, tag + "lunch not eaten")
+			await frames(2)
+		office.queue_free()
+		await frames(2)
+	GameState.new_run("Test")
+	GameState.run["level"] = 1
+	GameState.run["rep"] = 100
+	var lunch: RefCounted = load("res://scripts/lunch.gd").new()
+	lunch.level = 1
+	lunch.update(Balance.LUNCH_END + 1)
+	lunch.update(Balance.LUNCH_END + 2)
+	check(GameState.run["counters"]["missed_lunch"] == 1 and GameState.run["rep"] < 100, "lunch: miss")

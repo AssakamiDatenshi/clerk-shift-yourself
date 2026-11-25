@@ -38,3 +38,8 @@
 ## Stage 10 - promotion
 - With enough reputation the next morning shows the welcome screen with the new mechanics,
   then the hero moves to the next floor with its own palette, people and tasks.
+
+## Stage 11 - the other floors
+- Open space (reports), glass meeting rooms (meetings, signatures), top floors (decisions), roof.
+- Lunch from the clerk level: canteen, time window, penalty for missing it, watch bonus.
+- The assistant from the manager level: runs around near you and delivers papers you hand over.

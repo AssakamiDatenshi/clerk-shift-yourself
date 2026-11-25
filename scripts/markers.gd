@@ -25,6 +25,13 @@ func _draw() -> void:
 			draw_rect(Rect2(top - Vector2(4, 1), Vector2(10, 16)), Color.BLACK)
 			draw_rect(Rect2(top, Vector2(2, 8)), Color("ff9f1c"))
 			draw_rect(Rect2(top + Vector2(0, 11), Vector2(2, 2)), Color("ff9f1c"))
+	if office.assistant:
+		var at: Vector2 = office.assistant.pos + offset
+		if VIEW.grow(-6).has_point(at):
+			draw_string_outline(font, at + Vector2(-60, -24), str(office.assistant.info["name"]),
+				HORIZONTAL_ALIGNMENT_CENTER, 120, 8, 4, Color.BLACK)
+			draw_string(font, at + Vector2(-60, -24), str(office.assistant.info["name"]),
+				HORIZONTAL_ALIGNMENT_CENTER, 120, 8, Color("7dffcf"))
 	var inner := VIEW.grow(-10)
 	for point in office.target_points():
 		var at: Vector2 = point + offset

@@ -12,16 +12,20 @@ const Minigame := preload("res://scripts/minigame.gd")
 const Talk := preload("res://scripts/talk.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Markers := preload("res://scripts/markers.gd")
+const Assistant := preload("res://scripts/assistant.gd")
+const Lunch := preload("res://scripts/lunch.gd")
 const GradeShader := preload("res://scripts/color_grade.gdshader")
 const VIEW := Rect2(0, 24, 480, 336)  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
-	"meeting_table": "prompt_meeting", "elevator": "prompt_exit"}
+	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch"}
 
 var level := 0
 var map := FloorMap.new()
 var player := Player.new()
 var people: Array = []
 var tasks := TaskManager.new()
+var lunch := Lunch.new()
+var assistant: Assistant
 var hud: Control
 var camera := Vector2.ZERO
 var modal: Control          # dialog window: the day clock stops
@@ -56,6 +60,11 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(self)
 	tasks.notify.connect(hud.toast)
+	lunch.level = level
+	lunch.notify.connect(hud.toast)
+	if level >= Balance.ASSISTANT_FROM_LEVEL:
+		assistant = Assistant.new()
+		assistant.create(map.free_neighbours(map.spawn)[0], map)
 	Sound.ambience("office")
 	_update_camera()
 
@@ -104,7 +113,19 @@ func time_text() -> String:
 
 
 func status_text() -> String:
-	return Texts.t("debug.hint") if OS.is_debug_build() else ""
+	var lines: Array = []
+	if lunch.applies() and GameState.run["watch"]:
+		if lunch.eaten:
+			lines.append(Texts.t("hud.lunch_done"))
+		elif lunch.is_open(clock()):
+			lines.append(Texts.t("hud.lunch_now", {"t": clock_string(Balance.LUNCH_END)}))
+		elif clock() < Balance.LUNCH_START:
+			lines.append(Texts.t("hud.lunch_in", {"n": Balance.LUNCH_START - clock()}))
+	if assistant:
+		lines.append(Texts.t("hud.assistant_busy" if assistant.is_busy() else "hud.assistant_free"))
+	if OS.is_debug_build():
+		lines.append(Texts.t("debug.hint"))
+	return "\n".join(lines)
 
 
 func _process(delta: float) -> void:
@@ -117,8 +138,10 @@ func _process(delta: float) -> void:
 		if not _alive(minigame):
 			input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		player.update(delta, input, map)
+		var gathering: Array = map.cells_of("cafeteria") if lunch.is_open(clock()) else []
 		for employee in people:
-			employee.update(delta, map, player.pos)
+			employee.update(delta, map, player.pos, gathering)
+		_update_assistant(delta)
 		advance_time(delta)
 	var target := nearest()
 	prompt.text = "" if target.is_empty() or busy() else "[E] " + str(target["label"])
@@ -129,6 +152,7 @@ func _process(delta: float) -> void:
 func advance_time(delta: float) -> void:
 	elapsed += delta
 	tasks.update(delta)
+	lunch.update(clock())
 	# the task behind an open mini-game may have expired
 	if _alive(minigame) and not tasks.active.has(minigame_task):
 		minigame.close(false)
@@ -143,6 +167,7 @@ func end_day() -> void:
 		minigame.close(false)
 	if _alive(modal):
 		modal.queue_free()
+	lunch.miss()
 	var result := tasks.finish_day()
 	day_over = true
 	prompt.text = ""
@@ -158,7 +183,46 @@ func end_day() -> void:
 
 
 func _summary_extra() -> Array:
-	return []
+	return [Texts.t("summary.lunch_missed", {"n": Balance.LUNCH_MISS_REP})] if lunch.missed else []
+
+
+func person_position(id: String) -> Vector2:
+	for employee in people:
+		if employee.info["id"] == id:
+			return employee.pos
+	return Vector2.ZERO
+
+
+func _update_assistant(delta: float) -> void:
+	if not assistant:
+		return
+	var finished := assistant.work(delta, map, player.pos, person_position(assistant.target_id))
+	if not finished.is_empty() and tasks.active.has(finished):
+		finished["with_assistant"] = false
+		hud.toast(Texts.t("tasks.assistant_done"))
+		tasks.advance(finished)
+
+
+func give_to_assistant(task: Dictionary) -> void:
+	if not assistant or assistant.is_busy():
+		return
+	var id: String = tasks.step_of(task)["person"]
+	assistant.carry(task, id, person_position(id), map)
+	hud.toast(Texts.t("tasks.given_assistant"))
+
+
+## The assistant comes second: anything else within reach wins over him.
+func _assistant_dialog() -> void:
+	var options: Array = []
+	var line := Texts.t("talk.assistant_wait")
+	if not assistant.is_busy():
+		var carryable := tasks.carryable()
+		line = Texts.t("talk.assistant_none" if carryable.is_empty() else "talk.assistant")
+		for task in carryable:
+			options.append({"text": Texts.t("talk.give", {"title": tasks.title(task)}),
+				"call": give_to_assistant.bind(task)})
+	options.append({"text": Texts.t("talk.leave")})
+	modal = Dialog.open(self, assistant.info["name"], line, options)
 
 
 func _leave_office() -> void:
@@ -193,6 +257,11 @@ func nearest() -> Dictionary:
 			var key := "office.prompt_offer" if offering and not wanted else "office.prompt_talk"
 			best = {"kind": "person", "person": employee,
 				"label": Texts.t(key, {"name": employee.info["name"]})}
+	if assistant:
+		var reach: float = player.pos.distance_to(assistant.pos)
+		if reach <= Balance.INTERACT_RADIUS and reach + 200.0 < best_score:
+			best_score = reach + 200.0
+			best = {"kind": "assistant", "label": Texts.t("office.prompt_talk", {"name": assistant.info["name"]})}
 	for cell in map.objects:
 		var object: String = map.objects[cell]
 		if not OBJECT_PROMPTS.has(object):
@@ -221,7 +290,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func interact(target: Dictionary) -> void:
 	if target.is_empty():
 		return
-	if target["kind"] == "person":
+	if target["kind"] == "assistant":
+		_assistant_dialog()
+	elif target["kind"] == "person":
 		var info: Dictionary = target["person"].info
 		var task := tasks.task_for_person(info["id"])
 		if task.is_empty():
@@ -238,6 +309,9 @@ func use_object(object: String) -> void:
 			{"text": Texts.t("office.exit_no")},
 			{"text": Texts.t("office.exit_yes"), "call": end_day}])
 		return
+	if object == "cafeteria":
+		_canteen()
+		return
 	var task := tasks.task_for_object(object)
 	if task.is_empty():
 		var nothing := {"shelf": "shelf_nothing", "sort_table": "shelf_nothing",
@@ -251,6 +325,36 @@ func use_object(object: String) -> void:
 			_decide(task)
 		var game:
 			start_minigame(task, game)
+
+
+func _canteen() -> void:
+	var title := Texts.t("lunch.title")
+	var text := ""
+	if not lunch.applies():
+		text = Texts.t("lunch.intern")
+	elif lunch.eaten:
+		text = Texts.t("lunch.eaten")
+	elif not lunch.is_open(clock()):
+		text = Texts.t("lunch.closed", {"a": clock_string(Balance.LUNCH_START),
+			"b": clock_string(Balance.LUNCH_END)}) if GameState.run["watch"] else Texts.t("lunch.closed_nowatch")
+	if text != "":
+		modal = Dialog.open(self, title, text, [{"text": Texts.t("common.ok")}])
+		return
+	var good_allowed: bool = GameState.run["watch"] and lunch.punctual(clock())
+	var options: Array = [
+		{"text": Texts.t("lunch.good", {"n": Balance.LUNCH_GOOD_COST}),
+			"enabled": good_allowed and GameState.can_pay(Balance.LUNCH_GOOD_COST), "call": _eat.bind("good")},
+		{"text": Texts.t("lunch.cheap", {"n": Balance.LUNCH_CHEAP_COST}),
+			"enabled": GameState.can_pay(Balance.LUNCH_CHEAP_COST), "call": _eat.bind("cheap")},
+		{"text": Texts.t("lunch.tea"), "call": _eat.bind("tea")},
+		{"text": Texts.t("common.back")}]
+	modal = Dialog.open(self, title, Texts.t("lunch.open"), options)
+
+
+func _eat(meal: String) -> void:
+	var rep := lunch.eat(meal, clock())
+	Sound.play("done")
+	hud.toast(Texts.t("lunch.result", {"rep": "%+d" % rep}))
 
 
 func start_minigame(task: Dictionary, game: String) -> void:
@@ -337,6 +441,9 @@ func _actors() -> Array:
 		var bob: Vector2 = Vector2.ZERO if employee.walker else Vector2(0, employee.frame())
 		actors.append({"y": employee.pos.y, "pos": employee.pos + sit + bob, "look": employee.look,
 			"dir": employee.dir, "frame": employee.frame() if employee.walker else 0})
+	if assistant:
+		actors.append({"y": assistant.pos.y, "pos": assistant.pos, "look": assistant.look,
+			"dir": assistant.dir, "frame": int(assistant.anim * 7.0) % 2})
 	actors.sort_custom(func(a, b): return a["y"] < b["y"])
 	return actors
 
