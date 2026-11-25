@@ -23,3 +23,9 @@
 
 ## Language change
 - On request the whole project was switched from Russian to English.
+
+## Stages 7 and 8 - night street, suspicion, elimination
+- The day ends on a neon street: bar, watches, cards, tailor, salon, car dealer, alley, home.
+  One action per place per evening; locked places say which position opens them.
+- Elimination in the alley, announced the next morning; nothing violent is shown.
+- Suspicion grows with relations, reputation and earlier cases, and fades every morning.

@@ -271,3 +271,36 @@ func draw_tile(ci: CanvasItem, tile: String, pos: Vector2, level: int = 0, varia
 			_px(ci, pos, 5, 9, 4, 1, Color("8d8d99"))
 		_:
 			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color.MAGENTA)
+
+
+# ---------------------------------------------------------------- cars
+
+## pos is the bottom-left corner of a car (placeholder 96x48), facing right.
+## Files: street/car_1.png (Lada), car_2.png (German), car_ferrari.png, car_lambo.png.
+func draw_car(ci: CanvasItem, pos: Vector2, tier: int, model: String) -> void:
+	pos = pos.round()
+	var sprite := texture("street/car_" + (model if model != "" else str(tier)))
+	if sprite:
+		ci.draw_texture(sprite, pos - Vector2(0, sprite.get_height()))
+		return
+	var body: Color = [Color("777777"), Color("8c8f5a"), Color("3b4f6e"), Color("d61f30")][tier]
+	if model == "lambo":
+		body = Color("f4c20d")
+	var top := pos + Vector2(0, -48)
+	if tier >= 3:  # low and wide
+		ci.draw_rect(Rect2(top + Vector2(24, 14), Vector2(40, 12)), body.lightened(0.1))
+		ci.draw_rect(Rect2(top + Vector2(30, 16), Vector2(28, 8)), Color("9fe6ff"))
+		ci.draw_rect(Rect2(top + Vector2(0, 26), Vector2(96, 14)), body)
+	else:
+		ci.draw_rect(Rect2(top + Vector2(18, 4), Vector2(48, 20)), body)
+		ci.draw_rect(Rect2(top + Vector2(22, 8), Vector2(18, 14)), Color("9fe6ff"))
+		ci.draw_rect(Rect2(top + Vector2(44, 8), Vector2(18, 14)), Color("9fe6ff"))
+		ci.draw_rect(Rect2(top + Vector2(0, 22), Vector2(96, 18)), body)
+		if tier == 1:  # rust
+			ci.draw_rect(Rect2(top + Vector2(8, 30), Vector2(10, 6)), Color("7a4326"))
+			ci.draw_rect(Rect2(top + Vector2(60, 26), Vector2(8, 4)), Color("7a4326"))
+	for wheel in [14, 66]:
+		ci.draw_rect(Rect2(top + Vector2(wheel, 34), Vector2(16, 14)), Color("0b0b10"))
+		ci.draw_rect(Rect2(top + Vector2(wheel + 5, 38), Vector2(6, 6)), Color("b9bec9"))
+	ci.draw_rect(Rect2(top + Vector2(92, 28), Vector2(4, 5)), Color("fff3a0"))
+	ci.draw_rect(Rect2(top + Vector2(0, 28), Vector2(4, 5)), Color("ff4040"))

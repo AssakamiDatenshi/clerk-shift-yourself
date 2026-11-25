@@ -4,6 +4,7 @@ extends Node
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Staff := preload("res://scripts/staff.gd")
 const TaskManager := preload("res://scripts/task_manager.gd")
+const Suspicion := preload("res://scripts/suspicion.gd")
 
 var failures: Array = []
 
@@ -37,8 +38,10 @@ func _run() -> void:
 	_check_scripts()
 	_check_floors()
 	_check_tasks()
+	_check_suspicion()
 	await _check_scenes()
 	await _check_office()
+	await _check_street()
 
 
 func _check_scripts() -> void:
@@ -168,3 +171,67 @@ func _check_office() -> void:
 	check(office.day_over and office.busy(), "office: the day does not end")
 	office.queue_free()
 	await frames(2)
+
+
+func _check_suspicion() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 1
+	var target: Dictionary = Suspicion.targets(1)[0]
+	check(target["key"], "suspicion: key characters are not first")
+	var neutral := Suspicion.gain(target)
+	GameState.change_relation(target["id"], -4)
+	check(Suspicion.gain(target) > neutral, "suspicion: bad relations do not add")
+	GameState.change_relation(target["id"], 8)
+	check(Suspicion.gain(target) < neutral, "suspicion: good relations do not help")
+	var before := Staff.alive(1).size()
+	Suspicion.plan(target)
+	check(GameState.run["suspicion"] == 0, "suspicion: applied before the morning")
+	GameState.start_new_day()
+	check(GameState.run["suspicion"] > 0, "suspicion: not applied")
+	check(Staff.alive(1).size() == before - 1, "suspicion: target still alive")
+	check(str(GameState.run["news"]).contains(target["name"]), "suspicion: no announcement")
+	var high: int = GameState.run["suspicion"]
+	GameState.start_new_day()
+	check(GameState.run["suspicion"] == high - Balance.SUSPICION_DAILY_DECAY, "suspicion: no daily decay")
+	while Suspicion.can_eliminate(1):
+		Suspicion.plan(Suspicion.targets(1)[0])
+		GameState.start_new_day()
+	check(Staff.alive(1).size() == Balance.MIN_STAFF_ALIVE, "suspicion: staff limit")
+
+
+func choice_menu(window: Node) -> Node:
+	return window.find_children("*", "VBoxContainer", true, false)[0]
+
+
+## Walks into every place of the street and buys something.
+func _check_street() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 2
+	GameState.run["money"] = 100000
+	var street: Node = load("res://scenes/night_street.tscn").instantiate()
+	add_child(street)
+	await frames(3)
+	for place in street.PLACES:
+		var id: String = place[0]
+		street.pos.x = place[1]
+		check(street.nearby() == id, "street: cannot reach " + id)
+		street.enter(id)
+		check(street.busy(), "street: nothing happens at " + id)
+		if id != "home" and street.busy():
+			choice_menu(street.modal).choose()
+			await frames(2)
+			if id == "alley":
+				var menu := choice_menu(street.modal)
+				menu.index = 1
+				menu.choose()
+			check(street.visited.has(id), "street: nothing bought at " + id)
+		street.dim = 0.0
+		if street.busy():
+			street.modal.queue_free()
+		await frames(2)
+	check(GameState.run["watch"] and GameState.run["suit"] == 1 and GameState.run["car"] == 1, "street: shopping")
+	check(GameState.card_points() == 1 and GameState.run["pending_kill"] != "", "street: card or target")
+	street.queue_free()
+	await frames(2)
+	GameState.run["level"] = 0
+	check(GameState.unlocked("bar") and not GameState.unlocked("alley"), "street: intern locks")

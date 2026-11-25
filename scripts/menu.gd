@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func _continue() -> void:
 	if SaveManager.load_run():
-		GameState.go("office")
+		GameState.go("morning")
 
 
 func _process(delta: float) -> void:

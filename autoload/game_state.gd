@@ -2,6 +2,7 @@ extends Node
 ## State of the current run and the rules that change it.
 
 const SCENES := "res://scenes/%s.tscn"
+const Suspicion := preload("res://scripts/suspicion.gd")
 
 var run: Dictionary = {}
 var positions: Array = []
@@ -165,4 +166,43 @@ func decide(id: String, choice: String) -> void:
 func start_new_day() -> void:
 	run["day"] = int(run["day"]) + 1
 	run["talked"] = []
-	add_suspicion(-Balance.SUSPICION_DAILY_DECAY)
+	var news: Array = []
+	if int(run["suspicion"]) > 0:
+		add_suspicion(-Balance.SUSPICION_DAILY_DECAY)
+		news.append(Texts.t("morning.decay"))
+	var car_rep: int = Balance.CAR_MORNING_REP[int(run["car"])]
+	if car_rep > 0:
+		news.append(Texts.t("morning.car_rep", {"n": add_rep(car_rep)}))
+	news.append_array(Suspicion.resolve())
+	run["news"] = news
+
+
+## Scene that follows the morning news.
+func after_morning() -> String:
+	return "office"
+
+
+# ---------------------------------------------------------------- shopping
+
+func can_pay(price: int) -> bool:
+	return int(run["money"]) >= price
+
+
+func pay(price: int) -> bool:
+	if not can_pay(price):
+		return false
+	add_money(-price)
+	return true
+
+
+func visit_bar() -> void:
+	add_rep(Balance.BAR_REP)
+	add_suspicion(Balance.BAR_SUSPICION)
+	count("bars")
+
+
+func car_name() -> String:
+	var model: String = run["car_model"]
+	if not model.is_empty():
+		return Texts.t("street.car_" + model)
+	return str(Texts.raw("street.car_items")[int(run["car"])])

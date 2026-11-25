@@ -15,3 +15,9 @@
    follows the hero.
 5. Floor colourfulness is a shader on top of the picture, so your PNGs also turn grey in the basement.
    Draw sprites in full colour.
+6. Unlocks (`UNLOCK_LEVEL` in `data/balance.gd`): intern has only the bar; clerk gets watches,
+   cards, tailor, salon and the alley; manager gets the car dealer.
+7. The prompt says targets are key characters; the design says "most often" them. Targets are both
+   key characters (listed first) and four ordinary employees with the worst relations.
+8. I added a salon (haircut, glasses, grooming) to the street, because the design needs a place to
+   change appearance.

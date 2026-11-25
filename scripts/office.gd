@@ -162,9 +162,7 @@ func _summary_extra() -> Array:
 
 
 func _leave_office() -> void:
-	GameState.start_new_day()
-	SaveManager.save_run()
-	GameState.go("office")
+	GameState.go("night_street")
 
 
 func _update_camera() -> void:

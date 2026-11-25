@@ -1,0 +1,58 @@
+extends RefCounted
+## Eliminating rivals and the suspicion it brings. Nothing violent is ever shown.
+
+const Staff := preload("res://scripts/staff.gd")
+const OTHER_TARGETS := 4  # ordinary employees offered besides the key characters
+
+
+## Is there still somebody the hero can get rid of on his floor?
+static func can_eliminate(level: int) -> bool:
+	return Staff.alive(level).size() > Balance.MIN_STAFF_ALIVE
+
+
+## Key characters first, then the ordinary employees the hero gets on with worst.
+static func targets(level: int) -> Array:
+	var alive := Staff.alive(level)
+	var keys := alive.filter(func(person): return person["key"])
+	var others := alive.filter(func(person): return not person["key"])
+	others.sort_custom(func(a, b):
+		var first := GameState.relation(a["id"])
+		var second := GameState.relation(b["id"])
+		return first < second if first != second else str(a["id"]) < str(b["id"]))
+	return keys + others.slice(0, OTHER_TARGETS)
+
+
+## How much suspicion the disappearance of this person brings. Depends on past
+## interactions with them, on reputation and on how many went missing before.
+static func gain(info: Dictionary) -> int:
+	var relation := GameState.relation(info["id"])
+	var amount := float(Balance.KILL_BASE)
+	amount += Balance.KILL_PER_PREVIOUS * int(GameState.run["counters"]["kills"])
+	if relation < 0:
+		amount += -relation * Balance.KILL_PER_BAD_REL
+	else:
+		amount -= relation * Balance.KILL_PER_GOOD_REL
+	if info["key"]:
+		amount += Balance.KILL_KEY_EXTRA
+	amount -= Balance.KILL_REP_SHIELD * GameState.progress()
+	return maxi(Balance.KILL_MIN, roundi(amount))
+
+
+## Chosen in the evening, announced the next morning.
+static func plan(info: Dictionary) -> void:
+	GameState.run["pending_kill"] = info["id"]
+
+
+## Morning announcement. Returns the news lines.
+static func resolve() -> Array:
+	var id: String = GameState.run["pending_kill"]
+	if id.is_empty():
+		return []
+	var info := Staff.find(id)
+	var amount := gain(info)
+	GameState.run["pending_kill"] = ""
+	GameState.run["dead"].append(id)
+	GameState.count("kills")
+	GameState.add_suspicion(amount)
+	GameState.add_rep(Balance.KILL_REWARD_REP_KEY if info["key"] else Balance.KILL_REWARD_REP)
+	return [Texts.t("morning.murder", {"name": info["name"]}), Texts.t("morning.suspicion_up", {"n": amount})]
