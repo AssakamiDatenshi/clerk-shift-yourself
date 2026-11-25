@@ -47,3 +47,8 @@
 ## Stage 12 - finale
 - As the boss, finish 4 tasks and sit in the red chair: black shades, red leather, wooden desk,
   the assistant walks in with a red axe, cut to red and black. The run is recorded in statistics.
+
+## Stage 13 - saves and statistics
+- Autosave every morning (also on promotion and roulette), failure deletes the run, statistics
+  persist between runs. `tests/playthrough.tscn` plays the whole game from the menu to the finale
+  and compares each morning save with the run.
