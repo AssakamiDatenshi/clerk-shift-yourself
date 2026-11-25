@@ -1,14 +1,17 @@
-# Вопросы и решения
+# Questions and decisions
 
-## Противоречия и расхождения
-1. Файла `GAME_DESIGN.md` в папке не было: я скопировал в него «Клерк описание игры.txt» без правок.
-   Твои два .txt остались на месте и в git не добавлены.
+## Contradictions
+1. `GAME_DESIGN.md` was not in the folder: I made it from your design text file. Your two original
+   .txt files are untouched, still in Russian, and are not tracked by git.
+2. The start prompt asked for Russian game texts. You later asked for the whole project in English:
+   the newer request wins. `GAME_DESIGN.md` is now an English translation.
 
-## Решения
-1. Godot взят из `Pixel CLAY\godot` (4.7.2). Тот проект не менялся.
-2. У git не было имени и почты: задал их только для этого репозитория (`artur`, твоя почта).
-   Поменять: `git config user.name "..."`, `git config user.email "..."`.
-3. Окно: режим растяжения `canvas_items` + фильтр Nearest — пиксели чёткие, а русский текст читаемый.
-4. Спрайты 32×32 (по твоему уточнению). Этаж 30×21 клеток больше окна, поэтому камера следует за героем.
-5. Цветность этажей задаётся шейдером поверх картинки: твои PNG тоже станут серыми в подвале.
-   Рисуй спрайты в полном цвете.
+## Decisions
+1. Godot is taken from `Pixel CLAY\godot` (4.7.2). That project was not changed.
+2. Git had no name and email: I set them for this repository only (`artur`, your email).
+   Change with `git config user.name "..."` and `git config user.email "..."`.
+3. Window stretch mode `canvas_items` + Nearest filter: crisp pixels and readable text.
+4. Sprites are 32x32 (your clarification). A 30x21 floor is larger than the window, so the camera
+   follows the hero.
+5. Floor colourfulness is a shader on top of the picture, so your PNGs also turn grey in the basement.
+   Draw sprites in full colour.

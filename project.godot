@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/name="Клерк"
+config/name="Clerk"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7")
 

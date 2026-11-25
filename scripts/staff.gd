@@ -10,7 +10,7 @@ static func floor_data(level: int) -> Dictionary:
 
 
 ## Every person of a floor (including the ones already gone), keys first.
-## Fields: id, name, role, type, key, female, card, spot ("a", "b", "seat", "walk"), cell
+## Fields: id, name, role, type, key, card, spot ("a", "b", "seat", "walk"), cell
 static func list(level: int) -> Array:
 	var map := FloorMap.new()
 	map.load_floor(GameState.position_floor(level))
@@ -22,7 +22,7 @@ static func list(level: int) -> Array:
 		var id: String = key["id"]
 		result.append({"id": id, "name": Texts.t("key_people.%s.name" % id),
 			"role": Texts.t("key_people.%s.role" % id), "type": "key", "key": true,
-			"female": key["female"], "card": int(key["card"]),
+			"card": int(key["card"]),
 			"spot": letters[i], "cell": map.key_spots[letters[i]]})
 	var names: Array = Texts.raw("staff_names")
 	var types: Array = data["types"]
@@ -36,7 +36,7 @@ static func list(level: int) -> Array:
 		var type: String = types[i % types.size()]
 		result.append({"id": "f%d_%d" % [level, i], "name": person_name,
 			"role": Texts.t("roles." + type), "type": type, "key": false,
-			"female": person_name.ends_with("а"), "card": clampi(level + (i % 3) - 1, 0, 6),
+			"card": clampi(level + (i % 3) - 1, 0, 6),
 			"spot": spots[i][0], "cell": spots[i][1]})
 	return result
 

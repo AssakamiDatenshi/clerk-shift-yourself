@@ -50,7 +50,7 @@ func _check_scripts() -> void:
 
 
 func _check_scenes() -> void:
-	GameState.new_run("Тест")
+	GameState.new_run("Test")
 	for file in DirAccess.get_files_at("res://scenes"):
 		if not file.ends_with(".tscn"):
 			continue
@@ -96,7 +96,7 @@ func _check_floors() -> void:
 ## Every task type of every level can be completed; deadlines and the intern quota work.
 func _check_tasks() -> void:
 	for level in GameState.positions.size():
-		GameState.new_run("Тест")
+		GameState.new_run("Test")
 		GameState.run["level"] = level
 		var manager := TaskManager.new()
 		manager.setup(level, Staff.alive(level))
@@ -132,7 +132,7 @@ func _check_tasks() -> void:
 
 ## Plays inside a real office scene: interactions, a mini-game, the end of the day.
 func _check_office() -> void:
-	GameState.new_run("Тест")
+	GameState.new_run("Test")
 	var office: Node = load("res://scenes/office.tscn").instantiate()
 	add_child(office)
 	await frames(3)

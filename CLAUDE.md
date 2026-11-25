@@ -1,33 +1,37 @@
-# Клерк — правила проекта
+# Clerk - project rules
 
-Источник истины по игре: [GAME_DESIGN.md](GAME_DESIGN.md). Журнал: [PROGRESS.md](PROGRESS.md),
-решения: [QUESTIONS.md](QUESTIONS.md), замена арта и звука: [ASSETS.md](ASSETS.md).
+The source of truth about the game: [GAME_DESIGN.md](GAME_DESIGN.md). Log: [PROGRESS.md](PROGRESS.md),
+decisions: [QUESTIONS.md](QUESTIONS.md), replacing art and sound: [ASSETS.md](ASSETS.md).
 
-## Движок
-Godot 4.7.2 (GDScript, 2D, рендер gl_compatibility). Окно 1280×720, внутреннее разрешение 640×360.
+## Language
+Everything in the project is in English: game texts, documents, comments, names, commit messages.
 
-## Как запускать
-PowerShell из корня репозитория:
+## Engine
+Godot 4.7.2 (GDScript, 2D, gl_compatibility renderer). Window 1280x720, base resolution 640x360.
+
+## Run
+PowerShell, from the repository root:
 
     & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64.exe" --path .
 
-Проверка (без окна, код выхода 0 = всё хорошо):
+Headless check (exit code 0 means OK):
 
     & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/test_runner.tscn
 
-## Структура
-- `scenes/` — сцены (минимальные .tscn: корневой узел + скрипт, интерфейс строится кодом)
-- `scripts/` — логика: игрок, сотрудники, помощник, задачи, шкалы, подозрения, экраны
-- `data/` — `texts.json` (все тексты), `balance.gd` (все числа), должности, сотрудники, карты этажей
-- `assets/` — спрайты, звуки, шрифты (если файла нет, рисуется заглушка из кода)
-- `autoload/` — синглтоны: состояние забега, сохранения, статистика, звук, тексты, арт
-- `tests/` — автоматическая проверка
+## Folders
+- `scenes/` - scenes (minimal .tscn files: root node + script, UI is built in code)
+- `scripts/` - player, employees, assistant, tasks, scales, suspicion, screens
+- `data/` - `texts.json` (all texts), `balance.gd` (all numbers), positions, staff, floor maps
+- `assets/` - sprites, sounds, fonts (a missing file falls back to a code placeholder)
+- `autoload/` - singletons: run state, saves, statistics, sound, texts, art
+- `tests/` - automatic checks and a screenshot tool
 
-## Соглашения по коду
-- GDScript, отступы табами, статические типы там, где это не мешает.
-- Имена файлов и переменных — английские, snake_case. Комментарии — английские.
-- Ни одной строки игрового текста в .gd: только `Texts.t("ключ")`.
-- Ни одного числа баланса в .gd вне `data/balance.gd`.
-- Автозагрузки вместо `class_name`, чтобы проект запускался на чистом клоне.
-- Git: только ветка main, без перезаписи истории. Коммит после каждого этапа, сообщение на английском.
-- Сюжет и диалоги сверх описанного не придумывать. Насилие — только в финале, без деталей.
+## Code conventions
+- GDScript, tab indentation, static types where they do not get in the way.
+- File and variable names in snake_case.
+- No game text in .gd files: only `Texts.t("key")`.
+- No balance numbers outside `data/balance.gd`.
+- Use autoloads and `preload` instead of `class_name`, so a fresh clone runs without the editor.
+- Sprites: PNG from Aseprite, 32x32 grid, Nearest filter.
+- Git: main branch only, no history rewriting. Commit after each stage.
+- Do not invent a story or dialogue beyond the design. Violence only in the finale, without detail.

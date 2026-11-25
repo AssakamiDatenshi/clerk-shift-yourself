@@ -1,20 +1,25 @@
-# Журнал
+# Log
 
-## Этап 1 — каркас
-- Проект Godot 4.7.2, структура папок, документы, пустые автозагрузки, git.
+## Stage 1 - skeleton
+- Godot 4.7.2 project, folder structure, documents, empty autoloads, git.
 
-## Этап 2 — меню и ввод имени
-- Меню «Новая игра / Статистика / Выход» («Продолжить» появляется, если есть сохранение).
-- Ввод имени, имя сохраняется в состоянии забега. Окно 1280×720, фильтр Nearest.
-- `data/texts.json`, `data/balance.gd`, автопроверка `tests/test_runner.tscn`.
+## Stage 2 - menu and name input
+- Menu "New game / Statistics / Quit" ("Continue" appears when there is a save).
+- Name input stored in the run state. 1280x720 window, Nearest filter.
+- `data/texts.json`, `data/balance.gd`, headless check `tests/test_runner.tscn`.
 
-## Этап 3 — загрузочный экран
-- Зубрила за компьютером под дождём из бумаг, полоса загрузки, пропуск любой клавишей.
+## Stage 3 - loading screen
+- A nerd at a computer under a rain of papers, progress bar, any key skips.
 
-## Этап 4 — герой и офис
-- 5 этажей в `data/floors/*.txt` (30×21, тайл 32 px), камера следует за героем.
-- Ходьба в 4 стороны, столкновения, сидящие и ходящие сотрудники, ключевые персонажи с именами.
-- Серость подвала и яркость верхних этажей — шейдер, настройки в `data/positions.json`.
+## Stage 4 - hero and office
+- Five floors in `data/floors/*.txt` (30x21, 32 px tiles), the camera follows the hero.
+- Four-direction walking, collisions, seated and walking employees, named key characters.
+- Grey basement and brighter upper floors come from a shader, set in `data/positions.json`.
 
-## Этапы 5 и 6 — задачи и шкалы
-- Поручения со сроками, сортировка в архиве, мини-игры, репутация, деньги, время дня.
+## Stages 5 and 6 - tasks and scales
+- Assignments with deadlines, archive sorting and other mini-games, talking to colleagues.
+- Reputation with a promotion bar, money, working day timer, suspicion, end-of-day summary.
+- The two stages share one commit because the HUD and the tasks were built together.
+
+## Language change
+- On request the whole project was switched from Russian to English.

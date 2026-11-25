@@ -12,7 +12,7 @@ func _ready() -> void:
 	Stats.path = "user://test_stats.json"
 	SaveManager.path = "user://test_run.json"
 	Stats.load_stats()
-	GameState.new_run("Артур")
+	GameState.new_run("Arthur")
 	GameState.run["level"] = int(args[1])
 	GameState.run["money"] = 500
 	GameState.run["suspicion"] = 35

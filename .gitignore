@@ -1,6 +1,5 @@
 .godot/
 *.tmp
-# initial notes from the designer (GAME_DESIGN.md is the copy used by the project)
-*.txt.bak
+# the original Russian notes of the designer stay local (GAME_DESIGN.md is the project copy)
 /промт.txt
 /Клерк описание игры.txt

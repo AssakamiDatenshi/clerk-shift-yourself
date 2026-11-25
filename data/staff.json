@@ -1,12 +1,12 @@
 [
-  {"keys": [{"id": "zinaida", "female": true, "card": 1}, {"id": "gena", "female": false, "card": 0}],
+  {"keys": [{"id": "grimsby", "card": 1}, {"id": "gene", "card": 0}],
    "types": ["workaholic", "gossip", "sycophant", "workaholic", "sycophant", "gossip", "workaholic", "sycophant"]},
-  {"keys": [{"id": "bruhov", "female": false, "card": 2}, {"id": "maks", "female": false, "card": 3}],
+  {"keys": [{"id": "brooks", "card": 2}, {"id": "max", "card": 3}],
    "types": ["sycophant", "gossip", "workaholic", "workaholic", "sycophant", "gossip", "workaholic"]},
-  {"keys": [{"id": "polina", "female": true, "card": 3}, {"id": "eduard", "female": false, "card": 5}],
+  {"keys": [{"id": "paula", "card": 3}, {"id": "edward", "card": 5}],
    "types": ["gossip", "workaholic", "sycophant", "gossip", "workaholic", "sycophant", "workaholic"]},
-  {"keys": [{"id": "artemiy", "female": false, "card": 4}, {"id": "inga", "female": true, "card": 5}],
+  {"keys": [{"id": "sterling", "card": 4}, {"id": "inga", "card": 5}],
    "types": ["sycophant", "workaholic", "gossip", "sycophant", "workaholic", "gossip"]},
-  {"keys": [{"id": "boris", "female": false, "card": 5}, {"id": "roman", "female": false, "card": 6}],
+  {"keys": [{"id": "howard", "card": 5}, {"id": "roman", "card": 6}],
    "types": ["sycophant", "gossip", "workaholic", "sycophant", "gossip", "workaholic"]}
 ]
