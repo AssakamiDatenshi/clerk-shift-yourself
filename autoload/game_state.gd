@@ -27,7 +27,11 @@ func _setup_input() -> void:
 
 
 func go(scene: String) -> void:
-	get_tree().change_scene_to_file.call_deferred(SCENES % scene)
+	var path := SCENES % scene
+	if not ResourceLoader.exists(path):
+		push_warning("Scene is not made yet: " + scene)
+		path = SCENES % "menu"
+	get_tree().change_scene_to_file.call_deferred(path)
 
 
 func new_run(hero_name: String) -> void:

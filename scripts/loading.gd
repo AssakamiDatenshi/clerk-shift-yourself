@@ -1,0 +1,62 @@
+extends Control
+## Loading screen: papers rain on a nerd sitting at a computer.
+
+const UI := preload("res://scripts/ui.gd")
+const DURATION := 4.0
+const NEXT_SCENE := "menu"
+
+var time := 0.0
+var papers: Array = []
+var done := false
+
+
+func _ready() -> void:
+	Sound.ambience("office")
+	var tips: Array = Texts.raw("loading.tips")
+	UI.label(self, Texts.t("loading.title"), Vector2(0, 22), Vector2(640, 20), 16, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(self, tips.pick_random(), Vector2(0, 46), Vector2(640, 16), 10, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(self, Texts.t("loading.skip"), Vector2(0, 336), Vector2(640, 16), 9, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in 46:
+		papers.append({"x": 200.0 + randf() * 210.0, "y": -40.0 - i * 24.0 * randf() - i * 6.0,
+			"speed": 90.0 + randf() * 70.0, "rest": 262.0 - minf(i * 1.6, 80.0) + randf() * 14.0, "landed": false})
+
+
+func _process(delta: float) -> void:
+	time += delta
+	for paper in papers:
+		if paper["y"] < paper["rest"]:
+			paper["y"] += paper["speed"] * delta
+		elif not paper["landed"]:
+			paper["landed"] = true
+			Sound.play("paper")
+	queue_redraw()
+	if time >= DURATION:
+		_finish()
+
+
+func _finish() -> void:
+	if not done:
+		done = true
+		GameState.go(NEXT_SCENE)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and time > 0.4:
+		get_viewport().set_input_as_handled()
+		_finish()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 270, 640, 50), Color(0.16, 0.16, 0.2))
+	var shake := Vector2(2, 0) if int(time * 6) % 2 == 0 else Vector2.ZERO
+	# the nerd and the desk, drawn at triple size
+	draw_set_transform(Vector2(260, 150), 0.0, Vector2(3, 3))
+	Art.draw_character(self, Vector2(0, 0) + shake / 2.0, Art.hero_look(), Art.DIR_DOWN, 0)
+	Art.draw_tile(self, "my_desk", Vector2(0, 20))
+	Art.draw_tile(self, "desk", Vector2(-32, 20))
+	draw_set_transform(Vector2.ZERO)
+	for paper in papers:
+		var sway := sin(time * 4.0 + paper["x"]) * 8.0 if not paper["landed"] else 0.0
+		Art.draw_tile(self, "paper", Vector2(paper["x"] + sway, paper["y"]).round())
+	draw_rect(Rect2(170, 308, 300, 10), Color(0.2, 0.2, 0.26))
+	draw_rect(Rect2(172, 310, 296 * clampf(time / DURATION, 0.0, 1.0), 6), UI.ACCENT)
