@@ -3,7 +3,7 @@ extends Control
 
 const UI := preload("res://scripts/ui.gd")
 const DURATION := 4.0
-const NEXT_SCENE := "menu"
+const NEXT_SCENE := "office"
 
 var time := 0.0
 var papers: Array = []

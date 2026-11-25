@@ -56,5 +56,9 @@ func position_id(at_level: int = -1) -> String:
 	return positions[level() if at_level < 0 else at_level]["id"]
 
 
+func position_floor(at_level: int = -1) -> String:
+	return positions[level() if at_level < 0 else at_level]["floor"]
+
+
 func position_name(at_level: int = -1) -> String:
 	return Texts.t("positions." + position_id(at_level))
