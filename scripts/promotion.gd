@@ -19,7 +19,7 @@ func _ready() -> void:
 		Vector2(0, 104), Vector2(640, 18), 11, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	var news: Array = []
 	for line in Texts.raw("promotion.news")[level]:
-		news.append("• " + str(line))
+		news.append("• " + str(line).format({"from": _time(Balance.LUNCH_START), "to": _time(Balance.LUNCH_END)}))
 	UI.label(self, Texts.t("promotion.news_title") + "\n" + "\n".join(news), Vector2(100, 142), Vector2(440, 140), 11)
 	var menu := ChoiceMenu.new()
 	add_child(menu)
@@ -31,6 +31,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	time += delta
 	queue_redraw()
+
+
+func _time(minutes: int) -> String:
+	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 
 ## Confetti made of paper.

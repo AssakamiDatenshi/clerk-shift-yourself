@@ -2,6 +2,9 @@ extends Node
 ## Every balance number of the game. Change values here, no code changes needed.
 ## Levels are counted from zero: 0 intern, 1 clerk, 2 manager, 3 director, 4 boss.
 
+# --- Designer shortcuts ---
+const DEBUG_KEYS := true          # F1-F4 in the office; set to false to hide them
+
 # --- Working day ---
 const DAY_SECONDS := 150.0        # length of a working day in real seconds
 const DAY_START := 540            # start of the day in game minutes (540 = 09:00)
@@ -50,9 +53,9 @@ const MEETING_SPEED := 0.75       # speed of the meeting marker (bars per second
 
 # --- Director decisions (three choices) ---
 const DECISIONS := {
-	"bonus":  {"money": -40, "rep": 8,   "rel": 3,  "suspicion": -3},  # grant a bonus
-	"load":   {"money": 40,  "rep": 4,   "rel": -2, "suspicion": 0},   # pile on more work
-	"fine":   {"money": 80,  "rep": -4,  "rel": -4, "suspicion": 5},   # issue a fine
+	"bonus":  {"money": -40, "rep": 10, "rel": 3,  "suspicion": -3},  # grant a bonus from your pocket
+	"load":   {"money": 0,   "rep": 4,  "rel": -2, "suspicion": 0},   # pile on more work
+	"fine":   {"money": 0,   "rep": 7,  "rel": -4, "suspicion": 5},   # issue a fine
 }
 
 # --- Conversations (effects once a day per person) ---
@@ -78,6 +81,7 @@ const TALK := {
 		"rude":   {"rep": -8, "rel": -3, "suspicion": 15},
 	},
 }
+const RELATION_LIMIT := 6         # relations stay between minus and plus this value
 const TRAP_CHANCE := 0.6          # chance that talking to a workaholic gives an extra task
 const TRAP_TIME_MULT := 0.6       # deadline of that task as a share of the normal one
 const CARD_SHOW_REP := 2          # reputation per card point above the other person's card
@@ -126,6 +130,7 @@ const BAR_SUSPICION := -12
 # --- Suspicion and eliminations ---
 const SUSPICION_MAX := 100
 const SUSPICION_DAILY_DECAY := 8  # suspicion lost every morning
+const ALLEY_OTHER_TARGETS := 4     # ordinary employees offered besides the key characters
 const KILL_BASE := 35             # base suspicion for an elimination
 const KILL_PER_PREVIOUS := 6      # extra for every earlier elimination
 const KILL_PER_BAD_REL := 6       # extra per point of bad relations with the target

@@ -83,7 +83,7 @@ func _draw() -> void:
 		var facing := Art.DIR_LEFT if walk < 1.0 else Art.DIR_DOWN
 		var step := int(time * 5.0) % 2 if walk < 1.0 else 0
 		if time >= RAISE:
-			_axe(Vector2(helper_x + 78, 190 - clampf(time - RAISE, 0.0, 1.0) * 90.0))
+			_axe(Vector2(helper_x + 132, 180 - clampf(time - RAISE, 0.0, 1.0) * 120.0))
 		draw_set_transform(Vector2(helper_x, 106), 0.0, Vector2(3, 3))
 		Art.draw_character(self, Vector2.ZERO, helper, facing, step)
 	# big red leather chair, the boss and the wooden desk

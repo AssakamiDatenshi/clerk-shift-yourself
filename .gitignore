@@ -1,5 +1,4 @@
 .godot/
 *.tmp
-# the original Russian notes of the designer stay local (GAME_DESIGN.md is the project copy)
-/промт.txt
-/Клерк описание игры.txt
+# local notes in the repository root stay out of git
+/*.txt

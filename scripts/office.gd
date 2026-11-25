@@ -124,7 +124,7 @@ func status_text() -> String:
 			lines.append(Texts.t("hud.lunch_in", {"n": Balance.LUNCH_START - clock()}))
 	if assistant:
 		lines.append(Texts.t("hud.assistant_busy" if assistant.is_busy() else "hud.assistant_free"))
-	if OS.is_debug_build():
+	if debug_enabled():
 		lines.append(Texts.t("debug.hint"))
 	return "\n".join(lines)
 
@@ -145,7 +145,8 @@ func _process(delta: float) -> void:
 		_update_assistant(delta)
 		advance_time(delta)
 	var target := nearest()
-	prompt.text = "" if target.is_empty() or busy() else "[E] " + str(target["label"])
+	prompt.text = "" if target.is_empty() or busy() \
+		else Texts.t("office.prompt", {"what": target["label"]})
 	_update_camera()
 	queue_redraw()
 
@@ -294,7 +295,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause_menu()
 	elif event.is_action("action"):
 		interact(nearest())
-	elif OS.is_debug_build():
+	elif debug_enabled():
 		_debug_key(event.keycode)
 
 
@@ -405,6 +406,10 @@ func _pause_menu() -> void:
 		{"text": Texts.t("office.pause_resume")},
 		{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")},
 	])
+
+
+func debug_enabled() -> bool:
+	return Balance.DEBUG_KEYS and OS.is_debug_build()
 
 
 ## Shortcuts for the designer, only in debug builds.

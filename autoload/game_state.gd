@@ -106,7 +106,7 @@ func relation(id: String) -> int:
 
 
 func change_relation(id: String, amount: int) -> void:
-	run["relations"][id] = clampi(relation(id) + amount, -6, 6)
+	run["relations"][id] = clampi(relation(id) + amount, -Balance.RELATION_LIMIT, Balance.RELATION_LIMIT)
 
 
 func is_top() -> bool:

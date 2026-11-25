@@ -1,5 +1,40 @@
 # Log
 
+## Morning report
+
+### Run the game (PowerShell, in the repository folder)
+
+    & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64.exe" --path .
+
+### Done and working
+All 14 stages: menu, name, loading screen, five floors, tasks and mini-games, scales, lunch, night
+street with shops, elimination and suspicion, roulette of fate, promotions, assistant, finale, saves,
+statistics, placeholder sound. Everything is in English.
+
+### How it was checked
+- `tests/test_runner.tscn`: scripts, scenes, maps, tasks on every floor, shops, suspicion, roulette,
+  promotion, lunch, assistant, finale, sound generation.
+- `tests/playthrough.tscn`: a bot goes from the menu to the finale in 8 game days. It teleports to
+  task targets, so it does not prove that deadlines are comfortable for a person.
+- Screenshots of the main screens.
+
+### Not done or not verified
+- Nobody has played it by hand: difficulty, pacing (about 20-25 minutes per run is an estimate),
+  controls feel and sound volume are untested.
+- Sound was never listened to.
+- Art is code placeholders; walking has two frames.
+- No export build. When making one, add `*.json, *.txt` to the export include filter.
+
+### My decisions
+See [QUESTIONS.md](QUESTIONS.md).
+
+### Check first
+1. Play the intern floor without shortcuts: are 5 tasks a day and the deadlines fair?
+2. Read the unlock levels (QUESTIONS 6) and change `UNLOCK_LEVEL` if you want them different.
+3. Use F1-F4 to jump through the floors, the roulette (F3 a few times, then F4) and the finale.
+4. Listen to the sound.
+5. Export one test sprite from Aseprite to `assets/sprites/characters/hero.png`.
+
 ## Stage 1 - skeleton
 - Godot 4.7.2 project, folder structure, documents, empty autoloads, git.
 

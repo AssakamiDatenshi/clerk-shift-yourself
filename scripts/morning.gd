@@ -22,10 +22,10 @@ func _ready() -> void:
 		lines.append(Texts.t("morning.roulette_soon"))
 	elif GameState.can_promote():
 		lines.append(Texts.t("morning.promotion_soon"))
-	UI.label(self, "\n\n".join(lines), Vector2(70, 62), Vector2(500, 160), 12, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(self, "\n".join(lines), Vector2(70, 66), Vector2(500, 170), 12, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var menu := ChoiceMenu.new()
 	add_child(menu)
-	menu.position = Vector2(270, 232)
+	menu.position = Vector2(270, 246)
 	menu.size = Vector2(120, 0)
 	menu.setup([{"text": Texts.t("morning.go"), "call": proceed}], 14)
 

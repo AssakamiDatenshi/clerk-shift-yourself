@@ -2,7 +2,6 @@ extends RefCounted
 ## Eliminating rivals and the suspicion it brings. Nothing violent is ever shown.
 
 const Staff := preload("res://scripts/staff.gd")
-const OTHER_TARGETS := 4  # ordinary employees offered besides the key characters
 
 
 ## Is there still somebody the hero can get rid of on his floor?
@@ -19,7 +18,7 @@ static func targets(level: int) -> Array:
 		var first := GameState.relation(a["id"])
 		var second := GameState.relation(b["id"])
 		return first < second if first != second else str(a["id"]) < str(b["id"]))
-	return keys + others.slice(0, OTHER_TARGETS)
+	return keys + others.slice(0, Balance.ALLEY_OTHER_TARGETS)
 
 
 ## How much suspicion the disappearance of this person brings. Depends on past

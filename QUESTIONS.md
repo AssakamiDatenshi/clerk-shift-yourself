@@ -32,3 +32,10 @@
     carries it, the deadline does not apply.
 14. The red chair opens after `BOSS_TASKS` tasks in one day. If the day ends first with the
     business done, the summary leads straight to the chair.
+15. The design says salary is the only income, so director decisions never pay money; a bonus
+    costs you money.
+16. Leaving early without having had lunch counts as a missed lunch.
+17. Designer shortcuts F1-F4 work in the office in debug runs (`DEBUG_KEYS` in balance).
+18. Talking, relations and conversation lines are minimal placeholders in `data/texts.json`; no story
+    was added. Names of employees and the assistant ("Jamie") are my placeholders.
+19. All balance values are first guesses and need playtesting.

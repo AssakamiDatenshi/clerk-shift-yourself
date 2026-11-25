@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	var place := nearby()
 	prompt.text = ""
 	if place != "" and not busy():
-		prompt.text = "[E] " + Texts.t("street.places." + place)
+		prompt.text = Texts.t("office.prompt", {"what": Texts.t("street.places." + place)})
 	queue_redraw()
 	overlay.queue_redraw()
 

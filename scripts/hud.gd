@@ -36,7 +36,7 @@ func setup(owner_office: Node) -> void:
 		var row := UI.label(self, "", Vector2(486, 80 + i * 50), Vector2(150, 40), 9)
 		row.max_lines_visible = 3
 		task_rows.append(row)
-	status_label = UI.label(self, "", Vector2(486, 284), Vector2(150, 70), 9, UI.DIM)
+	status_label = UI.label(self, "", Vector2(486, 288), Vector2(150, 70), 8, UI.DIM)
 	toast_label = UI.label(self, "", Vector2(10, 30), Vector2(460, 20), 11, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	toast_label.add_theme_constant_override("outline_size", 5)

@@ -161,6 +161,7 @@
     "Knox", "Langley", "Monroe", "Newell", "Oakley", "Pratt", "Rowe", "Stanton", "Tillman", "Vinson", "Wade", "York", "Alden", "Brady", "Cortez", "Dunn"
   ],
   "office": {
+    "prompt": "[E] {what}",
     "prompt_talk": "{name}",
     "prompt_offer": "Task: {name}",
     "prompt_shelf": "Shelf",
@@ -218,9 +219,9 @@
   "decision": {
     "title": "Decision: {name}",
     "text": "What do we do with this person?",
-    "bonus": "Grant a bonus (costs money, earns respect)",
-    "load": "Pile on more work",
-    "fine": "Issue a fine (gain money, lose goodwill)"
+    "bonus": "Grant a bonus (costs you money, earns respect)",
+    "load": "Pile on more work (looks tough, loses goodwill)",
+    "fine": "Issue a fine (impresses upstairs, makes an enemy)"
   },
   "street": {
     "hint": "Walk right. Action - enter. Home is at the end of the street.",
@@ -303,7 +304,7 @@
     "news_title": "What is new:",
     "news": [
       [],
-      ["Reports at your own computer.", "Lunch from 13:00 to 14:30: being late hurts your reputation.", "Watches, cards, the tailor and the salon are open in the evening.", "In the alley you can \"settle the matter\" with a rival."],
+      ["Reports at your own computer.", "Lunch from {from} to {to}: missing it hurts your reputation.", "Watches, cards, the tailor and the salon are open in the evening.", "In the alley you can \"settle the matter\" with a rival."],
       ["Meetings and signatures in glass meeting rooms.", "You get an assistant: hand over papers and they will be delivered.", "The car dealer is open."],
       ["Decisions that affect other employees.", "Higher stakes and a higher salary."],
       ["The roof and the office with the red chair.", "Finish your business and take the chair."]
@@ -328,6 +329,6 @@
     "summary": "{name} went from intern to boss in {days} days."
   },
   "debug": {
-    "hint": "Debug: F1 fill reputation, F2 +$500, F3 suspicion +30, F4 end the day"
+    "hint": "Debug: F1 rep, F2 +$500, F3 susp, F4 end day"
   }
 }
