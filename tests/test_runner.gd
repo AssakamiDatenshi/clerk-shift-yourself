@@ -38,6 +38,7 @@ func frames(count: int) -> void:
 func _run() -> void:
 	_check_scripts()
 	_check_floors()
+	_check_sound()
 	_check_tasks()
 	_check_suspicion()
 	_check_roulette()
@@ -375,3 +376,12 @@ func _check_finale() -> void:
 	check(ending.credits_shown, "finale: no credits")
 	ending.queue_free()
 	await frames(2)
+
+
+func _check_sound() -> void:
+	for sound in Sound.VOLUME:
+		var stream: AudioStream = Sound.stream(sound)
+		check(stream != null and stream.get_length() > 0.0, "sound: " + sound)
+	for kind in ["office", "street", ""]:
+		Sound.ambience(kind)
+		Sound._process(20.0)

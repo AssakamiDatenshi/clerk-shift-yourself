@@ -51,3 +51,13 @@ Text, 30x21 characters, one character per cell.
 | `W` | boss desk | `K` | red chair |
 | `P` | plant | `s` | seated employee |
 | `w` | walking employee | `a`, `b` | key characters |
+
+## Sounds: `assets/sounds/`
+`<name>.wav` or `<name>.ogg` replaces the synthesized placeholder.
+
+| Name | Sound |
+|---|---|
+| `type`, `paper`, `phone` | office noises |
+| `crowd`, `city`, `music` | evening street loops (looped automatically) |
+| `laugh`, `car` | evening street one-shots |
+| `click`, `done`, `fail`, `tick`, `axe` | interface, task result, roulette, finale |

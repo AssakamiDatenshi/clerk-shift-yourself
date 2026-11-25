@@ -52,3 +52,7 @@
 - Autosave every morning (also on promotion and roulette), failure deletes the run, statistics
   persist between runs. `tests/playthrough.tscn` plays the whole game from the menu to the finale
   and compares each morning save with the run.
+
+## Stage 14 - sound
+- Synthesized placeholders: keys, paper and phones in the office (quieter on higher floors);
+  voices, laughter, cars and an eighties bass line in the evening. M mutes.
