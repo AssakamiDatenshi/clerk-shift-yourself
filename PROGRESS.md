@@ -29,3 +29,8 @@
   One action per place per evening; locked places say which position opens them.
 - Elimination in the alley, announced the next morning; nothing violent is shown.
 - Suspicion grows with relations, reputation and earlier cases, and fades every morning.
+
+## Stage 9 - roulette of fate
+- At maximum suspicion the hero writes a letter and the wheel spins: nothing, demotion or dismissal.
+- Sector sizes come from the whole run (`ROULETTE_*` in balance). The result is saved at once.
+- Dismissal ends the run, statistics stay, "start over" begins again in the basement.

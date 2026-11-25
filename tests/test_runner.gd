@@ -5,6 +5,7 @@ const FloorMap := preload("res://scripts/floor_map.gd")
 const Staff := preload("res://scripts/staff.gd")
 const TaskManager := preload("res://scripts/task_manager.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
+const Roulette := preload("res://scripts/roulette_logic.gd")
 
 var failures: Array = []
 
@@ -39,6 +40,7 @@ func _run() -> void:
 	_check_floors()
 	_check_tasks()
 	_check_suspicion()
+	_check_roulette()
 	await _check_scenes()
 	await _check_office()
 	await _check_street()
@@ -235,3 +237,21 @@ func _check_street() -> void:
 	await frames(2)
 	GameState.run["level"] = 0
 	check(GameState.unlocked("bar") and not GameState.unlocked("alley"), "street: intern locks")
+
+
+func _check_roulette() -> void:
+	GameState.new_run("Test")
+	var clean := Roulette.chances(GameState.run)
+	check(is_equal_approx(clean["nothing"] + clean["demote"] + clean["fire"], 1.0), "roulette: sum")
+	GameState.run["counters"]["kills"] = 3
+	check(Roulette.chances(GameState.run)["fire"] > clean["fire"], "roulette: kills ignored")
+	check(Roulette.pick(GameState.run, 0.0) == "nothing" and Roulette.pick(GameState.run, 0.999) == "fire", "roulette: pick")
+	GameState.run["level"] = 2
+	GameState.add_suspicion(500)
+	check(GameState.after_morning() == "roulette", "roulette: not triggered at the maximum")
+	GameState.apply_fate("demote")
+	check(GameState.level() == 1 and GameState.run["rep"] == GameState.threshold(1), "roulette: demotion")
+	check(GameState.after_morning() != "roulette" and SaveManager.has_save(), "roulette: not cleared or saved")
+	var fired_before := int(Stats.data["fired"])
+	GameState.apply_fate("fire")
+	check(not SaveManager.has_save() and int(Stats.data["fired"]) == fired_before + 1, "roulette: firing")

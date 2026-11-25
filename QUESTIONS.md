@@ -21,3 +21,5 @@
    key characters (listed first) and four ordinary employees with the worst relations.
 8. I added a salon (haircut, glasses, grooming) to the street, because the design needs a place to
    change appearance.
+9. Suspicion that reaches the maximum during the day is resolved the next morning.
+10. An intern cannot be demoted: that sector wipes the reputation instead.

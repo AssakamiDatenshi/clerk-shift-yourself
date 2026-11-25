@@ -179,7 +179,28 @@ func start_new_day() -> void:
 
 ## Scene that follows the morning news.
 func after_morning() -> String:
+	if run["roulette"]:
+		return "roulette"
 	return "office"
+
+
+## Applies the result of the roulette of fate: "nothing", "demote" or "fire".
+func apply_fate(outcome: String) -> void:
+	run["roulette"] = false
+	run["fate_floor"] = level() == 0  # demoted while already at the bottom
+	match outcome:
+		"nothing":
+			run["suspicion"] = Balance.SUSPICION_AFTER_NOTHING
+		"demote":
+			run["suspicion"] = Balance.SUSPICION_AFTER_DEMOTE
+			run["level"] = maxi(0, level() - 1)
+			run["rep"] = threshold(level())
+			Stats.demoted()
+		"fire":
+			Stats.run_ended(run, "fired")
+			SaveManager.delete_run()
+			return
+	SaveManager.save_run()
 
 
 # ---------------------------------------------------------------- shopping
