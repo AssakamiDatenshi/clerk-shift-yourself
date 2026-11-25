@@ -3,6 +3,7 @@ extends Node
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Staff := preload("res://scripts/staff.gd")
+const TaskManager := preload("res://scripts/task_manager.gd")
 
 var failures: Array = []
 
@@ -35,7 +36,9 @@ func frames(count: int) -> void:
 func _run() -> void:
 	_check_scripts()
 	_check_floors()
+	_check_tasks()
 	await _check_scenes()
+	await _check_office()
 
 
 func _check_scripts() -> void:
@@ -88,3 +91,80 @@ func _check_floors() -> void:
 				check(not reachable.is_empty(), tag + "cannot reach " + object)
 		for cell in targets:
 			check(not map.path_to(map.spawn, cell).is_empty(), tag + "cannot reach person at " + str(cell))
+
+
+## Every task type of every level can be completed; deadlines and the intern quota work.
+func _check_tasks() -> void:
+	for level in GameState.positions.size():
+		GameState.new_run("Тест")
+		GameState.run["level"] = level
+		var manager := TaskManager.new()
+		manager.setup(level, Staff.alive(level))
+		var tag := "tasks %d: " % (level + 1)
+		check(manager.offers.size() > 0, tag + "no offers")
+		for type in Balance.LEVEL_TASKS[level]:
+			var task := manager.add_offer(type, manager.people[0]["id"])
+			check(manager.take(task), tag + "cannot take " + type)
+			var guard := 0
+			while manager.active.has(task) and guard < 10:
+				check(manager.title(task) != "", tag + "empty title")
+				check(manager.offer_text(task) != "", tag + "empty offer text")
+				manager.advance(task)
+				guard += 1
+			check(not manager.active.has(task), tag + "cannot finish " + type)
+		check(GameState.run["rep"] > 0, tag + "no reputation")
+		if level == 0:
+			check(GameState.run["money"] == 0, tag + "intern paid before the quota")
+		else:
+			check(GameState.run["money"] > 0, tag + "no pay")
+		var slow := manager.add_offer("deliver", manager.people[1]["id"])
+		manager.take(slow)
+		manager.update(999.0)
+		check(manager.late == 1, tag + "deadline ignored")
+		while level == 0 and manager.done < Balance.INTERN_QUOTA:
+			var more := manager.add_offer("deliver", manager.people[2]["id"])
+			manager.take(more)
+			manager.advance(more)
+		var summary := manager.finish_day()
+		if level == 0:
+			check(summary["pay"] > 0 and GameState.run["money"] > 0, tag + "quota not paid")
+
+
+## Plays inside a real office scene: interactions, a mini-game, the end of the day.
+func _check_office() -> void:
+	GameState.new_run("Тест")
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	var giver: Dictionary = office.tasks.offers[0]
+	office.player.pos = office.people.filter(func(e): return e.info["id"] == giver["giver"])[0].pos + Vector2(0, 20)
+	office.interact(office.nearest())
+	check(office.busy(), "office: no talk dialog")
+	office.modal.queue_free()
+	await frames(2)
+	office.tasks.active.clear()
+	var sort: Dictionary = office.tasks.add_offer("sort", office.people[0].info["id"])
+	office.tasks.take(sort)
+	office.use_object("shelf")
+	office.use_object("sort_table")
+	check(is_instance_valid(office.minigame), "office: no sort mini-game")
+	var game: Node = office.minigame
+	for _i in Balance.SORT_DOCUMENTS:
+		game.press(game.SORT_KEYS[game.current])
+	check(not office.tasks.active.has(sort), "office: sorting did not finish the task")
+	await frames(2)
+	for mode in ["report", "meeting"]:
+		var play: Control = load("res://scripts/minigame.gd").new()
+		office.add_child(play)
+		play.setup(mode)
+		for _i in play.total:
+			if mode == "report":
+				play.press(play.sequence[play.count])
+			else:
+				play.marker = play.zone + 0.01
+				play.press("action")
+		check(play.is_queued_for_deletion(), "mini-game does not finish: " + mode)
+	office.advance_time(Balance.DAY_SECONDS)
+	check(office.day_over and office.busy(), "office: the day does not end")
+	office.queue_free()
+	await frames(2)

@@ -62,3 +62,107 @@ func position_floor(at_level: int = -1) -> String:
 
 func position_name(at_level: int = -1) -> String:
 	return Texts.t("positions." + position_id(at_level))
+
+
+# ---------------------------------------------------------------- scales
+
+func card_points() -> int:
+	var card: Dictionary = run["card"]
+	return int(card["paper"]) + int(card["font"]) + int(card["emboss"])
+
+
+## Status multiplies the reputation the hero earns.
+func rep_multiplier() -> float:
+	var look: Dictionary = run["look"]
+	return 1.0 + card_points() * Balance.CARD_REP_BONUS + int(run["suit"]) * Balance.SUIT_REP_BONUS 		+ (int(look["hair"]) + int(look["glasses"]) + int(look["care"])) * Balance.LOOK_REP_BONUS
+
+
+## Returns the reputation really added.
+func add_rep(amount: int) -> int:
+	if amount > 0:
+		amount = roundi(amount * rep_multiplier())
+	var before: int = run["rep"]
+	run["rep"] = maxi(0, before + amount)
+	return int(run["rep"]) - before
+
+
+func add_money(amount: int) -> void:
+	run["money"] = maxi(0, int(run["money"]) + amount)
+
+
+func add_suspicion(amount: int) -> void:
+	run["suspicion"] = clampi(int(run["suspicion"]) + amount, 0, Balance.SUSPICION_MAX)
+	if int(run["suspicion"]) >= Balance.SUSPICION_MAX:
+		run["roulette"] = true
+
+
+func count(counter: String, amount: int = 1) -> void:
+	run["counters"][counter] = int(run["counters"][counter]) + amount
+
+
+func relation(id: String) -> int:
+	return int(run["relations"].get(id, 0))
+
+
+func change_relation(id: String, amount: int) -> void:
+	run["relations"][id] = clampi(relation(id) + amount, -6, 6)
+
+
+func is_top() -> bool:
+	return level() >= positions.size() - 1
+
+
+## Reputation needed for a position; a better business card lowers it.
+func threshold(at_level: int) -> int:
+	return roundi(Balance.PROMOTION_REP[at_level] * (1.0 - card_points() * Balance.CARD_PROMOTION_DISCOUNT))
+
+
+## 0..1 from the current position to the next one.
+func progress() -> float:
+	if is_top():
+		return 1.0
+	var from := threshold(level())
+	var to := threshold(level() + 1)
+	return clampf(float(int(run["rep"]) - from) / maxf(1.0, to - from), 0.0, 1.0)
+
+
+func unlocked(place: String) -> bool:
+	return level() >= int(Balance.UNLOCK_LEVEL[place])
+
+
+## A social action, once a day per person. Returns {"rep", "rel", "suspicion"}.
+func talk(info: Dictionary, action: String) -> Dictionary:
+	var id: String = info["id"]
+	var result := {"rep": 0, "rel": 0, "suspicion": 0}
+	if run["talked"].has(id):
+		return result
+	run["talked"].append(id)
+	if action == "card":
+		var difference := card_points() - int(info["card"])
+		if difference > 0:
+			result["rep"] = difference * Balance.CARD_SHOW_REP
+			result["rel"] = 1
+		elif difference < 0:
+			result["rep"] = Balance.CARD_SHOW_FAIL_REP
+	else:
+		result = (Balance.TALK[info["type"]][action] as Dictionary).duplicate()
+	result["rep"] = add_rep(result["rep"])
+	change_relation(id, result["rel"])
+	add_suspicion(result["suspicion"])
+	return result
+
+
+## A director's decision about a colleague.
+func decide(id: String, choice: String) -> void:
+	var effect: Dictionary = Balance.DECISIONS[choice]
+	add_money(effect["money"])
+	add_rep(effect["rep"])
+	change_relation(id, effect["rel"])
+	add_suspicion(effect["suspicion"])
+
+
+## Morning of the next day.
+func start_new_day() -> void:
+	run["day"] = int(run["day"]) + 1
+	run["talked"] = []
+	add_suspicion(-Balance.SUSPICION_DAILY_DECAY)
