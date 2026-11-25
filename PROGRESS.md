@@ -17,6 +17,9 @@ statistics, placeholder sound. Everything is in English.
 - `tests/playthrough.tscn`: a bot goes from the menu to the finale in 8 game days. It teleports to
   task targets, so it does not prove that deadlines are comfortable for a person.
 - Screenshots of the main screens.
+- A test PNG dropped into `assets/sprites/characters/hero.png` replaced the hero (then removed).
+- A fresh `git clone` passes the test runner; the game window starts without errors.
+- Godot prints "ObjectDB instances were leaked at exit" after the tests; not investigated.
 
 ### Not done or not verified
 - Nobody has played it by hand: difficulty, pacing (about 20-25 minutes per run is an estimate),
