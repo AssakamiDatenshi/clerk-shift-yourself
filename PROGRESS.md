@@ -43,3 +43,7 @@
 - Open space (reports), glass meeting rooms (meetings, signatures), top floors (decisions), roof.
 - Lunch from the clerk level: canteen, time window, penalty for missing it, watch bonus.
 - The assistant from the manager level: runs around near you and delivers papers you hand over.
+
+## Stage 12 - finale
+- As the boss, finish 4 tasks and sit in the red chair: black shades, red leather, wooden desk,
+  the assistant walks in with a red axe, cut to red and black. The run is recorded in statistics.

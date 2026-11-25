@@ -46,6 +46,7 @@ func _run() -> void:
 	await _check_office()
 	await _check_street()
 	await _check_floor_play()
+	await _check_finale()
 
 
 func _check_scripts() -> void:
@@ -346,3 +347,31 @@ func _check_floor_play() -> void:
 	lunch.update(Balance.LUNCH_END + 1)
 	lunch.update(Balance.LUNCH_END + 2)
 	check(GameState.run["counters"]["missed_lunch"] == 1 and GameState.run["rep"] < 100, "lunch: miss")
+
+
+## The chair opens after enough business; the ending records the run and removes the save.
+func _check_finale() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 4
+	SaveManager.save_run()
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	office.use_object("red_chair")
+	check(not office.day_over, "finale: the chair is open too early")
+	office.tasks.done = Balance.BOSS_TASKS
+	check(office.chair_ready() and office.target_points().size() == 1, "finale: no chair marker")
+	office.advance_time(Balance.DAY_SECONDS)
+	check(office.day_over, "finale: day end")
+	office.queue_free()
+	await frames(2)
+	var finals := int(Stats.data["finals"])
+	var ending: Node = load("res://scenes/ending.tscn").instantiate()
+	add_child(ending)
+	await frames(2)
+	check(int(Stats.data["finals"]) == finals + 1 and not SaveManager.has_save(), "finale: run not recorded")
+	ending.time = ending.CREDITS
+	await frames(3)
+	check(ending.credits_shown, "finale: no credits")
+	ending.queue_free()
+	await frames(2)

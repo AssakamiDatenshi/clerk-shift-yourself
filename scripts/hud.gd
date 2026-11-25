@@ -64,6 +64,8 @@ func _process(delta: float) -> void:
 	if GameState.level() == 0:
 		quota_label.text = Texts.t("hud.quota", {"a": tasks.done, "b": Balance.INTERN_QUOTA}) \
 			+ "   " + Texts.t("hud.ledger", {"n": tasks.ledger})
+	elif GameState.is_top():
+		quota_label.text = Texts.t("hud.boss", {"a": mini(tasks.done, Balance.BOSS_TASKS), "b": Balance.BOSS_TASKS})
 	else:
 		quota_label.text = ""
 	for i in task_rows.size():

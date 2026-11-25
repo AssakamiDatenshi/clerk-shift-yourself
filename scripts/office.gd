@@ -17,7 +17,7 @@ const Lunch := preload("res://scripts/lunch.gd")
 const GradeShader := preload("res://scripts/color_grade.gdshader")
 const VIEW := Rect2(0, 24, 480, 336)  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
-	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch"}
+	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair"}
 
 var level := 0
 var map := FloorMap.new()
@@ -35,6 +35,7 @@ var prompt: Label
 var time := 0.0
 var elapsed := 0.0          # seconds of the working day
 var day_over := false
+var chair_announced := false
 
 
 func _ready() -> void:
@@ -153,6 +154,9 @@ func advance_time(delta: float) -> void:
 	elapsed += delta
 	tasks.update(delta)
 	lunch.update(clock())
+	if chair_ready() and not chair_announced:
+		chair_announced = true
+		hud.toast(Texts.t("office.chair_ready"))
 	# the task behind an open mini-game may have expired
 	if _alive(minigame) and not tasks.active.has(minigame_task):
 		minigame.close(false)
@@ -178,8 +182,15 @@ func end_day() -> void:
 			else Texts.t("summary.intern_fail", {"a": result["done"], "b": Balance.INTERN_QUOTA}))
 	lines.append(Texts.t("summary.pay", {"n": result["pay"]}))
 	lines.append_array(_summary_extra())
-	modal = Dialog.open(self, Texts.t("summary.title", {"n": GameState.run["day"]}), "\n".join(lines),
-		[{"text": Texts.t("summary.go"), "call": _leave_office}])
+	var next := {"text": Texts.t("summary.go"), "call": _leave_office}
+	if chair_ready():
+		next = {"text": Texts.t("tasks.chair"), "call": func(): GameState.go("ending")}
+	modal = Dialog.open(self, Texts.t("summary.title", {"n": GameState.run["day"]}), "\n".join(lines), [next])
+
+
+## The boss has done enough business to take the red chair.
+func chair_ready() -> bool:
+	return GameState.is_top() and tasks.done >= Balance.BOSS_TASKS
 
 
 func _summary_extra() -> Array:
@@ -308,6 +319,13 @@ func use_object(object: String) -> void:
 		modal = Dialog.open(self, Texts.t("office.exit_title"), Texts.t("office.exit_text"), [
 			{"text": Texts.t("office.exit_no")},
 			{"text": Texts.t("office.exit_yes"), "call": end_day}])
+		return
+	if object == "red_chair":
+		if chair_ready():
+			day_over = true
+			GameState.go("ending")
+		else:
+			hud.toast(Texts.t("office.chair_locked"), false)
 		return
 	if object == "cafeteria":
 		_canteen()
@@ -451,6 +469,8 @@ func _actors() -> Array:
 ## Positions (in floor pixels) the player has to visit now.
 func target_points() -> Array:
 	var points: Array = []
+	if chair_ready():
+		points.append(map.center(map.cells_of("red_chair")[0]))
 	for task in tasks.active:
 		if task.get("with_assistant", false):
 			continue

@@ -30,3 +30,5 @@
     status bonus and unlocks the proper lunch. Free tea counts as lunch.
 13. The assistant carries one delivery at a time (including bringing signatures back). While he
     carries it, the deadline does not apply.
+14. The red chair opens after `BOSS_TASKS` tasks in one day. If the day ends first with the
+    business done, the summary leads straight to the chair.

@@ -59,7 +59,8 @@ func hero_look() -> Dictionary:
 		"shirt": [Color("8a7f63"), Color("3d5a80"), Color("17171f")][suit],
 		"pants": [Color("5a5446"), Color("2c3e58"), Color("101016")][suit],
 		"tie": [Color("6e6a3a"), Color("8c2f39"), Color("d62828")][suit],
-		"glasses": [1, 2, 3][int(look["glasses"])],
+		# the boss always wears black shades
+		"glasses": 3 if GameState.level() >= 4 else [1, 2, 3][int(look["glasses"])],
 		"sprites": ["characters/hero_suit%d" % suit, "characters/hero"],
 	}
 

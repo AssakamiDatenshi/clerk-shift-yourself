@@ -67,6 +67,7 @@
     "money": "${n}",
     "to_next": "to {s}: {a}/{b}",
     "top": "top of the ladder",
+    "boss": "Business: {a}/{b}",
     "day": "Day {n}",
     "no_watch": "working day",
     "lunch_in": "lunch in {n} min",
