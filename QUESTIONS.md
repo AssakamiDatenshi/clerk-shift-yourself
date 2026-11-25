@@ -23,3 +23,5 @@
    change appearance.
 9. Suspicion that reaches the maximum during the day is resolved the next morning.
 10. An intern cannot be demoted: that sector wipes the reputation instead.
+11. Promotion happens in the morning. A better business card lowers the thresholds a little and
+    raises all reputation earned.

@@ -34,3 +34,7 @@
 - At maximum suspicion the hero writes a letter and the wheel spins: nothing, demotion or dismissal.
 - Sector sizes come from the whole run (`ROULETTE_*` in balance). The result is saved at once.
 - Dismissal ends the run, statistics stay, "start over" begins again in the basement.
+
+## Stage 10 - promotion
+- With enough reputation the next morning shows the welcome screen with the new mechanics,
+  then the hero moves to the next floor with its own palette, people and tasks.

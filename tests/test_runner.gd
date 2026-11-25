@@ -41,6 +41,7 @@ func _run() -> void:
 	_check_tasks()
 	_check_suspicion()
 	_check_roulette()
+	_check_career()
 	await _check_scenes()
 	await _check_office()
 	await _check_street()
@@ -255,3 +256,18 @@ func _check_roulette() -> void:
 	var fired_before := int(Stats.data["fired"])
 	GameState.apply_fate("fire")
 	check(not SaveManager.has_save() and int(Stats.data["fired"]) == fired_before + 1, "roulette: firing")
+
+
+func _check_career() -> void:
+	GameState.new_run("Test")
+	for level in range(1, GameState.positions.size()):
+		check(not GameState.can_promote(), "career: promoted without reputation")
+		GameState.run["rep"] = GameState.threshold(level)
+		check(GameState.after_morning() == "promotion", "career: no promotion to " + str(level))
+		GameState.promote()
+		check(GameState.level() == level, "career: level")
+	check(GameState.is_top() and not GameState.can_promote(), "career: above the top")
+	check(int(Stats.data["best_level"]) == 4, "career: best level")
+	var plain := GameState.threshold(2)
+	GameState.run["card"]["paper"] = 2
+	check(GameState.threshold(2) < plain, "career: business card does not help")

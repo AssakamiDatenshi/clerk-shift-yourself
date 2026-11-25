@@ -181,7 +181,22 @@ func start_new_day() -> void:
 func after_morning() -> String:
 	if run["roulette"]:
 		return "roulette"
+	if can_promote():
+		return "promotion"
 	return "office"
+
+
+func can_promote() -> bool:
+	return not is_top() and int(run["rep"]) >= threshold(level() + 1)
+
+
+func promote() -> void:
+	if not can_promote():
+		return
+	run["level"] = level() + 1
+	run["talked"] = []
+	Stats.reached_level(level())
+	SaveManager.save_run()
 
 
 ## Applies the result of the roulette of fate: "nothing", "demote" or "fire".

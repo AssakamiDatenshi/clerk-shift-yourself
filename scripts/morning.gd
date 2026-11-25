@@ -20,6 +20,8 @@ func _ready() -> void:
 	lines.append_array(run["news"])
 	if GameState.after_morning() == "roulette":
 		lines.append(Texts.t("morning.roulette_soon"))
+	elif GameState.can_promote():
+		lines.append(Texts.t("morning.promotion_soon"))
 	UI.label(self, "\n\n".join(lines), Vector2(70, 62), Vector2(500, 160), 12, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var menu := ChoiceMenu.new()
 	add_child(menu)
