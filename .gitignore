@@ -1,0 +1,6 @@
+.godot/
+*.tmp
+# initial notes from the designer (GAME_DESIGN.md is the copy used by the project)
+*.txt.bak
+/промт.txt
+/Клерк описание игры.txt
