@@ -1,152 +1,172 @@
 extends Node
-## Every balance number of the game. Change values here, no code changes needed.
-## Levels are counted from zero: 0 intern, 1 clerk, 2 manager, 3 director, 4 boss.
+## Все числа баланса игры. Меняй значения здесь, код трогать не нужно.
+## Уровни считаются с нуля: 0 стажёр, 1 клерк, 2 менеджер, 3 директор, 4 босс.
+## В списках вида [a, b, c, d, e] каждое число относится к своему уровню по порядку.
 
-# --- Designer shortcuts ---
-const DEBUG_KEYS := true          # F1-F4 in the office; set to false to hide them
+# --- Клавиши для проверки ---
+const DEBUG_KEYS := true          # F1-F4 в офисе; false — выключить
 
-# --- Working day ---
-const DAY_SECONDS := 150.0        # length of a working day in real seconds
-const DAY_START := 540            # start of the day in game minutes (540 = 09:00)
-const DAY_END := 1080             # end of the day (1080 = 18:00)
+# --- Рабочий день ---
+const DAY_SECONDS := 150.0        # длина рабочего дня в реальных секундах
+const DAY_START := 540            # начало дня в игровых минутах (540 = 09:00)
+const DAY_END := 1080             # конец дня (1080 = 18:00)
 
-# --- Movement (pixels per second) ---
-const PLAYER_SPEED := 170.0       # hero speed in the office
-const WALKER_SPEED := 55.0        # speed of employees walking around the office
-const ASSISTANT_SPEED := 150.0    # assistant speed
-const STREET_SPEED := 95.0        # hero speed on the night street (a slow walk)
-const INTERACT_RADIUS := 46.0     # reach of the action button
+# --- Движение (пикселей в секунду) ---
+const PLAYER_SPEED := 170.0       # скорость героя в офисе
+const WALKER_SPEED := 55.0        # скорость сотрудников, которые ходят по офису
+const ASSISTANT_SPEED := 150.0    # скорость помощника
+const STREET_SPEED := 95.0        # скорость героя на ночной улице (идёт медленно)
+const INTERACT_RADIUS := 46.0     # с какого расстояния работает кнопка действия
 
-# --- Career ---
-const PROMOTION_REP := [0, 110, 290, 520, 800]  # reputation needed for each position
-const CARD_PROMOTION_DISCOUNT := 0.02           # each business card point lowers the threshold by 2%
+# --- Начало забега ---
+const START_MONEY := 0            # деньги в начале забега
+const START_REP := 0              # репутация в начале забега
 
-# --- Tasks: pay = money, rep = reputation, time = deadline in seconds ---
+# --- Карьера ---
+const PROMOTION_REP := [0, 110, 290, 520, 800]  # сколько репутации нужно для каждой должности
+const CARD_PROMOTION_DISCOUNT := 0.02           # на сколько очко визитки снижает порог (0.02 = 2%)
+
+# --- Задачи: pay деньги, rep репутация, time срок в секундах ---
 const TASKS := {
-	"deliver":  {"pay": 20,  "rep": 9,  "time": 40.0},  # carry papers to someone
-	"sort":     {"pay": 30,  "rep": 13, "time": 50.0},  # sort documents in the archive
-	"report":   {"pay": 45,  "rep": 15, "time": 45.0},  # type a report on the computer
-	"sign":     {"pay": 55,  "rep": 17, "time": 65.0},  # collect signatures
-	"meeting":  {"pay": 65,  "rep": 19, "time": 55.0},  # run a meeting
-	"decision": {"pay": 75,  "rep": 21, "time": 55.0},  # make a decision
+	"deliver":  {"pay": 20,  "rep": 9,  "time": 40.0},  # отнести бумаги
+	"sort":     {"pay": 30,  "rep": 13, "time": 50.0},  # сортировка в архиве
+	"report":   {"pay": 45,  "rep": 15, "time": 45.0},  # отчёт за компьютером
+	"sign":     {"pay": 55,  "rep": 17, "time": 65.0},  # собрать подписи
+	"meeting":  {"pay": 65,  "rep": 19, "time": 55.0},  # провести встречу
+	"decision": {"pay": 75,  "rep": 21, "time": 55.0},  # принять решение
 }
-const LEVEL_TASKS := [            # task types given out on each level (repeats raise the odds)
+const LEVEL_TASKS := [            # какие задачи выдаются на уровне (повтор повышает шанс)
 	["deliver", "deliver", "sort"],
 	["deliver", "report"],
 	["deliver", "sign", "meeting"],
 	["deliver", "decision", "sign"],
 	["decision", "meeting", "deliver"],
 ]
-const LEVEL_PAY_MULT := [1.0, 1.3, 1.7, 2.3, 3.0]  # salary multiplier per level
-const LATE_REP := -6              # reputation for a missed deadline
-const UNFINISHED_REP := -3        # reputation for a task not finished by the end of the day
-const INTERN_QUOTA := 5           # the intern is paid only after this many tasks in a day
-const FIRST_OFFERS := 2           # assignments waiting at the start of the day
-const OFFER_INTERVAL := 8.0       # a new assignment appears every this many seconds
-const MAX_OFFERS := 3             # how many assignments can wait at once
-const MAX_ACTIVE := 4             # how many tasks the hero can carry at once
-const SORT_DOCUMENTS := 8         # documents to sort in the archive
-const REPORT_KEYS := 10           # length of a report in arrow presses
-const MEETING_HITS := 3           # successful hits needed in a meeting
-const MEETING_ZONE := 0.24        # width of the green zone in a meeting (share of the bar)
-const MEETING_SPEED := 0.75       # speed of the meeting marker (bars per second)
+const LEVEL_PAY_MULT := [1.0, 1.3, 1.7, 2.3, 3.0]  # множитель зарплаты по уровням
+const LATE_REP := -6              # репутация за просроченную задачу
+const UNFINISHED_REP := -3        # репутация за задачу, не сданную к концу дня
+const INTERN_QUOTA := 5           # стажёру платят, только если за день сдано столько задач
+const FIRST_OFFERS := 2           # сколько поручений ждёт героя в начале дня
+const OFFER_INTERVAL := 8.0       # раз в столько секунд появляется новое поручение
+const MAX_OFFERS := 3             # сколько поручений может ждать одновременно
+const MAX_ACTIVE := 4             # сколько задач можно держать в работе
 
-# --- Director decisions (three choices) ---
+# --- Мини-игры ---
+const SORT_DOCUMENTS := 8         # сколько документов разложить в архиве
+const SORT_MISTAKE_PENALTY := 0   # на сколько откатывает ошибка в сортировке
+const REPORT_KEYS := 10           # длина отчёта в нажатиях стрелок
+const REPORT_MISTAKE_PENALTY := 2 # на сколько откатывает ошибка в отчёте
+const MEETING_HITS := 3           # сколько попаданий нужно на встрече
+const MEETING_MISS_PENALTY := 1   # на сколько откатывает промах на встрече
+const MEETING_ZONE := 0.24        # ширина зелёной зоны на встрече (доля полосы)
+const MEETING_SPEED := 0.75       # скорость маркера на встрече (полос в секунду)
+
+# --- Решения директора (три варианта) ---
 const DECISIONS := {
-	"bonus":  {"money": -40, "rep": 10, "rel": 3,  "suspicion": -3},  # grant a bonus from your pocket
-	"load":   {"money": 0,   "rep": 4,  "rel": -2, "suspicion": 0},   # pile on more work
-	"fine":   {"money": 0,   "rep": 7,  "rel": -4, "suspicion": 5},   # issue a fine
+	"bonus":  {"money": -40, "rep": 10, "rel": 3,  "suspicion": -3},  # премия из своего кармана
+	"load":   {"money": 0,   "rep": 4,  "rel": -2, "suspicion": 0},   # нагрузить работой
+	"fine":   {"money": 0,   "rep": 7,  "rel": -4, "suspicion": 5},   # оштрафовать
 }
 
-# --- Conversations (effects once a day per person) ---
+# --- Разговоры (эффект один раз в день с каждым человеком) ---
+const RELATION_LIMIT := 6         # отношения держатся между минус и плюс этим числом
 const TALK := {
-	"key": {
+	"key": {  # ключевые персонажи
 		"chat":   {"rep": 2,  "rel": 1,  "suspicion": 0},
 		"praise": {"rep": 3,  "rel": 1,  "suspicion": 0},
 		"rude":   {"rep": -4, "rel": -3, "suspicion": 3},
 	},
-	"sycophant": {  # loves praise
+	"sycophant": {  # подхалим: любит похвалу
 		"chat":   {"rep": 1,  "rel": 1,  "suspicion": 0},
 		"praise": {"rep": 6,  "rel": 2,  "suspicion": 0},
 		"rude":   {"rep": -6, "rel": -2, "suspicion": 0},
 	},
-	"workaholic": {  # may slip you a task with a short deadline
+	"workaholic": {  # трудоголик: может подсунуть задачу с коротким сроком
 		"chat":   {"rep": 0,  "rel": 1,  "suspicion": 0},
 		"praise": {"rep": 2,  "rel": 1,  "suspicion": 0},
 		"rude":   {"rep": -2, "rel": -2, "suspicion": 0},
 	},
-	"gossip": {  # dangerous to quarrel with
+	"gossip": {  # сплетник: ссориться опасно
 		"chat":   {"rep": 2,  "rel": 1,  "suspicion": -3},
 		"praise": {"rep": 2,  "rel": 1,  "suspicion": 0},
 		"rude":   {"rep": -8, "rel": -3, "suspicion": 15},
 	},
 }
-const RELATION_LIMIT := 6         # relations stay between minus and plus this value
-const TRAP_CHANCE := 0.6          # chance that talking to a workaholic gives an extra task
-const TRAP_TIME_MULT := 0.6       # deadline of that task as a share of the normal one
-const CARD_SHOW_REP := 2          # reputation per card point above the other person's card
-const CARD_SHOW_FAIL_REP := -3    # reputation if the other card is better
+const TRAP_CHANCE := 0.6          # шанс, что разговор с трудоголиком даст лишнюю задачу
+const TRAP_TIME_MULT := 0.6       # срок такой задачи как доля обычного
+const CARD_SHOW_REP := 2          # репутация за каждое очко своей визитки сверх чужой
+const CARD_SHOW_REL := 1          # насколько лучшая визитка улучшает отношения
+const CARD_SHOW_FAIL_REP := -3    # репутация, если чужая визитка лучше
 
-# --- Lunch ---
-const LUNCH_FROM_LEVEL := 1       # first level with lunch breaks
-const LUNCH_START := 780          # lunch starts (13:00)
-const LUNCH_END := 870            # lunch ends (14:30), later counts as missed
-const LUNCH_PUNCTUAL := 30        # minutes after the start that count as "on time"
-const LUNCH_MISS_REP := -15       # reputation for a missed lunch
-const LUNCH_SUSPICION := -5       # lunch with colleagues lowers suspicion
-const LUNCH_CHEAP_COST := 20      # simple lunch price
-const LUNCH_CHEAP_REP := 3
-const LUNCH_GOOD_COST := 60       # proper lunch (needs a watch and being on time)
-const LUNCH_GOOD_REP := 12
-const LUNCH_WATCH_REP := 5        # status bonus for an on-time lunch with a watch
-
-# --- Shops: price of each tier (the first one is free, you start with it) ---
-const WATCH_PRICE := 120
-const CARD_PRICES := {
-	"paper":  [0, 70, 220],
-	"font":   [0, 50, 160],
-	"emboss": [0, 100, 300],
+# --- Визитки коллег (очки от 0 до 6) ---
+const KEY_CARDS := {              # визитки ключевых персонажей
+	"grimsby": 1, "gene": 0, "brooks": 2, "max": 3, "paula": 3,
+	"edward": 5, "sterling": 4, "inga": 5, "howard": 5, "roman": 6,
 }
-const SUIT_PRICES := [0, 180, 550]
-const LOOK_PRICES := {
-	"hair":    [0, 40, 130],
-	"glasses": [0, 70, 190],
-	"care":    [0, 50, 160],
-}
-const CAR_PRICES := [0, 450, 1400, 4000]   # on foot, Lada, German car, supercar
-const CAR_MORNING_REP := [0, 3, 7, 14]     # reputation every morning for the car
-const CARD_REP_BONUS := 0.04      # +4% earned reputation per card point
-const SUIT_REP_BONUS := 0.10      # +10% per suit tier
-const LOOK_REP_BONUS := 0.03      # +3% per tier of haircut, glasses, grooming
+const STAFF_CARD_BY_LEVEL := [0, 1, 2, 3, 4]  # средняя визитка обычных сотрудников
+const STAFF_CARD_SPREAD := 1      # разброс вокруг средней (плюс-минус)
+const CARD_MAX := 6               # больше этого очков у визитки не бывает
 
-# --- Night street ---
-const UNLOCK_LEVEL := {           # level at which each place opens
+# --- Обеды ---
+const LUNCH_FROM_LEVEL := 1       # с какого уровня есть обеды
+const LUNCH_START := 780          # начало обеда (780 = 13:00)
+const LUNCH_END := 870            # конец обеда (870 = 14:30), позже — пропуск
+const LUNCH_PUNCTUAL := 30        # столько минут от начала считается «вовремя» для бонуса часов
+const LUNCH_MISS_REP := -15       # репутация за пропущенный обед
+const LUNCH_SUSPICION := -5       # обед с коллегами снижает подозрения
+const LUNCH_CHEAP_COST := 20      # цена простого обеда
+const LUNCH_CHEAP_REP := 3        # репутация за простой обед
+const LUNCH_GOOD_COST := 60       # цена нормального обеда (только с часами и вовремя)
+const LUNCH_GOOD_REP := 12        # репутация за нормальный обед
+const LUNCH_WATCH_REP := 5        # бонус статуса за обед вовремя с часами
+
+# --- Магазины: цена каждой ступени (первая бесплатна, она есть со старта) ---
+const WATCH_PRICE := 120          # часы
+const CARD_PRICES := {            # визитки
+	"paper":  [0, 70, 220],       # бумага
+	"font":   [0, 50, 160],       # шрифт
+	"emboss": [0, 100, 300],      # тиснение
+}
+const SUIT_PRICES := [0, 180, 550]  # костюмы
+const LOOK_PRICES := {            # внешность
+	"hair":    [0, 40, 130],      # причёска
+	"glasses": [0, 70, 190],      # очки
+	"care":    [0, 50, 160],      # уход
+}
+const CAR_PRICES := [0, 450, 1400, 4000]   # пешком, «Лада», немец, суперкар
+const CAR_MORNING_REP := [0, 3, 7, 14]     # репутация каждое утро за машину
+const CARD_REP_BONUS := 0.04      # +4% к получаемой репутации за очко визитки
+const SUIT_REP_BONUS := 0.10      # +10% за ступень костюма
+const LOOK_REP_BONUS := 0.03      # +3% за ступень причёски, очков, ухода
+
+# --- Ночная улица ---
+const UNLOCK_LEVEL := {           # с какого уровня открыто место
 	"bar": 0, "watch": 1, "cards": 1, "atelier": 1, "barber": 1, "alley": 1, "cars": 2,
 }
-const BAR_COST := 15
-const BAR_REP := 6
-const BAR_SUSPICION := -12
+const BAR_COST := 15              # цена вечера в баре
+const BAR_REP := 6                # репутация за бар
+const BAR_SUSPICION := -12        # насколько бар снижает подозрения
 
-# --- Suspicion and eliminations ---
-const SUSPICION_MAX := 100
-const SUSPICION_DAILY_DECAY := 8  # suspicion lost every morning
-const ALLEY_OTHER_TARGETS := 4     # ordinary employees offered besides the key characters
-const KILL_BASE := 35             # base suspicion for an elimination
-const KILL_PER_PREVIOUS := 6      # extra for every earlier elimination
-const KILL_PER_BAD_REL := 6       # extra per point of bad relations with the target
-const KILL_PER_GOOD_REL := 2      # discount per point of good relations
-const KILL_KEY_EXTRA := 8         # key characters are searched for harder
-const KILL_REP_SHIELD := 15       # largest discount for high reputation (full promotion bar)
-const KILL_MIN := 10              # an elimination never adds less than this
-const KILL_REWARD_REP := 15       # reputation when an ordinary rival disappears
-const KILL_REWARD_REP_KEY := 35   # when a key rival disappears
-const MIN_STAFF_ALIVE := 6        # a floor cannot drop below this many people
-const ASSISTANT_FROM_LEVEL := 2   # level at which the assistant appears
+# --- Подозрения и расправа ---
+const SUSPICION_MAX := 100        # на этом значении крутится рулетка
+const SUSPICION_DAILY_DECAY := 8  # на сколько спадают подозрения каждое утро
+const ALLEY_OTHER_TARGETS := 4    # сколько обычных сотрудников предлагают кроме ключевых
+const KILL_BASE := 35             # базовый рост подозрений за расправу
+const KILL_PER_PREVIOUS := 6      # добавка за каждую прошлую расправу
+const KILL_PER_BAD_REL := 6       # добавка за каждое очко плохих отношений с целью
+const KILL_PER_GOOD_REL := 2      # скидка за каждое очко хороших отношений
+const KILL_KEY_EXTRA := 8         # ключевого персонажа ищут активнее
+const KILL_REP_SHIELD := 15       # наибольшая скидка за репутацию (полная полоса)
+const KILL_MIN := 10              # расправа не добавляет меньше этого
+const KILL_REWARD_REP := 15       # репутация за исчезновение обычного соперника
+const KILL_REWARD_REP_KEY := 35   # за исчезновение ключевого соперника
+const MIN_STAFF_ALIVE := 6        # меньше этого числа людей на этаже убрать нельзя
+const ASSISTANT_FROM_LEVEL := 2   # с какого уровня появляется помощник
 
-# --- Roulette of fate: sector weights (bigger weight = bigger sector) ---
+# --- Рулетка судьбы: веса секторов (чем больше вес, тем больше сектор) ---
 const ROULETTE_BASE := {"nothing": 30.0, "demote": 35.0, "fire": 20.0}
 const ROULETTE_PER := {
-	# run counter: [sector that grows, weight per unit]
+	# счётчик забега: [какой сектор растёт, на сколько за единицу]
 	"kills":        ["fire", 8.0],
 	"late":         ["fire", 1.0],
 	"missed_lunch": ["demote", 3.0],
@@ -155,10 +175,10 @@ const ROULETTE_PER := {
 	"bars":         ["nothing", 3.0],
 	"ontime":       ["nothing", 0.3],
 }
-const ROULETTE_PER_CARD := 2.0    # "nothing" grows per card point
-const ROULETTE_PER_SUIT := 4.0    # and per suit tier
-const SUSPICION_AFTER_NOTHING := 60
-const SUSPICION_AFTER_DEMOTE := 40
+const ROULETTE_PER_CARD := 2.0    # «ничего» растёт за очко визитки
+const ROULETTE_PER_SUIT := 4.0    # и за ступень костюма
+const SUSPICION_AFTER_NOTHING := 60  # подозрения после исхода «ничего»
+const SUSPICION_AFTER_DEMOTE := 40   # подозрения после понижения
 
-# --- Finale ---
-const BOSS_TASKS := 4             # tasks to finish as the boss before the red chair opens
+# --- Финал ---
+const BOSS_TASKS := 4             # после стольких задач за день боссу открывается красное кресло

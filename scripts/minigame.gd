@@ -93,13 +93,13 @@ func press(action: String) -> void:
 	match mode:
 		"sort":
 			if SORT_KEYS.has(action):
-				_answer(SORT_KEYS.find(action) == current, 0)
+				_answer(SORT_KEYS.find(action) == current, Balance.SORT_MISTAKE_PENALTY)
 		"report":
 			if ARROWS.has(action):
-				_answer(sequence[count] == action, 2)
+				_answer(sequence[count] == action, Balance.REPORT_MISTAKE_PENALTY)
 		"meeting":
 			if action == "action":
-				_answer(marker >= zone and marker <= zone + Balance.MEETING_ZONE, 1)
+				_answer(marker >= zone and marker <= zone + Balance.MEETING_ZONE, Balance.MEETING_MISS_PENALTY)
 
 
 func close(success: bool) -> void:

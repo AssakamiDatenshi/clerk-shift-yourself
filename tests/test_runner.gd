@@ -37,6 +37,7 @@ func frames(count: int) -> void:
 
 func _run() -> void:
 	_check_scripts()
+	_check_texts()
 	_check_floors()
 	_check_sound()
 	_check_tasks()
@@ -385,3 +386,30 @@ func _check_sound() -> void:
 	for kind in ["office", "street", ""]:
 		Sound.ambience(kind)
 		Sound._process(20.0)
+
+
+## Both languages have the same keys and the same {placeholders}.
+func _check_texts() -> void:
+	var russian: Dictionary = _flat(JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_ru.json")))
+	var english: Dictionary = _flat(JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_en.json")))
+	check(russian.size() == english.size(), "texts: different number of keys")
+	var pattern := RegEx.create_from_string("\\{[a-z_]+\\}")
+	for key in russian:
+		if not english.has(key):
+			check(false, "texts: no English text " + key)
+			continue
+		var first := pattern.search_all(str(russian[key])).map(func(found): return found.get_string())
+		var second := pattern.search_all(str(english[key])).map(func(found): return found.get_string())
+		first.sort()
+		second.sort()
+		check(first == second, "texts: placeholders differ in " + key)
+
+
+func _flat(node: Dictionary, prefix: String = "") -> Dictionary:
+	var result := {}
+	for key in node:
+		if node[key] is Dictionary:
+			result.merge(_flat(node[key], prefix + key + "."))
+		else:
+			result[prefix + key] = node[key]
+	return result

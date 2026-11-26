@@ -1,41 +1,36 @@
-# Questions and decisions
+# Вопросы и решения
 
-## Contradictions
-1. `GAME_DESIGN.md` was not in the folder: I made it from your design text file. Your two original
-   .txt files are untouched, still in Russian, and are not tracked by git.
-2. The start prompt asked for Russian game texts. You later asked for the whole project in English:
-   the newer request wins. `GAME_DESIGN.md` is now an English translation.
+## Противоречия
+1. Файла `GAME_DESIGN.md` в папке не было: это копия твоего текста с описанием игры. Твои два .txt
+   в git не добавлены.
+2. Тексты игры: сначала русский, потом ты просил английский, затем снова русский. Сейчас игра на
+   русском (`data/texts_ru.json`). Английские тексты сохранены в `data/texts_en.json`; переключение —
+   `LANGUAGE` в `autoload/texts.gd`.
 
-## Decisions
-1. Godot is taken from `Pixel CLAY\godot` (4.7.2). That project was not changed.
-2. Git had no name and email: I set them for this repository only (`artur`, your email).
-   Change with `git config user.name "..."` and `git config user.email "..."`.
-3. Window stretch mode `canvas_items` + Nearest filter: crisp pixels and readable text.
-4. Sprites are 32x32 (your clarification). A 30x21 floor is larger than the window, so the camera
-   follows the hero.
-5. Floor colourfulness is a shader on top of the picture, so your PNGs also turn grey in the basement.
-   Draw sprites in full colour.
-6. Unlocks (`UNLOCK_LEVEL` in `data/balance.gd`): intern has only the bar; clerk gets watches,
-   cards, tailor, salon and the alley; manager gets the car dealer.
-7. The prompt says targets are key characters; the design says "most often" them. Targets are both
-   key characters (listed first) and four ordinary employees with the worst relations.
-8. I added a salon (haircut, glasses, grooming) to the street, because the design needs a place to
-   change appearance.
-9. Suspicion that reaches the maximum during the day is resolved the next morning.
-10. An intern cannot be demoted: that sector wipes the reputation instead.
-11. Promotion happens in the morning. A better business card lowers the thresholds a little and
-    raises all reputation earned.
-12. Without a watch there is no clock and no lunch notice. Clues: walking colleagues head to the
-    canteen, and after the punctual window the stomach "growls". Lunch on time with a watch gives a
-    status bonus and unlocks the proper lunch. Free tea counts as lunch.
-13. The assistant carries one delivery at a time (including bringing signatures back). While he
-    carries it, the deadline does not apply.
-14. The red chair opens after `BOSS_TASKS` tasks in one day. If the day ends first with the
-    business done, the summary leads straight to the chair.
-15. The design says salary is the only income, so director decisions never pay money; a bonus
-    costs you money.
-16. Leaving early without having had lunch counts as a missed lunch.
-17. Designer shortcuts F1-F4 work in the office in debug runs (`DEBUG_KEYS` in balance).
-18. Talking, relations and conversation lines are minimal placeholders in `data/texts.json`; no story
-    was added. Names of employees and the assistant ("Jamie") are my placeholders.
-19. All balance values are first guesses and need playtesting.
+## Решения
+1. Godot взят из `Pixel CLAY\godot` (4.7.2). Тот проект не менялся.
+2. У git не было имени и почты: заданы только для этого репозитория (`artur`, твоя почта).
+   Поменять: `git config user.name "..."`, `git config user.email "..."`.
+3. Окно: режим растяжения `canvas_items` + фильтр Nearest — пиксели чёткие, текст читаемый.
+4. Спрайты 32×32. Этаж 30×21 клеток больше окна, поэтому камера следует за героем.
+5. Цветность этажей накладывается шейдером поверх картинки: твои PNG тоже подстроятся под этаж.
+6. Открытие мест (`UNLOCK_LEVEL`): у стажёра только бар; клерку — часы, визитки, ателье, салон и
+   переулок; менеджеру — автосалон.
+7. В промпте цели расправы — ключевые персонажи, в описании «чаще всего» они. Предлагаются оба
+   ключевых (первыми) и четыре обычных сотрудника с худшими отношениями.
+8. На улицу добавлен салон (причёска, очки, уход): по описанию внешность нужно где-то менять.
+9. Если подозрения достигли максимума днём, рулетка крутится на следующее утро.
+10. Стажёра нельзя понизить: этот сектор обнуляет репутацию.
+11. Повышение происходит утром, когда репутация достигла порога.
+12. Без часов нет ни времени, ни напоминания об обеде. Подсказки: ходящие сотрудники идут в
+    столовую, а после «пунктуального» окна урчит в животе. Бесплатный чай тоже считается обедом.
+13. Помощник носит одно поручение за раз (в том числе возвращает подписи). Пока он несёт, срок не
+    идёт.
+14. Красное кресло открывается после `BOSS_TASKS` задач за день. Если день кончился, а дела сделаны,
+    из итогов дня сразу можно сесть в кресло.
+15. По описанию зарплата — единственный доход, поэтому решения директора денег не приносят, а премия
+    стоит денег.
+16. Уход домой без обеда считается пропущенным обедом.
+17. Клавиши F1–F4 работают в офисе в отладочном запуске (`DEBUG_KEYS`).
+18. Реплики в разговорах — минимальные заглушки; сюжет не добавлялся. Имя помощника «Женя» —
+    заглушка.

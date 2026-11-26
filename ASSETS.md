@@ -1,63 +1,68 @@
-# Assets
+# Ассеты
 
-Everything is drawn by code until a file appears. To replace art, put a file with the right name into
-the folder below and start the game. No code changes are needed.
+Всё рисуется кодом, пока не появится файл. Чтобы заменить арт, положи файл с нужным именем в
+папку ниже и запусти игру. Код менять не нужно.
 
-## Rules
-- PNG exported from Aseprite, **32x32 pixel grid**, transparent background, full colour.
-- Filter is Nearest (project default).
-- Floor colourfulness is applied by a shader, so do not paint the basement grey yourself
-  (strength per floor: `data/positions.json`).
-- A custom font goes to `assets/fonts/main.ttf`.
+## Правила
+- PNG из Aseprite, **пиксельная сетка 32×32**, прозрачный фон, полный цвет.
+- Фильтр Nearest (настройка проекта).
+- Насыщенность и яркость этажей накладывает шейдер, поэтому не крась подвал в блёклые цвета сам
+  (цвета этажей — в `data/`, см. ниже).
+- Свой шрифт кладётся в `assets/fonts/main.ttf`.
 
-## Characters: `assets/sprites/characters/`
-Sprite sheet: **rows = down, left, right, up** (in this order), **columns = animation frames**,
-each cell 32x32. A two-frame walk is a 64x128 PNG. A single 32x32 picture also works.
-Aseprite: File > Export Sprite Sheet, with one row per direction.
+## Персонажи: `assets/sprites/characters/`
+Лист спрайтов: **строки — вниз, влево, вправо, вверх** (в этом порядке), **столбцы — кадры**,
+каждая клетка 32×32. Ходьба из двух кадров — это PNG 64×128. Подойдёт и одна картинка 32×32.
+Aseprite: File > Export Sprite Sheet, по строке на направление.
 
-| File | Who |
+| Файл | Кто |
 |---|---|
-| `hero_suit0.png`, `hero_suit1.png`, `hero_suit2.png` | hero in a cheap, decent, expensive suit |
-| `hero.png` | hero, used when there is no file for the suit |
-| `assistant.png` | assistant |
-| `staff_sycophant.png`, `staff_workaholic.png`, `staff_gossip.png` | employee types |
-| `staff.png` | any employee without a type file |
-| `grimsby.png`, `gene.png` | key characters, floor 1 |
-| `brooks.png`, `max.png` | floor 2 |
-| `paula.png`, `edward.png` | floor 3 |
-| `sterling.png`, `inga.png` | floor 4 |
-| `howard.png`, `roman.png` | floor 5 |
+| `hero_suit0.png`, `hero_suit1.png`, `hero_suit2.png` | герой в дешёвом, приличном, дорогом костюме |
+| `hero.png` | герой, если нет файла для костюма |
+| `assistant.png` | помощник |
+| `staff_sycophant.png`, `staff_workaholic.png`, `staff_gossip.png` | типы сотрудников |
+| `staff.png` | любой сотрудник без файла типа |
+| `grimsby.png`, `gene.png` | ключевые персонажи, этаж 1 (Зинаида Павловна, Гена) |
+| `brooks.png`, `max.png` | этаж 2 (Брюхов, Макс) |
+| `paula.png`, `edward.png` | этаж 3 (Полина, Эдуард) |
+| `sterling.png`, `inga.png` | этаж 4 (Артемий, Инга) |
+| `howard.png`, `roman.png` | этаж 5 (Борис Аркадьевич, Роман) |
 
-## Floor tiles and objects: `assets/sprites/tiles/`
-32x32 each. Add `_1` ... `_5` to a name for a floor-specific version (`desk_1.png` is the basement
-desk). An object taller than 32 px (for example 32x64) is aligned to the bottom of its cell.
+## Тайлы и предметы: `assets/sprites/tiles/`
+По 32×32. Добавь `_1` … `_5` к имени, чтобы сделать вариант только для этажа (`desk_1.png` — стол
+в подвале). Предмет выше 32 px (например 32×64) прижимается к низу своей клетки.
 
 `floor.png`, `carpet.png`, `roof_floor.png`, `roof_edge.png`, `wall.png`, `glass.png`, `desk.png`,
 `my_desk.png`, `shelf.png`, `sort_table.png`, `plant.png`, `elevator.png`, `cafeteria.png`,
-`meeting_table.png`, `boss_desk.png`, `red_chair.png`, `paper.png`
+`meeting_table.png`, `boss_desk.png`, `red_chair.png`, `paper.png`, `axe.png`
 
-## Floor maps: `data/floors/floor_N.txt`
-Text, 30x21 characters, one character per cell.
+## Улица и машины: `assets/sprites/street/`
+`bar.png`, `watch.png`, `cards.png`, `atelier.png`, `barber.png`, `cars.png`, `alley.png`,
+`home.png` — здания (прижимаются низом к тротуару).
+`car_1.png` («Лада»), `car_2.png` (немец), `car_ferrari.png`, `car_lambo.png` — машины, смотрят вправо.
 
-| Char | Meaning | Char | Meaning |
+## Карты этажей: `data/floors/floor_N.txt`
+Текст 30×21 символ, один символ на клетку.
+
+| Символ | Что | Символ | Что |
 |---|---|---|---|
-| `.` | floor | `#` | wall |
-| `,` | carpet | `G` | glass wall |
-| `^` | roof floor | `~` | roof edge / window |
-| `@` | hero start | `E` | elevator |
-| `M` | hero desk | `D` | desk |
-| `S` | archive shelf | `T` | sorting table |
-| `C` | canteen counter | `R` | meeting table |
-| `W` | boss desk | `K` | red chair |
-| `P` | plant | `s` | seated employee |
-| `w` | walking employee | `a`, `b` | key characters |
+| `.` | пол | `#` | стена |
+| `,` | ковёр | `G` | стеклянная стена |
+| `^` | пол крыши | `~` | край крыши / окно |
+| `@` | старт героя | `E` | лифт |
+| `M` | стол героя | `D` | стол |
+| `S` | стеллаж архива | `T` | стол сортировки |
+| `C` | стойка столовой | `R` | переговорный стол |
+| `W` | стол босса | `K` | красное кресло |
+| `P` | растение | `s` | сидящий сотрудник |
+| `w` | ходящий сотрудник | `a`, `b` | ключевые персонажи |
 
-## Sounds: `assets/sounds/`
-`<name>.wav` or `<name>.ogg` replaces the synthesized placeholder.
+## Звуки: `assets/sounds/`
+`<имя>.wav` или `<имя>.ogg` заменяет синтезированную заглушку.
 
-| Name | Sound |
+| Имя | Звук |
 |---|---|
-| `type`, `paper`, `phone` | office noises |
-| `crowd`, `city`, `music` | evening street loops (looped automatically) |
-| `laugh`, `car` | evening street one-shots |
-| `click`, `done`, `fail`, `tick`, `axe` | interface, task result, roulette, finale |
+| `type`, `paper`, `phone` | офисные шумы |
+| `crowd`, `city`, `music` | петли вечерней улицы (зацикливаются сами) |
+| `laugh`, `car` | разовые звуки улицы |
+| `click`, `done`, `fail`, `tick`, `axe` | интерфейс, итог задачи, рулетка, финал |

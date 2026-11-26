@@ -10,7 +10,7 @@ static func floor_data(level: int) -> Dictionary:
 
 
 ## Every person of a floor (including the ones already gone), keys first.
-## Fields: id, name, role, type, key, card, spot ("a", "b", "seat", "walk"), cell
+## Fields: id, name, role, type, key, female, card, spot ("a", "b", "seat", "walk"), cell
 static func list(level: int) -> Array:
 	var map := FloorMap.new()
 	map.load_floor(GameState.position_floor(level))
@@ -22,7 +22,7 @@ static func list(level: int) -> Array:
 		var id: String = key["id"]
 		result.append({"id": id, "name": Texts.t("key_people.%s.name" % id),
 			"role": Texts.t("key_people.%s.role" % id), "type": "key", "key": true,
-			"card": int(key["card"]),
+			"female": key.get("female", false), "card": int(Balance.KEY_CARDS[id]),
 			"spot": letters[i], "cell": map.key_spots[letters[i]]})
 	var names: Array = Texts.raw("staff_names")
 	var types: Array = data["types"]
@@ -36,9 +36,17 @@ static func list(level: int) -> Array:
 		var type: String = types[i % types.size()]
 		result.append({"id": "f%d_%d" % [level, i], "name": person_name,
 			"role": Texts.t("roles." + type), "type": type, "key": false,
-			"card": clampi(level + (i % 3) - 1, 0, 6),
+			# Russian female surnames end in this letter (needed for grammar)
+			"female": person_name.ends_with("а"), "card": _staff_card(level, i),
 			"spot": spots[i][0], "cell": spots[i][1]})
 	return result
+
+
+## Business card points of an ordinary employee: around the level's average.
+static func _staff_card(level: int, index: int) -> int:
+	var spread: int = Balance.STAFF_CARD_SPREAD
+	var offset := index % (spread * 2 + 1) - spread
+	return clampi(int(Balance.STAFF_CARD_BY_LEVEL[level]) + offset, 0, Balance.CARD_MAX)
 
 
 static func alive(level: int) -> Array:

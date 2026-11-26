@@ -54,4 +54,5 @@ static func resolve() -> Array:
 	GameState.count("kills")
 	GameState.add_suspicion(amount)
 	GameState.add_rep(Balance.KILL_REWARD_REP_KEY if info["key"] else Balance.KILL_REWARD_REP)
-	return [Texts.t("morning.murder", {"name": info["name"]}), Texts.t("morning.suspicion_up", {"n": amount})]
+	var line := "morning.murder_f" if info["female"] else "morning.murder"
+	return [Texts.t(line, {"name": info["name"]}), Texts.t("morning.suspicion_up", {"n": amount})]

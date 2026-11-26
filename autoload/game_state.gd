@@ -37,7 +37,7 @@ func go(scene: String) -> void:
 
 func new_run(hero_name: String) -> void:
 	run = {
-		"name": hero_name, "level": 0, "rep": 0, "money": 0, "suspicion": 0, "day": 1,
+		"name": hero_name, "level": 0, "rep": Balance.START_REP, "money": Balance.START_MONEY, "suspicion": 0, "day": 1,
 		"relations": {}, "dead": [], "talked": [], "watch": false,
 		"card": {"paper": 0, "font": 0, "emboss": 0},
 		"suit": 0, "look": {"hair": 0, "glasses": 0, "care": 0},
@@ -142,7 +142,7 @@ func talk(info: Dictionary, action: String) -> Dictionary:
 		var difference := card_points() - int(info["card"])
 		if difference > 0:
 			result["rep"] = difference * Balance.CARD_SHOW_REP
-			result["rel"] = 1
+			result["rel"] = Balance.CARD_SHOW_REL
 		elif difference < 0:
 			result["rep"] = Balance.CARD_SHOW_FAIL_REP
 	else:

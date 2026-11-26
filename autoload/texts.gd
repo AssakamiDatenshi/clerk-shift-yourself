@@ -1,15 +1,17 @@
 extends Node
-## All game texts come from data/texts.json.
+## All game texts come from data/texts_<language>.json.
+
+const LANGUAGE := "ru"  # "ru" or "en"
 
 var data: Dictionary = {}
 
 
 func _ready() -> void:
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts.json"))
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_%s.json" % LANGUAGE))
 	if parsed is Dictionary:
 		data = parsed
 	else:
-		push_error("data/texts.json is broken")
+		push_error("data/texts_%s.json is broken" % LANGUAGE)
 
 
 ## Raw value by dotted key ("menu.title"). Returns the key itself if it is missing.

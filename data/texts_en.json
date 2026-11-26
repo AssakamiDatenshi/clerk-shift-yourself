@@ -127,10 +127,26 @@
     "assistant_none": "No papers yet - I will wait.",
     "assistant_wait": "Already on it. Back soon.",
     "lines": {
-      "key": {"chat": "Make it quick.", "praise": "If you say so.", "rude": "I will remember that."},
-      "sycophant": {"chat": "You put it so well!", "praise": "Oh no, you are the brilliant one!", "rude": "Management will hear about this..."},
-      "workaholic": {"chat": "No time. Although...", "praise": "Praise me after the deadline.", "rude": "I have no time to be offended. Almost."},
-      "gossip": {"chat": "Have you heard?..", "praise": "I will tell everyone how sweet you are.", "rude": "I will tell EVERYONE."}
+      "key": {
+        "chat": "Make it quick.",
+        "praise": "If you say so.",
+        "rude": "I will remember that."
+      },
+      "sycophant": {
+        "chat": "You put it so well!",
+        "praise": "Oh no, you are the brilliant one!",
+        "rude": "Management will hear about this..."
+      },
+      "workaholic": {
+        "chat": "No time. Although...",
+        "praise": "Praise me after the deadline.",
+        "rude": "I have no time to be offended. Almost."
+      },
+      "gossip": {
+        "chat": "Have you heard?..",
+        "praise": "I will tell everyone how sweet you are.",
+        "rude": "I will tell EVERYONE."
+      }
     }
   },
   "roles": {
@@ -141,24 +157,144 @@
   },
   "assistant_name": "Assistant Jamie",
   "key_people": {
-    "grimsby": {"name": "Mrs. Grimsby", "role": "nasty head of the archive"},
-    "gene": {"name": "Dusty Gene", "role": "eternal intern, your rival"},
-    "brooks": {"name": "Victor Brooks", "role": "nasty department head"},
-    "max": {"name": "Slick Max", "role": "your main rival"},
-    "paula": {"name": "Paula Ostrow", "role": "strict senior manager"},
-    "edward": {"name": "Edward Cole", "role": "rival with a perfect card"},
-    "sterling": {"name": "Gordon Sterling", "role": "arrogant director"},
-    "inga": {"name": "Inga Steel", "role": "your main rival"},
-    "howard": {"name": "Howard Blackwell", "role": "chairman of the board"},
-    "roman": {"name": "Roman Vale", "role": "the last rival"}
+    "grimsby": {
+      "name": "Mrs. Grimsby",
+      "role": "nasty head of the archive"
+    },
+    "gene": {
+      "name": "Dusty Gene",
+      "role": "eternal intern, your rival"
+    },
+    "brooks": {
+      "name": "Victor Brooks",
+      "role": "nasty department head"
+    },
+    "max": {
+      "name": "Slick Max",
+      "role": "your main rival"
+    },
+    "paula": {
+      "name": "Paula Ostrow",
+      "role": "strict senior manager"
+    },
+    "edward": {
+      "name": "Edward Cole",
+      "role": "rival with a perfect card"
+    },
+    "sterling": {
+      "name": "Gordon Sterling",
+      "role": "arrogant director"
+    },
+    "inga": {
+      "name": "Inga Steel",
+      "role": "your main rival"
+    },
+    "howard": {
+      "name": "Howard Blackwell",
+      "role": "chairman of the board"
+    },
+    "roman": {
+      "name": "Roman Vale",
+      "role": "the last rival"
+    }
   },
   "staff_names": [
-    "Adams", "Baker", "Carter", "Dawson", "Ellis", "Foster", "Grant", "Hayes", "Irwin", "Jenkins", "Keller", "Lawson", "Mercer", "Nolan", "Osborne", "Parker",
-    "Quinn", "Reed", "Sawyer", "Turner", "Underwood", "Vaughn", "Walsh", "Young", "Abbott", "Barnes", "Chandler", "Drake", "Emerson", "Fletcher", "Gibson", "Holt",
-    "Ingram", "Jarvis", "Kendall", "Lambert", "Marsh", "Norris", "Owens", "Preston", "Ramsey", "Shepard", "Thorne", "Upton", "Vance", "Whitman", "Yates", "Archer",
-    "Bishop", "Crane", "Dalton", "Easton", "Flynn", "Garner", "Hobbs", "Ivers", "Joyce", "Kirby", "Lowell", "Maddox", "Nash", "Orton", "Pierce", "Rhodes",
-    "Sloan", "Tate", "Ulrich", "Vickers", "Warren", "Zimmer", "Ashford", "Blake", "Conway", "Duffy", "Eastman", "Frost", "Goodwin", "Harper", "Ives", "Jordan",
-    "Knox", "Langley", "Monroe", "Newell", "Oakley", "Pratt", "Rowe", "Stanton", "Tillman", "Vinson", "Wade", "York", "Alden", "Brady", "Cortez", "Dunn"
+    "Adams",
+    "Baker",
+    "Carter",
+    "Dawson",
+    "Ellis",
+    "Foster",
+    "Grant",
+    "Hayes",
+    "Irwin",
+    "Jenkins",
+    "Keller",
+    "Lawson",
+    "Mercer",
+    "Nolan",
+    "Osborne",
+    "Parker",
+    "Quinn",
+    "Reed",
+    "Sawyer",
+    "Turner",
+    "Underwood",
+    "Vaughn",
+    "Walsh",
+    "Young",
+    "Abbott",
+    "Barnes",
+    "Chandler",
+    "Drake",
+    "Emerson",
+    "Fletcher",
+    "Gibson",
+    "Holt",
+    "Ingram",
+    "Jarvis",
+    "Kendall",
+    "Lambert",
+    "Marsh",
+    "Norris",
+    "Owens",
+    "Preston",
+    "Ramsey",
+    "Shepard",
+    "Thorne",
+    "Upton",
+    "Vance",
+    "Whitman",
+    "Yates",
+    "Archer",
+    "Bishop",
+    "Crane",
+    "Dalton",
+    "Easton",
+    "Flynn",
+    "Garner",
+    "Hobbs",
+    "Ivers",
+    "Joyce",
+    "Kirby",
+    "Lowell",
+    "Maddox",
+    "Nash",
+    "Orton",
+    "Pierce",
+    "Rhodes",
+    "Sloan",
+    "Tate",
+    "Ulrich",
+    "Vickers",
+    "Warren",
+    "Zimmer",
+    "Ashford",
+    "Blake",
+    "Conway",
+    "Duffy",
+    "Eastman",
+    "Frost",
+    "Goodwin",
+    "Harper",
+    "Ives",
+    "Jordan",
+    "Knox",
+    "Langley",
+    "Monroe",
+    "Newell",
+    "Oakley",
+    "Pratt",
+    "Rowe",
+    "Stanton",
+    "Tillman",
+    "Vinson",
+    "Wade",
+    "York",
+    "Alden",
+    "Brady",
+    "Cortez",
+    "Dunn"
   ],
   "office": {
     "prompt": "[E] {what}",
@@ -249,28 +385,69 @@
     "cards_title": "Business cards (points: {n} of 6)",
     "cards_preview": "{name}\n{position}\nPaper: {paper}. Font: {font}. Embossing: {emboss}.",
     "cards_buy": "{part}: {item} - ${n}",
-    "card_parts": {"paper": "Paper", "font": "Font", "emboss": "Embossing"},
+    "card_parts": {
+      "paper": "Paper",
+      "font": "Font",
+      "emboss": "Embossing"
+    },
     "card_items": {
-      "paper": ["office stock", "thick cream", "ivory"],
-      "font": ["typewriter", "classic serif", "designer"],
-      "emboss": ["none", "plain", "gold"]
+      "paper": [
+        "office stock",
+        "thick cream",
+        "ivory"
+      ],
+      "font": [
+        "typewriter",
+        "classic serif",
+        "designer"
+      ],
+      "emboss": [
+        "none",
+        "plain",
+        "gold"
+      ]
     },
     "atelier_title": "Tailor",
     "atelier_text": "Current: {item}.",
     "atelier_buy": "{item} - ${n}",
-    "suit_items": ["cheap suit", "decent suit", "expensive suit"],
+    "suit_items": [
+      "cheap suit",
+      "decent suit",
+      "expensive suit"
+    ],
     "barber_title": "Salon and opticians",
     "barber_text": "Haircut: {hair}. Glasses: {glasses}. Grooming: {care}.",
-    "look_parts": {"hair": "Haircut", "glasses": "Glasses", "care": "Grooming"},
+    "look_parts": {
+      "hair": "Haircut",
+      "glasses": "Glasses",
+      "care": "Grooming"
+    },
     "look_items": {
-      "hair": ["bowl cut", "neat", "slicked back"],
-      "glasses": ["thick", "thin frames", "designer"],
-      "care": ["none", "basic", "flawless"]
+      "hair": [
+        "bowl cut",
+        "neat",
+        "slicked back"
+      ],
+      "glasses": [
+        "thick",
+        "thin frames",
+        "designer"
+      ],
+      "care": [
+        "none",
+        "basic",
+        "flawless"
+      ]
     },
     "cars_title": "Car dealer",
     "cars_text": "Current: {item}.",
     "cars_buy": "{item} - ${n}",
-    "car_items": ["on foot", "old Lada", "used German sedan", "supercar"],
+    "car_items": [
+      "on foot",
+      "old Lada",
+      "used German sedan",
+      "supercar"
+    ],
     "car_ferrari": "Ferrari",
     "car_lambo": "Lamborghini",
     "alley_title": "Dark alley",
@@ -295,7 +472,8 @@
     "suspicion_up": "People look at you sideways: suspicion +{n}.",
     "roulette_soon": "Suspicion has reached its limit.",
     "promotion_soon": "You are called upstairs.",
-    "go": "To work"
+    "go": "To work",
+    "murder_f": "ANNOUNCEMENT. {name} did not come to work and was found dead."
   },
   "promotion": {
     "title": "PROMOTION",
@@ -304,10 +482,25 @@
     "news_title": "What is new:",
     "news": [
       [],
-      ["Reports at your own computer.", "Lunch from {from} to {to}: missing it hurts your reputation.", "Watches, cards, the tailor and the salon are open in the evening.", "In the alley you can \"settle the matter\" with a rival."],
-      ["Meetings and signatures in glass meeting rooms.", "You get an assistant: hand over papers and they will be delivered.", "The car dealer is open."],
-      ["Decisions that affect other employees.", "Higher stakes and a higher salary."],
-      ["The roof and the office with the red chair.", "Finish your business and take the chair."]
+      [
+        "Reports at your own computer.",
+        "Lunch from {from} to {to}: missing it hurts your reputation.",
+        "Watches, cards, the tailor and the salon are open in the evening.",
+        "In the alley you can \"settle the matter\" with a rival."
+      ],
+      [
+        "Meetings and signatures in glass meeting rooms.",
+        "You get an assistant: hand over papers and they will be delivered.",
+        "The car dealer is open."
+      ],
+      [
+        "Decisions that affect other employees.",
+        "Higher stakes and a higher salary."
+      ],
+      [
+        "The roof and the office with the red chair.",
+        "Finish your business and take the chair."
+      ]
     ]
   },
   "roulette": {
@@ -315,7 +508,11 @@
     "letter": "Dear boss! There are rumours about me. Please decide my fate.\n\n{name}, {position}",
     "chances": "Demotion {demote}%   Nothing {nothing}%   Fired {fire}%",
     "spin": "Send the letter",
-    "sectors": {"nothing": "NOTHING", "demote": "DEMOTION", "fire": "FIRED"},
+    "sectors": {
+      "nothing": "NOTHING",
+      "demote": "DEMOTION",
+      "fire": "FIRED"
+    },
     "result_nothing": "You got away with it. You keep your position.",
     "result_demote": "Demotion. You move one floor down.",
     "result_demote_intern": "There is no lower floor: all your reputation is wiped.",
