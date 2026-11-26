@@ -21,7 +21,7 @@ func load_run() -> bool:
 	GameState.run = GameState.repaired(_ints(saved))
 	# the morning news were saved in another language
 	if GameState.run.get("news_language", Texts.language) != Texts.language \
-			and not GameState.run["news"].is_empty():
+			and not (GameState.run["news"].is_empty() and GameState.run.get("news_data", []).is_empty()):
 		GameState.write_news()
 	return true
 
@@ -29,10 +29,30 @@ func load_run() -> bool:
 ## A warning given in the evening must survive quitting before the next morning:
 ## it is written into the saved morning right away.
 func record_warnings(count: int) -> void:
+	_record({"warnings": count}, ["morning.warnings", {"n": count, "max": Balance.MAX_WARNINGS}])
+
+
+## The same for what the last warning brings: the new position, its reputation and the
+## clean record go into the saved morning.
+func record_penalty(changes: Dictionary, news: Array) -> void:
+	_record(changes, news)
+
+
+## Changes the saved morning: the given fields, and its line about warnings is replaced.
+func _record(changes: Dictionary, line: Array) -> void:
 	var saved := _read()
-	if not saved.is_empty():
-		saved["warnings"] = count
-		_write(saved)
+	if saved.is_empty():
+		return
+	saved.merge(changes.duplicate(true), true)
+	var news: Variant = saved.get("news_data")
+	var kept: Array = []
+	if news is Array:
+		kept = news.filter(func(item): return not (item is Array and not item.is_empty() \
+			and (str(item[0]) == "morning.warnings" or str(item[0]).begins_with("morning.penalty_"))))
+	kept.append(line)
+	saved["news_data"] = kept
+	saved["news_language"] = ""   # the lines are written again on loading
+	_write(saved)
 
 
 func delete_run() -> void:

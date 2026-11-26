@@ -1,6 +1,7 @@
 extends "res://scripts/activities/activity.gd"
 ## Coffee: E starts pouring, E again stops at the line; then the sugar the order asks for.
 
+const DayEffects := preload("res://scripts/day_effects.gd")
 const CUP := Rect2(204, 146, 72, 96)
 
 var phase := "pour"
@@ -27,8 +28,9 @@ func note() -> String:
 	return Texts.t("work.game.coffee.note_" + phase)
 
 
+## A quicker machine (vitamins) gets a wider band: the time to press stays the same.
 func zone() -> float:
-	return float(Balance.COFFEE_ZONE[level])
+	return float(Balance.COFFEE_ZONE[level]) / DayEffects.work_mult()
 
 
 func press(action: String) -> void:
@@ -69,7 +71,7 @@ func _stop() -> void:
 
 func update(delta: float) -> void:
 	if pouring:
-		fill = minf(1.0, fill + float(Balance.COFFEE_POUR_SPEED[level]) * delta)
+		fill = minf(1.0, fill + float(Balance.COFFEE_POUR_SPEED[level]) / DayEffects.work_mult() * delta)
 		if fill >= 1.0:
 			_stop()
 

@@ -2,6 +2,8 @@ extends "res://scripts/activities/activity.gd"
 ## A paper jam: pull the sheet out with the down arrow, a little at a time. Pulling while
 ## it is still tight tears it.
 
+const DayEffects := preload("res://scripts/day_effects.gd")
+
 var tension := 0.0       # 1 and the sheet tears
 
 
@@ -22,7 +24,7 @@ func press(action: String) -> void:
 
 
 func update(delta: float) -> void:
-	tension = maxf(0.0, tension - float(Balance.JAM_RELAX[level]) * delta)
+	tension = maxf(0.0, tension - float(Balance.JAM_RELAX[level]) / DayEffects.work_mult() * delta)
 
 
 func hint() -> String:

@@ -5,6 +5,7 @@ extends "res://scripts/shop_window.gd"
 
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const WatchFace := preload("res://scripts/watch_face.gd")
+const Confirm := preload("res://scripts/cabinet_confirm.gd")
 const BOX := Rect2(8, 7, 624, 346)     # the whole window
 const SHOWCASE := Rect2(16, 70, 208, 168)
 const FITTING := Rect2(234, 70, 168, 168)
@@ -156,12 +157,30 @@ func _say(line: int, text: String, color: Color) -> void:
 	_info[line].add_theme_color_override("font_color", color)
 
 
-## Buys (if needed) and puts on; this is the action of the evening at this place.
+## Buys (if needed) and puts on; this is the action of the evening at this place. A model the
+## hero owns is put on at once, a new one is asked about first.
 func _take(id: String) -> void:
-	if Wardrobe.wear(kind, id):
-		street.mark_visited(place)
-		Sound.play("done")
-		street.show_toast(Texts.t("shops.done", {"item": Wardrobe.title(kind, id)}))
+	# the window is closing: what comes later must not depend on it
+	var on_street := street
+	var shop := place
+	var what := kind
+	var neon := accent
+	var shown := picked
+	var wear := func():
+		if Wardrobe.wear(what, id):
+			on_street.mark_visited(shop)
+			Sound.play("done")
+			on_street.show_toast(Texts.t("shops.done", {"item": Wardrobe.title(what, id)}))
+	if Wardrobe.owns(what, id):
+		wear.call()
+		return
+	if not GameState.can_pay(Wardrobe.price_of(what, id)):
+		return
+	on_street.modal = Confirm.buy(on_street, Texts.t("wardrobe.buy_" + what, {"item": Wardrobe.title(what, id)}),
+		Wardrobe.price_of(what, id), wear, func():
+			var again: Control = load("res://scripts/shop_wardrobe.gd").show_shop(on_street, shop, what, neon)
+			again.flip(shown - int(again.picked))
+			on_street.modal = again)
 
 
 func flip(step: int) -> void:

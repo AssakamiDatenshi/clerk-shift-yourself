@@ -102,7 +102,7 @@ func _watch() -> void:
 		# the end of the day gets one reaction, the most important one
 		if before["over"]:
 			return
-		if now["warnings"] > before["warnings"]:
+		if now["warnings"] != before["warnings"]:  # a demotion takes them back to zero
 			react("fired" if office.fired else "warning")
 		elif quota_reached:
 			react("quota")

@@ -48,6 +48,91 @@ static func bar(ci: CanvasItem, area: Rect2, time: float, sign: String) -> void:
 		_r(ci, o, x + 10, h - 46, 3, 7, Color("d8d8e8"))
 
 
+## The pharmacy counter: shelves of boxes, a green cross and the three medicines. selected:
+## the line under the cursor; taken: which medicines are already bought.
+static func pharmacy(ci: CanvasItem, area: Rect2, selected: int, taken: Array, time: float) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("123028"))
+	for shelf: int in [40, 66]:
+		for i in int((w - 16) / 18):
+			var box: Color = [Color("d8e8e0"), Color("7ab8ff"), Color("ffb4a0"), Color("ffe08a")][(i * 3 + shelf) % 4]
+			var tall := 9 + (i * 5 + shelf) % 8
+			_r(ci, o, 10 + i * 18, shelf - tall, 12, tall, box.darkened(0.35))
+			_r(ci, o, 13 + i * 18, shelf - tall + 3, 6, 2, box)
+		_r(ci, o, 6, shelf, w - 12, 3, Color("4a7a68"))
+	var glow := 0.75 + 0.25 * sin(time * 4.0)
+	var cross := Color("4dff7a").lerp(Color.WHITE, 0.2 * glow)
+	_r(ci, o, w / 2.0 - 5, 6, 10, 26, Color("0c1c18"))
+	_r(ci, o, w / 2.0 - 3, 9, 6, 20, cross)
+	_r(ci, o, w / 2.0 - 10, 16, 20, 6, cross)
+	_r(ci, o, 0, h - 46, w, 46, Color("2c5648"))
+	_r(ci, o, 0, h - 46, w, 4, Color("8fd8b8"))
+	var colors := [Color("7ab8ff"), Color("ff7a5a"), Color("ffd23f")]
+	for i in 3:
+		var chosen: bool = selected == i
+		var lift := roundf(4.0 + sin(time * 6.0) * 2.0) if chosen else 0.0
+		var at := Vector2(w / 2.0 - 78 + i * 60, h - 94 - lift)
+		if chosen:
+			ci.draw_circle(o + at + Vector2(18, 28), 30, Color(colors[i], 0.2))
+		_r(ci, o, at.x + 9, at.y, 18, 10, Color("e8e8f0"))
+		_r(ci, o, at.x + 4, at.y + 9, 28, 42, Color("07110e"))
+		_r(ci, o, at.x + 6, at.y + 11, 24, 38, colors[i].darkened(0.15))
+		_r(ci, o, at.x + 6, at.y + 22, 24, 17, Color("f6f3e6"))
+		_r(ci, o, at.x + 9, at.y + 13, 3, 34, Color(1, 1, 1, 0.35))
+		match i:
+			0:   # a sleeping moon
+				ci.draw_circle(o + at + Vector2(18, 30), 6, Color("2a4a8a"))
+				ci.draw_circle(o + at + Vector2(21, 28), 5, Color("f6f3e6"))
+			1:   # a bolt
+				ci.draw_colored_polygon(PackedVector2Array([o + at + Vector2(20, 23), o + at + Vector2(13, 32),
+					o + at + Vector2(18, 31), o + at + Vector2(15, 38), o + at + Vector2(24, 28),
+					o + at + Vector2(18, 29)]), Color("c8301c"))
+			_:   # a sun
+				ci.draw_circle(o + at + Vector2(18, 30), 4, Color("d89000"))
+				for ray in 8:
+					var way := Vector2.from_angle(ray * TAU / 8.0)
+					ci.draw_line(o + at + Vector2(18, 30) + way * 5.0, o + at + Vector2(18, 30) + way * 8.0,
+						Color("d89000"), 2.0)
+		if taken[i]:
+			var mark := o + at + Vector2(24, 42)
+			ci.draw_polyline(PackedVector2Array([mark, mark + Vector2(5, 6), mark + Vector2(15, -7)]),
+				Color("07110e"), 7.0)
+			ci.draw_polyline(PackedVector2Array([mark, mark + Vector2(5, 6), mark + Vector2(15, -7)]),
+				Color("7dff9a"), 3.0)
+
+
+## The diner: a menu board, the hero at the counter and a hot plate in front of him.
+static func diner(ci: CanvasItem, area: Rect2, time: float, sign: String) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("3a1c18"))
+	for x in range(0, int(w), 18):
+		_r(ci, o, x, 34, 1, h - 34, Color("4c261e"))
+	var glow := 0.75 + 0.25 * sin(time * 5.0)
+	Art.draw_text(ci, o + Vector2(0, 21), sign, w, Color("ff9f45").lerp(Color.WHITE, 0.3 * glow))
+	_r(ci, o, w - 74, 40, 62, 48, Color("14201c"))
+	for i in 4:
+		_r(ci, o, w - 68, 47 + i * 10, 30 + (i * 11) % 16, 2, Color("d8e8d0", 0.8))
+		_r(ci, o, w - 24, 47 + i * 10, 6, 2, Color("ffd23f", 0.8))
+	person(ci, o + Vector2(24, h - 128), Art.hero_look(), "drink", time, 3)
+	_r(ci, o, 0, h - 40, w, 40, Color("8a3a2a"))
+	_r(ci, o, 0, h - 40, w, 4, Color("e0885a"))
+	for x in range(0, int(w), 24):
+		_r(ci, o, x, h - 30, 12, 26, Color("e8dcc8", 0.18))
+	var plate := Vector2(w / 2.0 + 20, h - 46)
+	_r(ci, o, plate.x - 28, plate.y, 56, 6, Color("f4f0e8"))
+	_r(ci, o, plate.x - 20, plate.y - 7, 24, 8, Color("c87832"))
+	_r(ci, o, plate.x + 4, plate.y - 5, 14, 6, Color("5aae4a"))
+	_r(ci, o, plate.x + 32, plate.y - 12, 10, 18, Color("d8382f"))
+	for i in 4:
+		var rise := fposmod(time * 14.0 + i * 8.0, 30.0)
+		_r(ci, o, plate.x - 16 + i * 8 + roundf(sin(time * 2.0 + i) * 2.0), plate.y - 10 - rise, 2, 5,
+			Color(1, 1, 1, 0.5 * (1.0 - rise / 30.0)))
+
+
 ## The hero's business card as it would look with the shown paper, font and embossing.
 static func card(ci: CanvasItem, area: Rect2, values: Dictionary, name_text: String, position_text: String,
 		time: float) -> void:

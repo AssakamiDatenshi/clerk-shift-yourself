@@ -5,7 +5,9 @@ extends RefCounted
 
 signal notify(text: String, good: bool)
 
+const DayEffects := preload("res://scripts/day_effects.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
 
 var level := 0
 var people: Array = []     # person info dictionaries present today (see staff.gd)
@@ -27,9 +29,7 @@ func setup(at_level: int, present: Array) -> void:
 	people = present
 	var map := FloorMap.new()
 	map.load_floor(GameState.position_floor(level))
-	objects = {}
-	for object in map.objects.values():
-		objects[object] = true
+	objects = Cabinet.usable_objects(map)  # nothing behind the door of an unpaid office
 	for _i in Balance.FIRST_OFFERS:
 		add_offer()
 	offer_timer = Balance.OFFER_INTERVAL[level]
@@ -62,7 +62,7 @@ func _run_copier(task: Dictionary, delta: float) -> void:
 	if copier_phase(task) != "wait":
 		return
 	var state: Dictionary = task["copier"]
-	state["wait"] = float(state["wait"]) - delta
+	state["wait"] = float(state["wait"]) - delta / DayEffects.work_mult()
 	if state["wait"] <= 0.0:
 		state["phase"] = "take"
 		Sound.play("done")
@@ -86,6 +86,9 @@ func possible(type: String) -> bool:
 	for object in Balance.TASKS[type]["objects"]:
 		if not objects.has(object):
 			return false
+	# papers are sorted at a sorting table or on the hero's desk: one of them must be at hand
+	if type == "sort" and not objects.has("sort_table") and not objects.has("my_desk"):
+		return false
 	return not people.is_empty()
 
 

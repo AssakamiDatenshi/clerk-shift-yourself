@@ -15,6 +15,7 @@ const Feedback := preload("res://scripts/feedback.gd")
 const Hints := preload("res://scripts/feedback_hints.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const WatchFace := preload("res://scripts/watch_face.gd")
+const DayEffects := preload("res://scripts/day_effects.gd")
 const DAY_WARNING := 0.2    # share of the day left when the clock starts blinking
 const MONEY := Color("7dff9a")
 const SUSPICION := Color("ff8a8a")
@@ -47,6 +48,9 @@ var _lock_label: Label      # what to buy while the reputation stands at its cei
 var _lock_box := Rect2()
 var _status_box := Rect2()
 var _prompt_plate: Node2D
+var _floor_label: Label      # gives its line of the name plate to the effects of the day
+var _effects: Array = []     # what is active today, see day_effects.gd
+var _note_due := false       # the effects are still to be spelled out in a message
 
 
 func setup(owner_office: Node) -> void:
@@ -58,8 +62,12 @@ func setup(owner_office: Node) -> void:
 	_one_line(UI.label(self, str(run["name"]), Vector2(PANEL_X + 5, 29), Vector2(0, 0), 11, UITheme.accent()), inner)
 	_one_line(UI.label(self, Texts.t("hud.job_day", {"position": GameState.position_name(), "n": run["day"]}),
 		Vector2(PANEL_X + 5, 40), Vector2(0, 0), 11, UITheme.TEXT), inner)
-	_one_line(UI.label(self, Texts.t("floors." + GameState.position_id()), Vector2(PANEL_X + 5, 51), Vector2(0, 0),
-		11, UITheme.DIM), inner)
+	_floor_label = UI.label(self, Texts.t("floors." + GameState.position_id()), Vector2(PANEL_X + 5, 51),
+		Vector2(0, 0), 11, UITheme.DIM)
+	_one_line(_floor_label, inner)
+	_effects = DayEffects.active()
+	_floor_label.visible = _effects.is_empty()
+	_note_due = not _effects.is_empty()
 	rep_label = UI.label(self, "", REP_POS, Vector2(0, 0), 11)
 	next_label = UI.label(self, "", Vector2(60, 1), Vector2(0, 0), 11, UITheme.DIM)
 	money_label = UI.label(self, "", MONEY_POS, Vector2(0, 0), 11, MONEY)
@@ -81,6 +89,30 @@ func setup(owner_office: Node) -> void:
 	feedback.setup(office)
 	_add_prompt_plate()
 	shown = _real()
+
+
+## Short coloured tags of what food, medicine and hunger do today.
+func _draw_effects() -> void:
+	var texts: Array = _effects.map(func(item):
+		var text := Texts.t("hud.effect." + str(item["id"]))
+		return text + Texts.t("hud.effect.boost") if item["good"] and item["strong"] else text)
+	var wide := 0.0
+	for text in texts:
+		wide += Art.text_width(text)
+	# the space left over is shared out between the tags
+	var pad := clampf(floorf((PANEL_WIDTH - 6.0 - wide) / maxi(1, texts.size()) - 2.0), 2.0, 8.0)
+	var x := PANEL_X + 3.0
+	for i in texts.size():
+		var item: Dictionary = _effects[i]
+		var color := UITheme.GOOD if item["good"] else UITheme.BAD
+		if not item["good"] and item["strong"] and _blink():
+			color = UITheme.WARN
+		var width: float = Art.text_width(texts[i]) + pad
+		draw_rect(Rect2(x, 51, width, 11), color)
+		draw_rect(Rect2(x + 1, 52, width - 2, 9), color.darkened(0.78))
+		draw_string(Art.font(), Vector2(x + floorf(pad / 2.0), 60), texts[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
+			Art.FONT_SIZE, color.lightened(0.35))
+		x += width + 2.0
 
 
 ## A label that is cut short rather than leaving its plate.
@@ -130,6 +162,13 @@ func _blink() -> bool:
 func _process(delta: float) -> void:
 	time += delta
 	toast_time -= delta
+	# once, after the first message of the day: what is active today, in words
+	if _note_due and toast_time <= 0.0 and time > 0.2:
+		_note_due = false
+		var names: Array = _effects.map(func(item): return Texts.t("hud.effect_long." + str(item["id"])))
+		toast(Texts.t("hud.effects_note", {"list": ", ".join(names)}),
+			_effects.all(func(item): return item["good"]))
+		toast_time += 2.0
 	var real := _real()
 	var glide := 1.0 - exp(-delta * 7.0)
 	for key in real:
@@ -287,6 +326,8 @@ func _draw() -> void:
 	for x in [226, 300, 400, 478]:
 		draw_rect(Rect2(x, 3, 1, 17), Color(accent, 0.45))
 	UITheme.plate(self, Rect2(PANEL_X, 27, PANEL_WIDTH, 36))
+	if not _effects.is_empty():
+		_draw_effects()
 	var real := _real()
 	# reputation: the way to the next position and the lock of its ceiling
 	var capped := Wardrobe.capped()

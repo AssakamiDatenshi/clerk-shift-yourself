@@ -1,0 +1,7 @@
+{
+  "floor_1": {"area": [7, 1, 5, 4], "door": [11, 5], "anchor_left": false, "top": true},
+  "floor_2": {"area": [1, 10, 5, 3], "door": [5, 9], "anchor_left": false, "top": false},
+  "floor_3": {"area": [1, 1, 5, 4], "door": [5, 5], "anchor_left": false, "top": true},
+  "floor_4": {"area": [14, 1, 5, 4], "door": [14, 5], "anchor_left": true, "top": true},
+  "floor_5": {"area": [13, 12, 6, 3], "door": [12, 13], "anchor_left": true, "top": false}
+}

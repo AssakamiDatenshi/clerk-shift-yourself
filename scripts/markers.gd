@@ -8,6 +8,12 @@ const Layout := preload("res://scripts/layout.gd")
 const VIEW := Layout.VIEW
 const OFFER := Color("ff9f1c")
 const OUTLINE := Color(0.05, 0.03, 0.08)
+const ARROW := Color("ffe11f")       # the pointer to a task target
+const ARROW_HOT := Color("ff9a1f")   # and the colour it pulses towards
+const THREAT := Color("ff1f2e")      # the "!" over a thief
+# the arrow lying along +x, tip at the origin
+const ARROW_SHAPE := [Vector2(0, 0), Vector2(-15, -14), Vector2(-15, -6), Vector2(-28, -6), Vector2(-28, 6),
+	Vector2(-15, 6), Vector2(-15, 14)]
 
 var office: Node
 var _groups: Dictionary = {}   # object cell -> Rect2 of the whole piece of furniture
@@ -48,20 +54,64 @@ func _draw() -> void:
 		var at: Vector2 = _on_screen(office.assistant.pos)
 		if VIEW.grow(-6).has_point(at):
 			_name(at, str(office.assistant.info["name"]), Color("7dffcf"))
-	var inner := VIEW.grow(-10)
-	for point in office.target_points():
-		var at: Vector2 = _on_screen(point)
-		var bounce := sin(office.time * 6.0) * 3.0
-		if inner.has_point(at):
-			_arrow(at + Vector2(0, -52 + bounce), Vector2.DOWN)
-		else:
-			var edge := at.clamp(inner.position, inner.end)
-			_arrow(edge, (at - edge).normalized())
+	_draw_pointers()
 	for alert in office.thieves.alerts():
 		var at: Vector2 = _on_screen(alert["pos"]) + Vector2(-16, -44)
 		if VIEW.has_point(at):
 			draw_rect(Rect2(at - Vector2.ONE, Vector2(34, 7)), OUTLINE)
 			draw_rect(Rect2(at, Vector2(32.0 * clampf(alert["progress"], 0.0, 1.0), 5)), Color("ff4d5a"))
+	_draw_threats()
+
+
+## An arrow over every place the player has to visit; for a place out of view it stands at
+## the edge and points the way.
+func _draw_pointers() -> void:
+	var inner := VIEW.grow(-10)
+	var pulse := 0.5 + 0.5 * sin(office.time * 7.0) if Effects.on("ui_animations") else 0.5
+	var threats: Array = office.thieves.threats()
+	for point in office.target_points():
+		var at: Vector2 = _on_screen(point)
+		if inner.has_point(at):
+			var bounce := roundf(sin(office.time * 6.0) * 4.0)
+			# a thief who is also a target keeps his "!" below the arrow
+			var tip := at + Vector2(0, (-86 if threats.has(point) else -50) + bounce)
+			if tip.y - 40.0 < VIEW.position.y:   # no room above: it points from below
+				_arrow(at + Vector2(0, 30 - bounce), Vector2.UP, pulse)
+			else:
+				_arrow(tip, Vector2.DOWN, pulse)
+		else:
+			var room := VIEW.grow(-22)
+			room.size.y -= 20.0   # the line about the action button is written along the bottom
+			var edge := at.clamp(room.position, room.end)
+			var way := (at - edge).normalized()
+			var nudge := way * 3.0 * pulse
+			draw_circle(edge - way * 4.0, 20.0 + 5.0 * pulse, Color(ARROW, 0.28 * (1.0 - pulse * 0.5)))
+			_arrow(edge + way * 11.0 + nudge, way, pulse)
+
+
+## A big blinking red "!" over a thief who is going for the hero's work.
+func _draw_threats() -> void:
+	var lit := not Effects.on("ui_animations") or fmod(office.time, 0.44) < 0.28
+	for pos in office.thieves.threats():
+		var at: Vector2 = _on_screen(pos)
+		if not VIEW.grow(-4).has_point(at):
+			continue
+		# above the head and the bar of the theft, kept inside the view
+		var top := Vector2(at.x, maxf(at.y - 82.0, VIEW.position.y + 5.0)).round()
+		var bar := PackedVector2Array([top + Vector2(-7, 0), top + Vector2(7, 0), top + Vector2(4, 20),
+			top + Vector2(-4, 20)])
+		var dot := Rect2(top + Vector2(-5, 24), Vector2(10, 9))
+		var fill := THREAT if lit else Color("5c0f18")
+		if lit:
+			draw_circle(top + Vector2(0, 16), 24.0, Color(THREAT, 0.25))
+		var ring := bar.duplicate()
+		ring.append(bar[0])
+		draw_polyline(ring, OUTLINE, 7.0)
+		draw_rect(dot.grow(3.5), OUTLINE)
+		draw_polyline(ring, Color.WHITE if lit else Color("c8a0a8"), 3.0)
+		draw_rect(dot.grow(1.5), Color.WHITE if lit else Color("c8a0a8"))
+		draw_colored_polygon(bar, fill)
+		draw_rect(dot, fill)
 
 
 func _on_screen(point: Vector2) -> Vector2:
@@ -212,9 +262,17 @@ func _corners(rect: Rect2, color: Color) -> void:
 		draw_rect(tall, color)
 
 
-func _arrow(tip: Vector2, way: Vector2) -> void:
-	var side := way.orthogonal() * 6.0
-	var back := tip - way * 10.0
-	var shape := PackedVector2Array([tip + way * 2.0, back + side * 1.35, back - side * 1.35])
-	draw_colored_polygon(shape, Color.BLACK)
-	draw_colored_polygon(PackedVector2Array([tip, back + side, back - side]), UI.ACCENT)
+## A thick pulsing arrow with a dark and a white rim, so that it reads on every floor.
+func _arrow(tip: Vector2, way: Vector2, pulse: float) -> void:
+	var size := 0.92 + 0.22 * pulse
+	var side := way.orthogonal()
+	var shape := PackedVector2Array()
+	for point: Vector2 in ARROW_SHAPE:
+		shape.append(tip + (way * point.x + side * point.y) * size)
+	var ring := shape.duplicate()
+	ring.append(shape[0])
+	for corner in shape:   # round the joints of the dark rim
+		draw_circle(corner, 4.0, OUTLINE)
+	draw_polyline(ring, OUTLINE, 8.0)
+	draw_polyline(ring, Color.WHITE, 3.5)
+	draw_colored_polygon(shape, ARROW.lerp(ARROW_HOT, pulse))

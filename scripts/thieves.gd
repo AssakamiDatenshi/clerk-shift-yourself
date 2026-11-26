@@ -131,6 +131,13 @@ func alerts() -> Array:
 	return result
 
 
+## Where every thief who is going for the hero's work stands, on the way and while he
+## steals (floor pixels): markers.gd hangs a blinking red "!" over him.
+func threats() -> Array:
+	return crew.filter(func(thief): return thief["phase"] == APPROACH or thief["phase"] == STEAL) \
+		.map(func(thief): return thief["who"].pos)
+
+
 # ---------------------------------------------------------------- the attempt
 
 ## Only one theft at a time: two bars at once could not both be stopped.

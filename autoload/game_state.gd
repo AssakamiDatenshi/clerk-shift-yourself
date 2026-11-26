@@ -5,12 +5,16 @@ const SCENES := "res://scenes/%s.tscn"
 const Suspicion := preload("res://scripts/suspicion.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const BossLetter := preload("res://scripts/boss_letter.gd")
+const DayEffects := preload("res://scripts/day_effects.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
 const TOP_CARS := ["ferrari", "lambo"]
 
 var run: Dictionary = {}
 var positions: Array = []
 var leaving := false      # a scene change is on its way
+var last_penalty := ""    # what the last day below the quota brought: "warning", "demoted", "reset", "fired"
+var warning_roll := -1.0  # checks only: 0..1 decides the last warning instead of chance
 
 
 func _ready() -> void:
@@ -74,6 +78,11 @@ func fresh_run(hero_name: String) -> Dictionary:
 		"suit": "suit_start", "suits": ["suit_start"], "look": {"hair": 0, "glasses": 0, "care": 0},
 		"car": 0, "car_model": "",
 		"pending_kill": "", "news": [], "warnings": 0,
+		"warning_news": "",                    # "demoted" or "reset": the next morning tells
+		# food, medicine and hunger (scripts/day_effects.gd): bought this evening, active today
+		"meds_bought": [], "meds": {}, "med_gap": 0, "dinner": false, "lunch_today": "",
+		"hunger": 0, "fatigue": 0, "fed": false,
+		"cabinet": Cabinet.fresh(),            # the hero's office: see scripts/cabinet.gd
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
 	}
@@ -123,6 +132,10 @@ func repaired(saved: Dictionary) -> Dictionary:
 		result["letter_mark"][counter] = maxi(0, int(result["letter_mark"][counter]))
 	for key in ["dead", "talked", "news", "known_thieves"]:
 		result[key] = result[key].filter(func(item): return item is String)
+	DayEffects.repair(result)
+	Cabinet.repair(result)
+	if not result["warning_news"] in ["demoted", "reset"]:
+		result["warning_news"] = ""
 	var relations: Dictionary = result["relations"]
 	for id in relations.keys():
 		if not (relations[id] is int or relations[id] is float):
@@ -280,6 +293,7 @@ func decide(id: String, choice: String) -> void:
 
 ## Morning of the next day.
 func start_new_day() -> void:
+	DayEffects.next_day()   # tonight's purchases and today's lunch decide about tomorrow
 	run["day"] = int(run["day"]) + 1
 	run["talked"] = []
 	var news: Array = []   # [text key, values], see write_news
@@ -290,8 +304,12 @@ func start_new_day() -> void:
 	if car_rep > 0:
 		news.append(["morning.car_rep", {"n": add_rep(car_rep)}])
 	news.append_array(Suspicion.resolve())
+	if str(run.get("warning_news", "")) != "":
+		news.append(["morning.penalty_" + str(run["warning_news"]), {"level": level()}])
+		run["warning_news"] = ""
 	if warnings() > 0:
 		news.append(["morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}])
+	Cabinet.morning(news)    # the rent of the hero's office and the assistant's wage
 	BossLetter.deliver(run)  # kept in the morning save: quitting cannot reroll it
 	if not Wardrobe.missing().is_empty():
 		news.append(["morning.need", {"kinds": Wardrobe.missing(), "level": level()}])
@@ -313,6 +331,8 @@ func write_news() -> void:
 			if info.is_empty():
 				continue
 			values["name"] = info["name"]
+		if str(item[0]).begins_with("morning.penalty_"):
+			values["position"] = position_name(int(values.get("level", level())))
 		if values.get("kinds") is Array:  # what the position asks for, in the current language
 			var wanted: Array = []
 			for kind in values["kinds"]:
@@ -334,16 +354,40 @@ func warnings() -> int:
 	return int(run.get("warnings", 0))
 
 
-## Called when a working day ends below the quota. Returns true if the hero is fired:
-## the run is then recorded in the statistics and its save removed at once.
+## Called when a working day ends below the quota. The last warning takes the hero one
+## position down; only now and then it fires him instead. Returns true if he is fired: the
+## run is then recorded in the statistics and its save removed at once. last_penalty tells
+## what happened. Either way the result is on disk at once, so quitting cannot undo it.
 func give_warning() -> bool:
 	run["warnings"] = warnings() + 1
-	if warnings() >= Balance.MAX_WARNINGS:
+	if warnings() < Balance.MAX_WARNINGS:
+		last_penalty = "warning"
+		SaveManager.record_warnings(warnings())
+		return false
+	var roll := warning_roll if warning_roll >= 0.0 else randf()
+	if roll < Balance.WARNING_FIRE_CHANCE:
+		last_penalty = "fired"
 		Stats.run_ended(run, "fired")
 		SaveManager.delete_run()
 		return true
-	SaveManager.record_warnings(warnings())
+	_demote_for_warnings()
 	return false
+
+
+## One position down, the reputation of that position and a clean record. An intern has
+## nowhere to go: his reputation and warnings are wiped (and no demotion is counted).
+func _demote_for_warnings() -> void:
+	var lower := level() > 0
+	last_penalty = "demoted" if lower else "reset"
+	if lower:
+		Stats.demoted()
+	var at_level := maxi(0, level() - 1)
+	var changes := {"level": at_level, "rep": threshold(at_level), "warnings": 0, "talked": [], "welcome": false}
+	run.merge(changes.duplicate(true), true)
+	run["warning_news"] = last_penalty
+	# the saved morning gets the news at once: a replay of the day will not add it again
+	changes["warning_news"] = ""
+	SaveManager.record_penalty(changes, ["morning.penalty_" + last_penalty, {"level": at_level}])
 
 
 ## Scene that follows the morning news.

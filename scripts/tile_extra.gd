@@ -35,9 +35,60 @@ static func _foot(ci: CanvasItem, p: Vector2, x: float = 2, w: float = 28) -> vo
 ## Draws the tile and returns true, or returns false for a name it does not know.
 static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: int, c: Callable) -> bool:
 	if tile.begins_with("decor_"):
+		if _office_things(ci, tile, p, level, variant, c):
+			return true
 		return _wall_things(ci, tile, p, variant, c) or _floor_things(ci, tile, p, variant, c) \
 			or _ceiling_things(ci, tile, p, variant, c)
+	if _office_things(ci, tile, p, level, variant, c):
+		return true
 	return _ground(ci, tile, p, level, variant, c) or _furniture(ci, tile, p, level, variant, c)
+
+
+# ---------------------------------------------------------------- the hero's office
+
+## The window in a side wall and the hero's own touches.
+static func _office_things(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: int, c: Callable) -> bool:
+	match tile:
+		"side_window":  # seen from above: a pane set into the side wall, variant 1 on the right
+			var top: Color = c.call("wall_top")
+			_r(ci, p, 0, 0, 32, 32, top)
+			var x := 5.0 if variant % 2 == 1 else 17.0
+			var sky: Color = c.call("sky") if level < 4 else c.call("window_neon")
+			_box(ci, p, x, 2, 10, 28, c.call("trim"))
+			_r(ci, p, x + 2, 4, 6, 24, sky)
+			_r(ci, p, x + 2, 4, 2, 24, Color(1, 1, 1, 0.35))
+			_r(ci, p, x + 1, 15, 8, 2, c.call("trim"))
+			if level == 0:  # the basement bars
+				for y in [9, 21]:
+					_r(ci, p, x + 2, y, 6, 1, c.call("metal_dark"))
+		"decor_station_mark":  # a free place for a work station: taped corners
+			var tape := Color(c.call("tray_yellow"), 0.55)
+			for corner in [Vector2(4, 8), Vector2(22, 8), Vector2(4, 26), Vector2(22, 26)]:
+				_r(ci, p, corner.x, corner.y, 6, 2, tape)
+				_r(ci, p, corner.x if corner.x < 16.0 else corner.x + 4, corner.y - (4 if corner.y > 16.0 else 0), 2, 6, tape)
+			_r(ci, p, 13, 16, 6, 2, tape)
+			_r(ci, p, 15, 14, 2, 6, tape)
+		"decor_hero_mat", "decor_hero_rug":
+			var grand := tile == "decor_hero_rug"
+			var size := Vector2(76, 46) if grand else Vector2(46, 26)
+			var at := (Vector2(16, 16) - size / 2.0).round()
+			var field: Color = c.call("sofa_dark")
+			var trim: Color = c.call("gold") if grand and level >= 2 else c.call("box_tape")
+			_r(ci, p, at.x, at.y, size.x, size.y, INK)
+			_r(ci, p, at.x + 1, at.y + 1, size.x - 2, size.y - 2, trim)
+			_r(ci, p, at.x + 3, at.y + 3, size.x - 6, size.y - 6, field)
+			_r(ci, p, at.x + 7, at.y + 7, size.x - 14, size.y - 14, field.lightened(0.12))
+			_oval(ci, p, 16, 16, int(size.x / 6.0), int(size.y / 6.0), trim.darkened(0.15))
+			for i in int(size.y / 6.0):  # fringe
+				_r(ci, p, at.x - 3, at.y + 2 + i * 6, 3, 2, trim)
+				_r(ci, p, at.x + size.x, at.y + 2 + i * 6, 3, 2, trim)
+		"decor_nameplate":  # the hero's name beside his door
+			_box(ci, p, 7, 13, 18, 9, c.call("gold"))
+			_r(ci, p, 10, 16, 12, 1, INK)
+			_r(ci, p, 12, 19, 8, 1, INK)
+		_:
+			return false
+	return true
 
 
 # ---------------------------------------------------------------- floor coverings

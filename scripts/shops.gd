@@ -5,13 +5,20 @@ const Suspicion := preload("res://scripts/suspicion.gd")
 const ShopWindow := preload("res://scripts/shop_window.gd")
 const ShopWardrobe := preload("res://scripts/shop_wardrobe.gd")
 const ShopArt := preload("res://scripts/shop_art.gd")
+const DayEffects := preload("res://scripts/day_effects.gd")
+const Reprisal := preload("res://scripts/reprisal.gd")
+const Confirm := preload("res://scripts/cabinet_confirm.gd")
 const NEON := {"bar": Color("ff3ea5"), "watch": Color("33e1ff"), "cards": Color("ffd23f"),
 	"atelier": Color("b56bff"), "barber": Color("5dffb0"), "cars": Color("ff7a2f"), "alley": Color("ff2b3a"),
-	"home": Color("c8d6ff")}
+	"home": Color("c8d6ff"), "food": Color("ff9f45"), "pharmacy": Color("4dff7a")}
 
 
 static func open(street: Node, place: String) -> Control:
 	match place:
+		"food":
+			return _food(street)
+		"pharmacy":
+			return _pharmacy(street)
 		"bar":
 			return _bar(street)
 		"watch":
@@ -46,23 +53,100 @@ static func _item(group: String, index: int) -> String:
 	return str(Texts.raw("street." + group)[index])
 
 
-## An option that costs money; disabled when the hero cannot afford it.
-static func _purchase(street: Node, place: String, text: String, price: int, apply: Callable) -> Dictionary:
+## An option that costs money; disabled when the hero cannot afford it. "item" names the
+## thing in the question that comes first; "no" leads back into the place.
+static func _purchase(street: Node, place: String, text: String, item: String, price: int,
+		apply: Callable) -> Dictionary:
 	return {"text": text, "enabled": GameState.can_pay(price), "call": func():
-		if GameState.pay(price):
-			apply.call()
-			street.mark_visited(place)
-			Sound.play("done")}
+		street.modal = Confirm.buy(street, item, price, func():
+				if GameState.pay(price):
+					apply.call()
+					street.mark_visited(place)
+					Sound.play("done"),
+			_reopen.bind(street, place))}
+
+
+static func _reopen(street: Node, place: String) -> void:
+	street.modal = open(street, place)
 
 
 static func _bar(street: Node) -> Control:
 	var price: int = Balance.BAR_COST
 	return _show(street, "bar", Texts.t("street.bar_title"), Texts.t("street.bar_text", {"n": price}), [
-		_purchase(street, "bar", Texts.t("street.bar_yes"), price, func():
+		_purchase(street, "bar", Texts.t("street.bar_yes"), Texts.t("cabinet.items.bar"), price, func():
 			GameState.visit_bar()
 			street.show_toast(Texts.t("street.bar_done"))),
 		_back()], func(ci: CanvasItem, area: Rect2, _selected: int, time: float):
 			ShopArt.bar(ci, area, time, Texts.t("street.places.bar")))
+
+
+## Three medicines for tomorrow, one pack of each. The window stays open after a purchase,
+## so that more than one can be taken during the same visit.
+static func _pharmacy(street: Node) -> Control:
+	var power := DayEffects.next_strength()
+	var body := Texts.t("shops.pharmacy_text")
+	if power > 1.0:
+		body += "\n" + Texts.t("shops.pharmacy_boost", {"p": roundi((power - 1.0) * 100.0)})
+	var shares := {"sedative": Balance.SEDATIVE_SLOW, "energizer": Balance.ENERGIZER_SPEED,
+		"vitamins": Balance.VITAMINS_WORK}
+	var options: Array = []
+	for id in DayEffects.MEDS:
+		var item := Texts.t("shops.med_names." + id)
+		if DayEffects.bought(id):
+			options.append({"text": Texts.t("shops.med_taken", {"item": item}), "enabled": false})
+			continue
+		var price: int = Balance.MED_PRICES[id]
+		var effect := Texts.t("shops.med_effects." + id, {"p": roundi(float(shares[id]) * power * 100.0)})
+		options.append({"text": Texts.t("shops.med_buy", {"item": item, "n": price, "effect": effect}),
+			"enabled": GameState.can_pay(price), "call": _ask_med.bind(street, id, item, price)})
+	options.append(_back())
+	return _show(street, "pharmacy", Texts.t("shops.pharmacy_title"), body, options,
+		func(ci: CanvasItem, area: Rect2, selected: int, time: float):
+			ShopArt.pharmacy(ci, area, selected, DayEffects.MEDS.map(DayEffects.bought), time))
+
+
+static func _ask_med(street: Node, id: String, item: String, price: int) -> void:
+	street.modal = Confirm.buy(street, Texts.t("cabinet.items.med", {"item": item}), price,
+		_buy_med.bind(street, id), _reopen.bind(street, "pharmacy"))
+
+
+static func _buy_med(street: Node, id: String) -> void:
+	if not DayEffects.buy_med(id):
+		return
+	if not street.visited.has("pharmacy"):
+		street.mark_visited("pharmacy")
+	Sound.play("done")
+	street.show_toast(Texts.t("shops.pharmacy_done"))
+	if not DayEffects.MEDS.all(DayEffects.bought):
+		street.modal = _pharmacy(street)
+
+
+## Dinner: says what tomorrow will be like with it and without.
+static func _food(street: Node) -> Control:
+	var price: int = Balance.DINNER_COST
+	var body := "\n".join([Texts.t("shops.food_text", {"n": price}),
+		Texts.t("shops.food_without", {"s": _tomorrow(false)}),
+		Texts.t("shops.food_with", {"s": _tomorrow(true)})])
+	return _show(street, "food", Texts.t("shops.food_title"), body, [
+		{"text": Texts.t("shops.food_yes", {"n": price}), "enabled": GameState.can_pay(price), "call": func():
+			street.modal = Confirm.buy(street, Texts.t("cabinet.items.dinner"), price, func():
+					if DayEffects.buy_dinner():
+						street.mark_visited("food")
+						Sound.play("done")
+						street.show_toast(Texts.t("shops.food_done")),
+				_reopen.bind(street, "food"))},
+		_back()], func(ci: CanvasItem, area: Rect2, _selected: int, time: float):
+			ShopArt.diner(ci, area, time, Texts.t("street.places.food")))
+
+
+static func _tomorrow(with_dinner: bool) -> String:
+	var tired := DayEffects.fatigue_tomorrow(with_dinner)
+	if tired > 0:
+		return Texts.t("shops.food_state.tired%d" % tired,
+			{"p": roundi((1.0 - float(Balance.TIRED_SPEED[tired])) * 100.0)})
+	if DayEffects.fed_tomorrow(with_dinner):
+		return Texts.t("shops.food_state.fed", {"p": roundi((Balance.DINNER_SPEED - 1.0) * 100.0)})
+	return Texts.t("shops.food_state.ok")
 
 
 ## The picture shows the card as it would be after the highlighted purchase.
@@ -80,7 +164,9 @@ static func _cards(street: Node) -> Control:
 		var price: int = Balance.CARD_PRICES[part][next]
 		var text := Texts.t("street.cards_buy", {"part": Texts.t("street.card_parts." + part),
 			"item": items[part][next], "n": price})
-		options.append(_purchase(street, "cards", text, price, func(): GameState.run["card"][part] = next))
+		var wanted := Texts.t("cabinet.items.card", {"part": Texts.t("street.card_parts." + part),
+			"item": items[part][next]})
+		options.append(_purchase(street, "cards", text, wanted, price, func(): GameState.run["card"][part] = next))
 		var after := card.duplicate()
 		after[part] = next
 		shown.append(after)
@@ -106,7 +192,9 @@ static func _barber(street: Node) -> Control:
 		var price: int = Balance.LOOK_PRICES[part][next]
 		var text := Texts.t("street.cards_buy", {"part": Texts.t("street.look_parts." + part),
 			"item": items[part][next], "n": price})
-		options.append(_purchase(street, "barber", text, price, func(): GameState.run["look"][part] = next))
+		var wanted := Texts.t("cabinet.items.look", {"part": Texts.t("street.look_parts." + part),
+			"item": items[part][next]})
+		options.append(_purchase(street, "barber", text, wanted, price, func(): GameState.run["look"][part] = next))
 		var after := look.duplicate()
 		after[part] = next
 		shown.append(after)
@@ -130,7 +218,7 @@ static func _cars(street: Node) -> Control:
 		for model in models:
 			var item := _item("car_items", next) if model == "" else Texts.t("street.car_" + model)
 			options.append(_purchase(street, "cars", Texts.t("street.cars_buy", {"item": item, "n": price}),
-				price, func():
+				Texts.t("cabinet.items.car", {"item": item}), price, func():
 					GameState.run["car"] = next
 					GameState.run["car_model"] = model))
 			shown.append([next, model])
@@ -173,8 +261,10 @@ static func _confirm(street: Node, person: Dictionary) -> void:
 			{"text": Texts.t("street.alley_yes"), "call": func():
 				Suspicion.plan(person)
 				street.mark_visited("alley")
-				street.fade()
-				street.show_toast(Texts.t("street.alley_done"))}],
+				# the whole scene is shown (or skipped), then the evening goes on
+				street.modal = Reprisal.open(street, func():
+					street.fade()
+					street.show_toast(Texts.t("street.alley_done")))}],
 		func(ci: CanvasItem, area: Rect2, _selected: int, time: float):
 			ShopArt.alley(ci, area, person, time),
 		true, Vector2(180, 180))

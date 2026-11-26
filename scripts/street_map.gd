@@ -18,7 +18,7 @@ const LANES := [132.0, 151.0]      # where the wheels stand: the far lane, the n
 const LANE_DIRS := [-1, 1]         # traffic keeps to the right
 const CROSSINGS := [264.0, 710.0, 1250.0, 1610.0]   # middle of every zebra
 const CROSS_HALF := 20.0
-const LAMPS := [40.0, 190.0, 350.0, 530.0, 660.0, 890.0, 1070.0, 1200.0, 1430.0, 1570.0, 1780.0]
+const LAMPS := [40.0, 190.0, 350.0, 530.0, 660.0, 924.0, 1070.0, 1200.0, 1430.0, 1570.0, 1780.0]
 
 const OFFICE_DOOR := 100.0
 const START := Vector2(330, 100)   # the walk from the office ends and the evening begins here
@@ -28,8 +28,8 @@ const ALLEY_DEPTH := 64.0          # how far up the hero can step into it
 const ALLEY_MARGIN := 9.0
 
 const PLACES := [  # id, x of the door, neon colour; "home" stays last
-	["bar", 440.0, Color("ff3ea5")], ["watch", 620.0, Color("33e1ff")], ["cards", 800.0, Color("ffd23f")],
-	["atelier", 980.0, Color("b56bff")], ["barber", 1160.0, Color("5dffb0")], ["cars", 1340.0, Color("ff7a2f")],
+	["food", 245.0, Color("ff9f45")], ["bar", 440.0, Color("ff3ea5")], ["watch", 620.0, Color("33e1ff")],
+	["cards", 800.0, Color("ffd23f")], ["pharmacy", 890.0, Color("4dff7a")], ["atelier", 980.0, Color("b56bff")], ["barber", 1160.0, Color("5dffb0")], ["cars", 1340.0, Color("ff7a2f")],
 	["alley", 1520.0, Color("ff2b3a")], ["home", 1700.0, Color("c8d6ff")]]
 
 ## The line of houses from left to right, without gaps (the alley is the passage between two
@@ -37,14 +37,14 @@ const PLACES := [  # id, x of the door, neon colour; "home" stays last
 ## that is only scenery. style: windows and walls. extra: fire escape, tank, aerial...
 const BUILDINGS := [
 	{"x": 0, "w": 200, "h": 132, "id": "office", "wall": "46507a", "style": "glass"},
-	{"x": 200, "w": 90, "h": 66, "sign": "video", "wall": "6a3f5e", "style": "brick", "neon": "33e1ff", "extra": "aerial"},
-	{"x": 290, "w": 90, "h": 98, "sign": "pizza", "wall": "7a4a3a", "style": "plain", "neon": "ff7a2f", "extra": "escape"},
+	{"x": 200, "w": 90, "h": 98, "id": "food", "wall": "7a4a3a", "style": "plain", "extra": "escape"},
+	{"x": 290, "w": 90, "h": 66, "sign": "video", "wall": "6a3f5e", "style": "brick", "neon": "33e1ff", "extra": "aerial"},
 	{"x": 380, "w": 120, "h": 78, "id": "bar", "wall": "5a2f63", "style": "brick"},
 	{"x": 500, "w": 60, "h": 62, "sign": "photo", "wall": "3f5a62", "style": "tile", "neon": "5dffb0", "extra": "ac"},
 	{"x": 560, "w": 120, "h": 104, "id": "watch", "wall": "2f4a6e", "style": "tile", "extra": "tank"},
 	{"x": 680, "w": 60, "h": 72, "wall": "6e5640", "style": "brick", "extra": "escape"},
 	{"x": 740, "w": 120, "h": 68, "id": "cards", "wall": "62583a", "style": "plain", "extra": "ac"},
-	{"x": 860, "w": 60, "h": 96, "sign": "pharmacy", "wall": "47406e", "style": "plain", "neon": "5dffb0", "extra": "aerial"},
+	{"x": 860, "w": 60, "h": 96, "id": "pharmacy", "wall": "47406e", "style": "plain", "extra": "aerial"},
 	{"x": 920, "w": 120, "h": 88, "id": "atelier", "wall": "4a3470", "style": "brick", "extra": "escape"},
 	{"x": 1040, "w": 60, "h": 62, "wall": "3a5a4e", "style": "tile", "extra": "tank"},
 	{"x": 1100, "w": 120, "h": 76, "id": "barber", "wall": "2f5e58", "style": "tile", "extra": "aerial"},

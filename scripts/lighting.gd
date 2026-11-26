@@ -1,7 +1,10 @@
 extends Node2D
 ## 2D lights and soft shadows of an office floor: ceiling lamps, floor lamps, windows,
-## monitors. Everything here is switched off by the "lights" effect.
+## monitors. Everything here is switched off by the "lights" effect. The light of the windows
+## takes the colour of the time of day.
 
+const Daylight := preload("res://scripts/daylight.gd")
+const SUN_SHARE := 0.7                  # how far a window light takes the colour of the sun
 const CEILING_STEP := Vector2i(6, 5)   # a ceiling lamp every so many cells
 # furniture that shines a little: colour of the palette, strength, size
 const GLOWING := {"vending": ["light_screen", 0.5, 0.55], "aquarium": ["light_window", 0.55, 0.6],
@@ -24,6 +27,7 @@ var modulate_node := CanvasModulate.new()
 var lights: Array = []        # {"node", "energy", "kind", "phase", "shadows"}
 var occluders: Array = []
 var level := 0
+var _sun := -1.0
 
 
 static func light_texture() -> GradientTexture2D:
@@ -62,8 +66,10 @@ func setup(map: RefCounted, at_level: int) -> void:
 				add_light(at + Vector2(16, 2), "light_lamp", 0.75, 1.3, "lamp", true)
 			"window":
 				# shadows are the costly part: only every second window casts them
-				add_light(at + Vector2(16, 40), "light_window", 0.6, 1.2, "window", windows % 2 == 0)
+				add_light(at + Vector2(16, 40), "light_window", 0.34, 1.2, "window", windows % 2 == 0)
 				windows += 1
+			"side_window" when level < 4:   # the top floor is lit from its own neon
+				add_light(at + Vector2(40 if cell.x == 0 else -8, 20), "light_window", 0.25, 0.9, "window", false)
 			"desk":
 				add_light(at + Vector2(16, -8), "light_screen", 0.38, 0.4, "screen", false)
 			"my_desk":
@@ -127,8 +133,14 @@ func apply() -> void:
 		occluder.visible = lit and Effects.on("shadows")
 
 
-## Flickering monitors and, in the basement, a tired lamp.
-func update(time: float) -> void:
+## Flickering monitors and, in the basement, a tired lamp; the windows follow the day.
+func update(time: float, day: float = 0.5) -> void:
+	if Effects.on("lights") and absf(day - _sun) > 0.01:
+		_sun = day
+		var tint := Art.color(level, "light_window").lerp(Daylight.colour(day), SUN_SHARE)
+		for item in lights:
+			if item["kind"] == "window":
+				item["node"].color = tint
 	if not (Effects.on("lights") and Effects.on("flicker")):
 		return
 	for i in lights.size():

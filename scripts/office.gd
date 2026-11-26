@@ -22,12 +22,15 @@ const Layout := preload("res://scripts/layout.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const Canteen := preload("res://scripts/canteen.gd")
+const LunchQueue := preload("res://scripts/lunch_queue.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
+const CabinetOffice := preload("res://scripts/cabinet_office.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
 	"copier": "prompt_copier", "phone": "prompt_phone", "printer": "prompt_printer", "coffee": "prompt_coffee",
-	"stamp_desk": "prompt_stamp"}
+	"stamp_desk": "prompt_stamp", "cabinet_door": "prompt_desk"}
 # things that only matter with a task: without one a colleague nearby comes first
 const WORK_OBJECTS := ["shelf", "sort_table", "my_desk", "meeting_table", "copier", "phone", "printer", "coffee",
 	"stamp_desk"]
@@ -42,6 +45,8 @@ var tasks := TaskManager.new()
 var lunch := Lunch.new()
 var life := OfficeLife.new()
 var thieves := Thieves.new()
+var lunch_queue := LunchQueue.new()
+var cabinet := CabinetOffice.new()  # the hero's own office: its door, menu and assistant
 var coffee_spots: Array = []
 var assistant: Assistant
 var hud: Control
@@ -66,7 +71,8 @@ func _ready() -> void:
 	level = GameState.level()
 	map.load_floor(GameState.position_floor(level))
 	player.pos = map.center(map.spawn)
-	coffee_spots = map.cells_of("coffee") + map.cells_of("cooler")
+	cabinet.office = self
+	coffee_spots = cabinet.outside(map.cells_of("coffee") + map.cells_of("cooler"))
 	var present := Staff.alive(level)
 	for person in present:
 		var employee := Employee.new()
@@ -88,16 +94,18 @@ func _ready() -> void:
 	hud.toast(Texts.t("hud.norm_today", {"n": quota(), "max": Balance.MAX_WARNINGS}))
 	lunch.level = level
 	lunch.notify.connect(hud.toast)
-	if level >= Balance.ASSISTANT_FROM_LEVEL:
+	if Cabinet.assistant_works(level):   # only a hired and paid one
 		assistant = Assistant.new()
 		assistant.create(map.free_neighbours(map.spawn)[0], map)
 	Sound.ambience("office")
 	thieves.setup(self)
+	lunch_queue.setup(self)
 	_update_camera()
 	view = OfficeView.new()
 	add_child(view)
 	move_child(view, 0)
 	view.setup(self)
+	cabinet.setup(self)   # an unpaid office: its door is shut
 
 
 func _add_grade() -> void:
@@ -167,6 +175,8 @@ func status_text() -> String:
 		lines.append(Texts.t("hud.ledger", {"n": tasks.ledger}))
 	if GameState.warnings() > 0:
 		lines.append(Texts.t("hud.warnings", {"n": GameState.warnings(), "max": Balance.MAX_WARNINGS}))
+	if not cabinet.status().is_empty():
+		lines.append(cabinet.status())
 	return "\n".join(lines)
 
 
@@ -180,16 +190,17 @@ func _process(delta: float) -> void:
 		var input := Vector2.ZERO
 		if not _alive(minigame):
 			input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		player.update(delta * DayEffects.speed_mult(), input, map)
-		var gathering: Array = map.cells_of("cafeteria") if lunch.is_open(clock()) else []
+		if not lunch_queue.has_hero():  # in the queue he is walked along it
+			player.update(delta * DayEffects.speed_mult(), input, map)
 		for employee in people:
-			if not thieves.controls(employee):
-				employee.update(delta, map, player.pos, gathering, coffee_spots)
-		life.update(delta, people)
+			if not thieves.controls(employee) and not lunch_queue.controls(employee):
+				employee.update(delta, map, player.pos, [], coffee_spots)
+		life.update(delta, people.filter(func(employee): return not lunch_queue.controls(employee)))
+		lunch_queue.update(delta)
 		_update_assistant(delta)
 		advance_time(delta * DayEffects.time_mult())
 	var target := nearest()
-	prompt.text = "" if target.is_empty() or busy() \
+	prompt.text = "" if busy() else lunch_queue.status() if target.is_empty() \
 		else Texts.t("office.prompt", {"what": target["label"]})
 	_update_camera()
 	view.update(delta)
@@ -205,7 +216,7 @@ func advance_time(delta: float) -> void:
 		chair_announced = true
 		hud.toast(Texts.t("office.chair_ready"))
 	# the task behind an open mini-game may have expired or been stolen
-	if _alive(minigame) and not tasks.active.has(minigame_task):
+	if _alive(minigame) and not minigame.task.get("lunch", false) and not tasks.active.has(minigame_task):
 		minigame.close(false)
 	_ring -= delta
 	if _ring <= 0.0 and tasks.ringing() and not _alive(minigame):
@@ -241,7 +252,13 @@ func end_day() -> void:
 		options = [{"text": Texts.t("tasks.chair"), "call": func(): GameState.go("ending")}]
 	elif not result["quota_met"]:
 		fired = GameState.give_warning()
-		lines.append(Texts.t("summary.warning", {"n": GameState.warnings(), "max": Balance.MAX_WARNINGS}))
+		var penalty := GameState.last_penalty
+		lines.append(Texts.t("summary.warning", {"max": Balance.MAX_WARNINGS,
+			"n": GameState.warnings() if penalty == "warning" else Balance.MAX_WARNINGS}))
+		if penalty == "demoted" or penalty == "reset":
+			title = Texts.t("summary.%s_title" % penalty)
+			lines.append(Texts.t("summary." + penalty, {"position": GameState.position_name(),
+				"rep": GameState.run["rep"]}))
 		if fired:
 			title = Texts.t("summary.fired_title")
 			lines.append(Texts.t("summary.fired"))
@@ -331,6 +348,8 @@ func _object_distance(cell: Vector2i) -> float:
 ## People and objects that a task points at win over everything else; during lunch the
 ## canteen comes next: colleagues crowd round it and would otherwise take every press.
 func nearest() -> Dictionary:
+	if lunch_queue.has_hero():
+		return lunch_queue.nearest()
 	var best: Dictionary = {}
 	var best_score := INF
 	for employee in people:
@@ -352,12 +371,14 @@ func nearest() -> Dictionary:
 			best = {"kind": "assistant", "label": Texts.t("office.prompt_talk", {"name": assistant.info["name"]})}
 	for cell in map.objects:
 		var object: String = map.objects[cell]
-		if not OBJECT_PROMPTS.has(object):
+		if not OBJECT_PROMPTS.has(object) or cabinet.hidden(cell):
 			continue
 		var distance := _object_distance(cell)
 		if distance > Balance.INTERACT_RADIUS:
 			continue
 		var score := distance
+		if object == "cabinet_door":
+			score -= 4.0   # standing at it: it wins a tie with the furniture beside the doorway
 		if tasks.object_wanted(object):
 			score -= 1000.0
 		elif object in WORK_OBJECTS:
@@ -367,6 +388,14 @@ func nearest() -> Dictionary:
 		if score < best_score:
 			best_score = score
 			best = {"kind": "object", "object": object, "label": Texts.t("office." + OBJECT_PROMPTS[object])}
+			if object == "cabinet_door" or object == "my_desk" and not tasks.object_wanted(object):
+				best["label"] = Texts.t("cabinet.prompt")
+			if object == "cafeteria" and lunch_queue.can_join():
+				best["label"] = Texts.t("lunch.queue_prompt")
+	var tail := lunch_queue.tail_target()  # the end of a long queue is as good as the counter
+	if not tail.is_empty() and tail["score"] < best_score:
+		best_score = tail["score"]
+		best = tail
 	var thief := thieves.nearest(player.pos)
 	if not thief.is_empty() and thief["score"] < best_score:
 		best = thief
@@ -374,6 +403,8 @@ func nearest() -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not day_over and lunch_queue.take_escape(event):
+		return
 	if busy() or not (event is InputEventKey) or event.echo or not event.pressed:
 		return
 	if event.is_action("pause"):
@@ -389,6 +420,8 @@ func interact(target: Dictionary) -> void:
 		thieves.stop(target)
 	elif target["kind"] == "assistant":
 		_assistant_dialog()
+	elif target["kind"] == "queue":
+		_canteen()
 	elif target["kind"] == "person":
 		var info: Dictionary = target["person"].info
 		var task := tasks.task_for_person(info["id"])
@@ -415,6 +448,9 @@ func use_object(object: String) -> void:
 		_canteen()
 		return
 	var task := tasks.task_for_object(object)
+	if task.is_empty() and object in ["my_desk", "cabinet_door"]:
+		cabinet.open_menu()   # no work waiting: the office itself (or the rent at its door)
+		return
 	if task.is_empty():
 		var nothing := {"my_desk": "desk_nothing", "meeting_table": "meeting_nothing"}
 		hud.toast(Texts.t("office." + nothing.get(object, object + "_nothing")), false)
@@ -428,8 +464,12 @@ func use_object(object: String) -> void:
 			start_minigame(task, game)
 
 
+## At lunch time the action key puts the hero in the queue; otherwise the counter says why not.
 func _canteen() -> void:
-	modal = Canteen.open(self)
+	if lunch_queue.can_join():
+		lunch_queue.join()
+	elif not lunch_queue.has_hero():
+		modal = Canteen.open(self)
 
 
 func start_minigame(task: Dictionary, game: String) -> void:
@@ -482,8 +522,11 @@ func confirm_end_day() -> void:
 		func(task): return task.get("with_assistant", false)).size()
 	if counted < quota() and not chair_ready():
 		var last: bool = GameState.warnings() + 1 >= Balance.MAX_WARNINGS
-		text += "\n" + Texts.t("office.end_fired" if last else "office.end_warning",
-			{"a": counted, "b": quota()})
+		var key := "office.end_warning"
+		if last:   # the last warning: a demotion, now and then a dismissal
+			key = "office.end_last" if level > 0 else "office.end_last_intern"
+		text += "\n" + Texts.t(key, {"a": counted, "b": quota(),
+			"p": roundi(Balance.WARNING_FIRE_CHANCE * 100.0)})
 	modal = Dialog.open(self, Texts.t("office.end_title"), text, [
 		{"text": Texts.t("office.end_no")},
 		{"text": Texts.t("office.end_yes"), "call": end_day}])
@@ -507,7 +550,7 @@ func target_points() -> Array:
 				if employee.info["id"] == step["person"]:
 					points.append(employee.pos)
 		else:
-			var cells := map.cells_of(step["object"])
+			var cells := map.cells_of(step["object"]).filter(func(cell): return not cabinet.hidden(cell))
 			if not cells.is_empty():
 				cells.sort_custom(func(a, b): return _object_distance(a) < _object_distance(b))
 				points.append(map.center(cells[0]))
@@ -516,4 +559,4 @@ func target_points() -> Array:
 
 ## Is the hero busy with a work mini-game (shown by the working animation)?
 func working() -> bool:
-	return _alive(minigame)
+	return _alive(minigame) and not minigame.task.get("lunch", false)  # the counter is no desk work

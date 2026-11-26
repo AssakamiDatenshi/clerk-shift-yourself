@@ -1,7 +1,8 @@
 extends RefCounted
 ## The lunch break, the main event of the day: one clear window. Coming while it is open is
 ## coming on time and is rewarded; being late and missing it are the same and cost
-## reputation.
+## reputation. Whoever stands in the queue when the window closes is still served
+## (scripts/lunch_queue.gd), and a quick pair of hands at the counter earns a bonus.
 
 signal notify(text: String, good: bool)
 
@@ -15,6 +16,8 @@ var lost := 0              # reputation really taken by the missed lunch (never 
 var hinted := false        # without a watch: the stomach has spoken
 var announced := false     # with a watch: the opening has been announced
 var last_call := false     # and the approaching end
+var queued := false        # the hero stands in the queue: closing time cannot take his lunch
+var bonus_open := false    # eaten, the bonus of the counter game not yet counted
 
 
 func applies() -> bool:
@@ -27,7 +30,7 @@ func is_open(minutes: int) -> bool:
 
 ## Called as the day goes on.
 func update(minutes: int) -> void:
-	if not applies() or eaten or missed:
+	if not applies() or eaten or missed or queued:
 		return
 	if is_open(minutes):
 		if Wardrobe.has_watch():
@@ -73,15 +76,38 @@ static func worth(meal: String) -> int:
 		"good": Balance.LUNCH_GOOD_REP}[meal])
 
 
-## Eats a meal. Returns the reputation gained (nothing happens outside the window, a second
-## time or without the money).
+## Eats a meal. Returns the reputation gained (nothing happens a second time, without the
+## money, or outside the window unless the hero already stood in the queue).
 func eat(meal: String, minutes: int) -> int:
-	if not is_open(minutes) or eaten or missed:
+	if not (is_open(minutes) or (queued and minutes >= Balance.LUNCH_END)) or eaten or missed:
 		return 0
 	if not GameState.pay(cost(meal)):
 		return 0
 	eaten = true
+	bonus_open = true
 	DayEffects.lunch_eaten()
 	GameState.count("lunches")
 	GameState.add_suspicion(Balance.LUNCH_SUSPICION)
 	return GameState.add_rep(worth(meal))
+
+
+## Extra reputation for the counter game played with the given quality (0..1).
+static func bonus_rep(quality: float) -> int:
+	if quality < Balance.LUNCH_BONUS_FROM:
+		return 0
+	var part := inverse_lerp(Balance.LUNCH_BONUS_FROM, 1.0, clampf(quality, 0.0, 1.0))
+	return roundi(lerpf(Balance.LUNCH_BONUS_REP_MIN, Balance.LUNCH_BONUS_REP, part))
+
+
+## Counts the bonus once, after a meal. Returns {"rep", "susp"}: what really changed. A poor
+## game takes nothing away: the lunch still counts.
+func reward(quality: float) -> Dictionary:
+	if not bonus_open:
+		return {"rep": 0, "susp": 0}
+	bonus_open = false
+	var before: int = GameState.run["suspicion"]
+	if quality >= Balance.LUNCH_BONUS_GREAT:
+		GameState.add_suspicion(Balance.LUNCH_BONUS_SUSPICION)
+	var extra := bonus_rep(quality)
+	return {"rep": GameState.add_rep(extra) if extra > 0 else 0,
+		"susp": int(GameState.run["suspicion"]) - before}

@@ -18,7 +18,7 @@ const GROUND_CHUNK := 320.0
 const SIGN_REDRAW := 0.1
 const ALLEY_PLATE_Y := 8.0     # high up, clear of the hero deep in the passage
 const WARM_UP := 30                    # steps of the crowd and traffic before the first picture
-const PROPS := [["bin", 232.0], ["hydrant", 515.0], ["newsbox", 678.0], ["booth", 862.0], ["mailbox", 1216.0],
+const PROPS := [["bin", 372.0], ["hydrant", 515.0], ["newsbox", 678.0], ["booth", 1052.0], ["mailbox", 1216.0],
 	["bin", 1413.0], ["newsbox", 1562.0], ["hydrant", 1772.0]]
 
 var street: Node

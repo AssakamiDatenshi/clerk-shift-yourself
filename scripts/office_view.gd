@@ -10,11 +10,12 @@ const Lighting := preload("res://scripts/lighting.gd")
 const Papers := preload("res://scripts/papers.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
 const Alive := preload("res://scripts/office_alive.gd")
+const Daylight := preload("res://scripts/daylight.gd")
 const DIRS := ["down", "left", "right", "up"]
 const WAYS := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]  # same order as DIRS
 const PICKUP_SECONDS := 0.45
 const GRAB_SECONDS := 0.75    # how long taken papers are shown flying and above the head
-# letters of data/floors/<floor>_decor.txt
+# letters of a floor plan's decoration rows (data/floors/<floor>_decor.txt)
 const DECOR := {
 	"p": "pipe", "f": "fusebox", "g": "vent", "h": "cobweb", "x": "extinguisher", "o": "poster",
 	"c": "chart", "t": "screen", "a": "painting", "l": "sconce", "k": "calendar", "b": "portrait", "e": "exit",
@@ -22,6 +23,7 @@ const DECOR := {
 	"W": "skylight", "T": "hatch", "R": "rug", "C": "cables", "M": "mat", "A": "antenna", "K": "tower", "X": "crack",
 	"m": "map", "n": "notes", "w": "wall_shelf", "j": "aircon", "r": "hooks", "s": "socket", "d": "certificates",
 	"i": "whiteboard", "u": "menu", "y": "mirror", "z": "neon", "v": "duct",
+	"E": "station_mark", "I": "hero_mat", "V": "hero_rug", "q": "nameplate",
 	"G": "spill", "B": "litter", "J": "powerstrip", "N": "runner", "O": "arrow", "F": "grate",
 	"1": "pendant", "2": "tube", "3": "chandelier", "4": "fan", "5": "garland",
 }
@@ -32,7 +34,7 @@ const CEILING_NEAR := 40.0   # a fixture fades when the hero walks under it
 # the walls of a room look according to what covers its floor (see tile_art.gd STYLE_*)
 const WALL_STYLES := {"tiles": 1, "kitchen": 1, "concrete": 2, "herringbone": 3, "parquet": 3,
 	"meeting_carpet": 4, "marble": 5}
-const BIG_DECOR := ["R", "H", "L", "W"]  # painted first, small things lie on top of them
+const BIG_DECOR := ["R", "H", "L", "W", "I", "V"]  # painted first, small things lie on top of them
 const SIDES := [[Vector2i.UP, TileArt.UP], [Vector2i.DOWN, TileArt.DOWN], [Vector2i.LEFT, TileArt.LEFT],
 	[Vector2i.RIGHT, TileArt.RIGHT]]
 const RUG_FROM_LEVEL := 3    # carpets get a golden border from the director's floor
@@ -50,6 +52,7 @@ var _grab_walked := false       # the hero moved while taking them
 var grab: Node2D
 var cup: Node2D
 var lighting := Lighting.new()
+var daylight := Daylight.new()    # light from the windows ("daylight" effects)
 var papers := Papers.new()
 var bubbles: Node2D            # speech bubbles over chatting people
 var ceiling := Node2D.new()    # lamps hanging above everything ("office_detail" effect)
@@ -84,6 +87,8 @@ func setup(owner_office: Node) -> void:
 					if grounds.get(cell + side[1], covering) != covering:
 						_tile(trims, side[0], level, cell, 0)
 	decals.add_child(clutter)
+	var sunlit := Node2D.new()  # patches of daylight on the floor, under the furniture
+	add_child(sunlit)
 	sorted.y_sort_enabled = true
 	add_child(sorted)
 	var desks := 0
@@ -96,7 +101,9 @@ func setup(owner_office: Node) -> void:
 				var look: int = (x * 5 + y * 3) % 8
 				var extra: int = _joined(map, cell, tile)
 				# a wall shows its face only when there is room in front of it
-				if map.is_wall(cell) and map.is_wall(cell + Vector2i.DOWN):
+				if tile == "side_window":  # the variant says on which side of the floor it is
+					look = int(x > 0)
+				elif map.is_wall(cell) and map.is_wall(cell + Vector2i.DOWN):
 					tile = "wall_top"
 				elif map.is_wall(cell):
 					extra = WALL_STYLES.get(grounds.get(cell + Vector2i.DOWN, ""), 0)
@@ -121,6 +128,9 @@ func setup(owner_office: Node) -> void:
 	if office.assistant:
 		assistant_actor = ActorView.new()
 		sorted.add_child(assistant_actor)
+	var air := Node2D.new()     # shafts of daylight above the people
+	add_child(air)
+	daylight.setup(map, level, sunlit, air)
 	add_child(ceiling)
 	Effects.changed.connect(_apply_effects)
 	_apply_effects()
@@ -144,6 +154,7 @@ func _tile(parent: Node, tile: String, level: int, cell: Vector2i, variant: int,
 
 
 func _apply_effects() -> void:
+	daylight.apply()
 	ceiling.visible = Effects.on("office_detail")
 	clutter.visible = Effects.on("office_detail")
 	for piece in alive:
@@ -169,17 +180,14 @@ func _joined(map: RefCounted, cell: Vector2i, tile: String) -> int:
 	return mask
 
 
-## Wall items, floor decals and roof things from data/floors/<floor>_decor.txt. Pure show:
+## Wall items, floor decals and roof things from the decoration rows of the plan. Pure show:
 ## nothing here blocks the way.
 func _decorate(map: RefCounted, level: int, decals: Node) -> void:
-	var path := "res://data/floors/%s_decor.txt" % GameState.position_floor(level)
-	if not FileAccess.file_exists(path):
-		return
-	var lines := FileAccess.get_file_as_string(path).replace("\r", "").strip_edges().split("\n")
+	var lines: Array = map.decor
 	for big in [true, false]:
 		for y in mini(map.height, lines.size()):
 			for x in mini(map.width, lines[y].length()):
-				var symbol := lines[y][x]
+				var symbol: String = lines[y][x]
 				if not DECOR.has(symbol) or BIG_DECOR.has(symbol) != big:
 					continue
 				var cell := Vector2i(x, y)
@@ -224,7 +232,8 @@ func _source() -> Vector2:
 func update(delta: float) -> void:
 	scale = Vector2.ONE * Layout.ZOOM
 	position = office.to_screen(Vector2.ZERO).round()
-	lighting.update(office.time)
+	lighting.update(office.time, office.day_part())
+	daylight.update(office.day_part(), office.time)
 	papers.update(delta)
 	bubbles.queue_redraw()
 	var player = office.player

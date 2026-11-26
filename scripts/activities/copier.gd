@@ -2,6 +2,7 @@ extends "res://scripts/activities/activity.gd"
 ## The copier: put the original straight, set the number of copies, wait, take them. The
 ## state lives in the task, so the machine goes on copying while the hero is away.
 
+const DayEffects := preload("res://scripts/day_effects.gd")
 const PHASES := ["place", "count", "wait", "take"]
 const GLASS := Rect2(170, 130, 140, 110)
 const SHEET := Vector2(60, 76)
@@ -69,7 +70,7 @@ func update(delta: float) -> void:
 	if state["phase"] == "wait":
 		# in the office the task manager counts the time down, also while the window is closed
 		if window.task.get("local", false):
-			state["wait"] = float(state["wait"]) - delta
+			state["wait"] = float(state["wait"]) - delta / DayEffects.work_mult()
 		if state["wait"] <= 0.0:
 			state["phase"] = "take"
 	if state["phase"] == "take" and count < PHASES.size() - 1:

@@ -1,0 +1,24 @@
+{
+  "lunch": {
+    "queue_prompt": "Join the queue",
+    "queue_status": "Canteen queue. Ahead of you: {n}. Esc - leave",
+    "leave": "Leave the queue (Esc)",
+    "bonus_note": "Collect your order deftly: up to +{n} more reputation.",
+    "bonus": "Quick hands: {rep}.",
+    "game": {
+      "title": "Counter: {a} of {b} on the tray",
+      "note": "Up / Down - shelf, E - take a dish of your order. Leave the others.",
+      "skip": "Esc - do not catch (lunch already counts)"
+    },
+    "dish": {
+      "soup": "soup",
+      "cutlet": "cutlet",
+      "steak": "steak",
+      "salad": "salad",
+      "cake": "cake",
+      "compote": "compote",
+      "tea": "tea",
+      "bun": "bun"
+    }
+  }
+}

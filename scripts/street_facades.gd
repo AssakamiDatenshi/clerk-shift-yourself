@@ -151,6 +151,11 @@ static func _shop(ci: CanvasItem, id: String, x: float, w: float, wall: Color, o
 		_door(ci, middle, 24, Color("ffe0a0", 0.8))
 		ci.draw_rect(Rect2(middle - 16, Map.GROUND - 2, 32, 4), Color("8d86a8"))
 		return
+	if id == "pharmacy":
+		_cross(ci, Vector2(middle, SIGN_Y - 15.0), open)
+	if w < 100.0:
+		_small_shop(ci, id, x, w, neon, open)
+		return
 	_awning(ci, middle - 50, 100, neon if open else Color("6a6684"))
 	for side: float in [-52.0, 18.0]:
 		var area := Rect2(middle + side, Map.GROUND - 31, 34, 25)
@@ -162,6 +167,40 @@ static func _shop(ci: CanvasItem, id: String, x: float, w: float, wall: Color, o
 		for slat in 6:
 			for side: float in [-52.0, 18.0]:
 				ci.draw_rect(Rect2(middle + side, Map.GROUND - 30 + slat * 4, 34, 2), Color("56526e", 0.8))
+
+
+## A front too narrow for two wide windows: one window beside the door, or two small ones
+## round it. The goods of these places keep within 26 pixels.
+static func _small_shop(ci: CanvasItem, id: String, x: float, w: float, neon: Color, open: bool) -> void:
+	var middle := x + w / 2.0
+	var glass := Color(neon, 0.42) if open else Color("181430", 0.8)
+	var stripes := floorf((w - 8.0) / 10.0) * 10.0
+	_awning(ci, middle - stripes / 2.0, stripes, neon if open else Color("6a6684"))
+	var panes: Array = []
+	var door := middle
+	if w < 80.0:
+		panes = [Rect2(x + 7, Map.GROUND - 31, 26, 25)]
+		door = x + w - 16.0
+	else:
+		panes = [Rect2(x + 7, Map.GROUND - 31, 26, 25), Rect2(x + w - 33, Map.GROUND - 31, 26, 25)]
+	for i in panes.size():
+		var area: Rect2 = panes[i]
+		_pane(ci, area, glass)
+		if open:
+			_goods(ci, id, area.position, i == 0)
+		else:
+			for slat in 6:
+				ci.draw_rect(Rect2(area.position + Vector2(0, 1 + slat * 4), Vector2(26, 2)), Color("56526e", 0.8))
+	_door(ci, door, 18, Color(neon, 0.5) if open else Color("181430"))
+
+
+## The lit green cross of a pharmacy.
+static func _cross(ci: CanvasItem, at: Vector2, open: bool) -> void:
+	var green := Color("4dff7a") if open else Color("56706a")
+	ci.draw_rect(Rect2(at - Vector2(9, 9), Vector2(18, 18)), INK)
+	ci.draw_rect(Rect2(at - Vector2(3, 7), Vector2(6, 14)), green)
+	ci.draw_rect(Rect2(at - Vector2(7, 3), Vector2(14, 6)), green)
+	ci.draw_rect(Rect2(at - Vector2(1, 5), Vector2(2, 10)), green.lightened(0.5))
 
 
 ## What stands in a shop window, 34 x 25.
@@ -202,6 +241,32 @@ static func _goods(ci: CanvasItem, id: String, at: Vector2, left: bool) -> void:
 				ci.draw_circle(at + Vector2(24, 18), 4, Color("d5dbe6"), false, 2.0)
 				ci.draw_line(at + Vector2(12, 15), at + Vector2(26, 3), Color("d5dbe6"), 2.0)
 				ci.draw_line(at + Vector2(22, 15), at + Vector2(8, 3), Color("d5dbe6"), 2.0)
+		"pharmacy":   # bottles and a box on two shelves
+			for i in 3:
+				var pill: Color = [Color("7ab8ff"), Color("ff7a5a"), Color("ffd23f")][i]
+				ci.draw_rect(Rect2(at + Vector2(3 + i * 8, 5), Vector2(6, 8)), dark)
+				ci.draw_rect(Rect2(at + Vector2(4 + i * 8, 8), Vector2(4, 4)), pill)
+				ci.draw_rect(Rect2(at + Vector2(4 + i * 8, 6), Vector2(4, 1)), Color.WHITE)
+			ci.draw_rect(Rect2(at + Vector2(1, 13), Vector2(24, 2)), dark)
+			ci.draw_rect(Rect2(at + Vector2(6, 17), Vector2(14, 8)), Color("f4f0ff"))
+			ci.draw_rect(Rect2(at + Vector2(12, 18), Vector2(2, 6)), Color("2fae52"))
+			ci.draw_rect(Rect2(at + Vector2(10, 20), Vector2(6, 2)), Color("2fae52"))
+		"food":
+			if left:   # a bowl of soup, steaming
+				for i in 2:
+					ci.draw_rect(Rect2(at + Vector2(9 + i * 7, 5 + i * 2), Vector2(2, 4)), Color(1, 1, 1, 0.7))
+					ci.draw_rect(Rect2(at + Vector2(11 + i * 7, 2 + i * 2), Vector2(2, 3)), Color(1, 1, 1, 0.5))
+				ci.draw_rect(Rect2(at + Vector2(4, 12), Vector2(19, 3)), dark)
+				ci.draw_rect(Rect2(at + Vector2(6, 14), Vector2(15, 6)), Color("e8e0d0"))
+				ci.draw_rect(Rect2(at + Vector2(7, 13), Vector2(13, 2)), Color("e8782f"))
+				ci.draw_rect(Rect2(at + Vector2(2, 21), Vector2(23, 3)), dark)
+			else:      # a burger and a glass
+				ci.draw_rect(Rect2(at + Vector2(3, 11), Vector2(13, 5)), Color("e8a04a"))
+				ci.draw_rect(Rect2(at + Vector2(2, 16), Vector2(15, 2)), Color("5ac85a"))
+				ci.draw_rect(Rect2(at + Vector2(3, 18), Vector2(13, 3)), Color("7a3a22"))
+				ci.draw_rect(Rect2(at + Vector2(3, 21), Vector2(13, 3)), Color("e8a04a"))
+				ci.draw_rect(Rect2(at + Vector2(19, 12), Vector2(5, 12)), Color("d8382f"))
+				ci.draw_rect(Rect2(at + Vector2(22, 7), Vector2(1, 6)), Color.WHITE)
 		"cars":
 			Art.draw_car(ci, at + Vector2(0, 25), 3 if left else 2, "ferrari" if left else "", 0.36)
 

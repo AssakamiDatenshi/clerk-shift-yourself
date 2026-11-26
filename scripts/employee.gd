@@ -40,8 +40,8 @@ func act(what: String, seconds: float) -> void:
 		path = PackedVector2Array()
 
 
-## gathering: canteen cells; during lunch walking people drift there (a clue without a watch).
-## spots: coffee machines and coolers.
+## gathering: cells a walker is drawn to instead of any free one (lunch no longer uses it:
+## scripts/lunch_queue.gd takes people to the canteen). spots: coffee machines and coolers.
 func update(delta: float, map: FloorMap, hero: Vector2, gathering: Array = [], spots: Array = []) -> void:
 	anim += delta
 	activity_time -= delta
@@ -74,6 +74,37 @@ func update(delta: float, map: FloorMap, hero: Vector2, gathering: Array = [], s
 	step_along(delta, Balance.WALKER_SPEED)
 
 
+## The way from where this person is to a point of the floor. Both ends may be taken cells
+## (his own seat), so they are opened for the search only. Without a way: straight there.
+func route(map: FloorMap, to: Vector2) -> PackedVector2Array:
+	var from := map.cell_of(pos)
+	var goal := map.cell_of(to)
+	map.astar.set_point_solid(from, false)
+	map.astar.set_point_solid(goal, false)
+	var points := map.astar.get_point_path(from, goal)
+	map.astar.set_point_solid(from, map.is_solid(from))
+	map.astar.set_point_solid(goal, map.is_solid(goal))
+	# no step back to the middle of the cell he is already leaving
+	if points.size() > 1 and pos.distance_to(points[1]) <= points[0].distance_to(points[1]):
+		points.remove_at(0)
+	if not points.is_empty() and points[-1].distance_to(to) > 0.5:
+		points[-1] = to
+	if points.is_empty():
+		points.append(to)
+	return points
+
+
+## Turns towards a point.
+func face(point: Vector2) -> void:
+	var offset := point - pos
+	if offset.length() <= 0.5:
+		return
+	if absf(offset.x) > absf(offset.y):
+		dir = Art.DIR_LEFT if offset.x < 0 else Art.DIR_RIGHT
+	else:
+		dir = Art.DIR_UP if offset.y < 0 else Art.DIR_DOWN
+
+
 ## Moves along the current path; used by walkers and by the assistant.
 func step_along(delta: float, speed: float) -> void:
 	var left := speed * delta
@@ -88,7 +119,4 @@ func step_along(delta: float, speed: float) -> void:
 			pos += offset.normalized() * left
 			left = 0.0
 		if offset.length() > 0.5:
-			if absf(offset.x) > absf(offset.y):
-				dir = Art.DIR_LEFT if offset.x < 0 else Art.DIR_RIGHT
-			else:
-				dir = Art.DIR_UP if offset.y < 0 else Art.DIR_DOWN
+			face(pos + offset)

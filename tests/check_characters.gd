@@ -154,8 +154,12 @@ func _check_shops() -> void:
 				_menu(street.modal).index = 1
 				await _shot("shop_alley_confirm_%s.png" % language)
 				_menu(street.modal).choose()
+				await get_tree().process_frame
+				street.modal.finish()   # the scene in the alley
 			await get_tree().process_frame
 			check(street.visited.has(id), "nothing bought: " + id)
+			if id == "pharmacy":   # it stays open for the other medicines
+				await _key(KEY_ESCAPE)
 			check(not street.busy(), "window stays after buying: " + id)
 			street.dim = 0.0
 	_check_hint_widths(street)

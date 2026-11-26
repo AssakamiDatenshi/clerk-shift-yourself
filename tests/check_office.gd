@@ -1,9 +1,13 @@
 extends Node
-## Checks of the office floors.
+## Checks of the office floors: the hand-made plans and generated ones, walked with the hero's
+## real collision box (many more seeds: tests/check_floorgen).
 ## godot --headless --path . res://tests/check_office.tscn --quit-after 20000            reachability
 ## godot --path . res://tests/check_office.tscn --quit-after 20000 -- fps [quality]      frame rate
-## godot --path . res://tests/check_office.tscn --quit-after 20000 -- shots <dir> [floor] [quality]
-## godot --path . res://tests/check_office.tscn --quit-after 20000 -- spot <dir> floor x y [carry type]
+## godot --path . res://tests/check_office.tscn --quit-after 20000 -- shots <dir> [floor] [quality] [seed] [day part]
+## godot --path . res://tests/check_office.tscn --quit-after 20000 -- seeds <dir> [count] [quality]   whole maps
+## godot --path . res://tests/check_office.tscn --quit-after 20000 -- spot <dir> floor x y [carry type] [seed]
+## floor is 0..4 (-1: all), seed fixes the run, day part 0..1 is the time of day; a seventh
+## argument of shots buys the hero's office of that level (0..2) with every station it holds.
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Staff := preload("res://scripts/staff.gd")
@@ -19,7 +23,13 @@ const NEEDED := {
 }
 const ONLY := {"sort_table": [0], "boss_desk": [4], "red_chair": [4]}
 
+const CHECKED_SEEDS := [1, 2, 3, 42, 777, 2024]
+
 var failures := 0
+var times: Dictionary = {}     # object -> walking seconds from the hero's desk, last checked floor
+var run_seed := -1
+var moment := -1.0
+var upgrade := -1
 
 
 func _ready() -> void:
@@ -39,12 +49,26 @@ func _run() -> void:
 	elif args.size() > 1 and args[0] == "shots":
 		if args.size() > 3:
 			Effects.quality = args[3]
+		run_seed = int(args[4]) if args.size() > 4 else -1
+		moment = float(args[5]) if args.size() > 5 else -1.0
+		upgrade = int(args[6]) if args.size() > 6 else -1
 		await _shots(args[1], int(args[2]) if args.size() > 2 else -1)
+	elif args.size() > 1 and args[0] == "seeds":
+		if args.size() > 3:
+			Effects.quality = args[3]
+		for i in (int(args[2]) if args.size() > 2 else 4):
+			run_seed = 100 + i
+			await _shots(args[1], -1, "_%d" % i, false)
 	elif args.size() > 4 and args[0] == "spot":
+		run_seed = int(args[6]) if args.size() > 6 else -1
 		await _spot(args[1], int(args[2]), Vector2i(int(args[3]), int(args[4])), args[5] if args.size() > 5 else "")
 	else:
 		for level in 5:
-			_check_floor(level)
+			GameState.run = {}
+			check_floor(level, "floor %d, hand-made: " % (level + 1), false)
+			for chosen in CHECKED_SEEDS:
+				GameState.run = {"seed": chosen, "dead": []}
+				check_floor(level, "floor %d, seed %d: " % [level + 1, chosen], chosen == CHECKED_SEEDS[0])
 		print("check_office: %s" % ("OK" if failures == 0 else "%d FAILURES" % failures))
 	for file in [Config.path, SaveManager.path, Stats.path]:
 		if FileAccess.file_exists(file):
@@ -120,10 +144,13 @@ func _walk(map: RefCounted, closed: Vector2i) -> Dictionary:
 	return seen
 
 
-func _check_floor(level: int) -> void:
-	var tag := "floor %d: " % (level + 1)
+func check_floor(level: int, tag: String, verbose: bool) -> void:
 	var map := FloorMap.new()
 	map.load_floor(GameState.position_floor(level))
+	if GameState.run.has("seed") and not map.generated:
+		_fail(tag + "no generated plan")
+	if map.generated and not map.cells_of("my_desk").all(func(cell): return map.office.has_point(cell)):
+		_fail(tag + "the hero's desk is not in his office")
 	if map.width > MAX_SIZE.x or map.height > MAX_SIZE.y:
 		_fail(tag + "not compact: %dx%d" % [map.width, map.height])
 	var people := Staff.list(level)
@@ -154,7 +181,7 @@ func _check_floor(level: int) -> void:
 		var groups := _groups(map, object)
 		if wanted and groups.is_empty():
 			_fail(tag + "no " + object)
-	var used: Array = NEEDED.keys() + ["reception"]
+	var used: Array = NEEDED.keys()
 	var prompts: Array = []
 	for object in used:
 		prompts.append_array(map.cells_of(object))
@@ -194,8 +221,12 @@ func _check_floor(level: int) -> void:
 		targets["seat " + str(cell)] = around
 	# nobody standing anywhere may cut the only way to something
 	var sealed := 0
+	# (the hero's office has one door by design: shutting it takes away the office only)
+	for target in targets.keys():
+		if targets[target].all(func(cell): return map.office.has_point(cell)):
+			targets.erase(target)
 	for closed in free:
-		if closed == map.spawn:
+		if closed == map.spawn or closed == map.cabinet_door or map.office.has_point(closed):
 			continue
 		var open := _walk(map, closed)
 		for target in targets:
@@ -207,7 +238,7 @@ func _check_floor(level: int) -> void:
 		_fail(tag + "%d sealed cases in all" % sealed)
 	# walking time from the hero's desk to the printer, copier and coffee
 	var desk: Array = map.cells_of("my_desk")
-	var times: Array = []
+	times = {}
 	for object in ["copier", "printer", "coffee", "shelf", "cafeteria", "elevator"]:
 		var best := INF
 		for from in (map.free_neighbours(desk[0]) if not desk.is_empty() else []):
@@ -216,9 +247,11 @@ func _check_floor(level: int) -> void:
 				if not path.is_empty():
 					best = minf(best, (path.size() - 1) * 32.0 / Balance.PLAYER_SPEED)
 		if best < INF:
-			times.append("%s %.1f s" % [object, best])
-	print("%s%dx%d, people %d (%d walk), free cells %d; from my desk: %s" % [tag, map.width, map.height,
-		people.size(), walkers, free.size(), ", ".join(times)])
+			times[object] = best
+	if verbose:
+		var report: Array = times.keys().map(func(object): return "%s %.1f s" % [object, times[object]])
+		print("%s%dx%d, people %d (%d walk), free cells %d; from my desk: %s" % [tag, map.width, map.height,
+			people.size(), walkers, free.size(), ", ".join(report)])
 
 
 # ---------------------------------------------------------------- pictures and speed
@@ -227,8 +260,16 @@ func _office(level: int, parent: Node) -> Node:
 	GameState.new_run("Артур")
 	GameState.run["level"] = level
 	GameState.run["money"] = 500
+	if run_seed >= 0:
+		GameState.run["seed"] = run_seed
+	if upgrade >= 0:
+		var stations := ["copier", "coffee", "printer", "phone", "stamp_desk", "sort_table"]
+		GameState.run["cabinet"]["level"] = upgrade
+		GameState.run["cabinet"]["stations"] = stations.slice(0, Balance.CABINET_SLOTS[upgrade])
 	var office: Node = load("res://scenes/office.tscn").instantiate()
 	parent.add_child(office)
+	if moment >= 0.0:
+		office.elapsed = moment * Balance.DAY_SECONDS
 	return office
 
 
@@ -261,21 +302,21 @@ func _save(viewport: Viewport, path: String) -> void:
 
 
 ## For every floor: the in-game view at the start (view_N.png) and the whole map (map_N.png).
-func _shots(folder: String, only: int) -> void:
+func _shots(folder: String, only: int, suffix: String = "", views: bool = true) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	for level in 5:
 		if only >= 0 and level != only:
 			continue
-		var office := _office(level, self)
-		await _frames(30)
-		await _save(get_viewport(), "%s/view_%d.png" % [folder, level + 1])
-		office.queue_free()
-		await _frames(2)
+		var office: Node
+		if views:
+			office = _office(level, self)
+			await _frames(30)
+			await _save(get_viewport(), "%s/view_%d%s.png" % [folder, level + 1, suffix])
+			office.queue_free()
+			await _frames(2)
 		var stage := SubViewport.new()
 		stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		var map := FloorMap.new()
-		map.load_floor(GameState.position_floor(level))
-		stage.size = Vector2i(map.pixel_size())
+		stage.size = Vector2i(640, 512 if level == 4 else 448)
 		stage.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 		add_child(stage)
 		office = _office(level, stage)
@@ -285,9 +326,9 @@ func _shots(folder: String, only: int) -> void:
 		office.view.scale = Vector2.ONE
 		office.view.position = Vector2.ZERO
 		office.grade.position = Vector2.ZERO
-		office.grade.size = map.pixel_size()
+		office.grade.size = Vector2(stage.size)
 		await _frames(10)
-		await _save(stage, "%s/map_%d.png" % [folder, level + 1])
+		await _save(stage, "%s/map_%d%s.png" % [folder, level + 1, suffix])
 		stage.queue_free()
 		await _frames(2)
 

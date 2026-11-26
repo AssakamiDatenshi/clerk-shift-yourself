@@ -1,0 +1,65 @@
+{
+  "hud": {
+    "norm_today": "Today's quota: {n}. Warning number {max} means a demotion.",
+    "effect": {"sedative": "Calm", "energizer": "Pep", "vitamins": "Vit.", "tired1": "Tired", "tired2": "Worn", "fed": "Fed", "boost": "+"},
+    "effect_long": {
+      "sedative": "sedative (the day runs slower)",
+      "energizer": "energizer (you walk faster)",
+      "vitamins": "vitamins (shorter waits)",
+      "tired1": "tired (you walk slower)",
+      "tired2": "worn out (you walk much slower)",
+      "fed": "a good dinner (you walk a bit faster)"
+    },
+    "effects_note": "Today: {list}."
+  },
+  "office": {
+    "end_last": "Quota not met ({a} of {b}). The last warning: you will be demoted. Chance of dismissal {p}%.",
+    "end_last_intern": "Quota not met ({a} of {b}). The last warning: your reputation will be wiped. Chance of dismissal {p}%."
+  },
+  "summary": {
+    "demoted_title": "Demotion",
+    "demoted": "Demoted instead of fired: you are now {position}. Reputation: {rep}. Warnings cleared.",
+    "reset_title": "Last chance",
+    "reset": "An intern cannot go lower: reputation and warnings are reset.",
+    "fired": "No demotion this time: you are fired. The run is over."
+  },
+  "morning": {
+    "penalty_demoted": "Order: demoted for the warnings. You are now {position}.",
+    "penalty_reset": "Order: the intern's reputation and warnings are reset."
+  },
+  "promotion": {
+    "quota": "Daily quota: {quota} tasks. A day below it earns a warning; warning {max} demotes (rarely fires). Warnings so far: {n}."
+  },
+  "street": {
+    "places": {"food": "DINER", "pharmacy": "PHARMACY"}
+  },
+  "shops": {
+    "pharmacy_title": "Pharmacy",
+    "pharmacy_text": "Works on the next working day only. One pack of each medicine at most.",
+    "pharmacy_boost": "You have taken nothing for a while: today's purchase works {p}% stronger.",
+    "med_names": {"sedative": "Sedative", "energizer": "Energizer", "vitamins": "Vitamins"},
+    "med_effects": {
+      "sedative": "the day and deadlines run {p}% slower",
+      "energizer": "you walk {p}% faster",
+      "vitamins": "waiting at work is {p}% shorter"
+    },
+    "med_buy": "{item}, ${n}: {effect}",
+    "med_taken": "{item}: bought for tomorrow",
+    "pharmacy_done": "Bought. It will work tomorrow.",
+    "food_title": "Diner",
+    "food_text": "A hot dinner for ${n}. It lasts for tomorrow only.",
+    "food_without": "Tomorrow without dinner: {s}.",
+    "food_with": "Tomorrow with dinner: {s}.",
+    "food_state": {
+      "ok": "nothing special",
+      "tired1": "tired, you walk {p}% slower",
+      "tired2": "worn out, you walk {p}% slower",
+      "fed": "well fed, you walk {p}% faster"
+    },
+    "food_yes": "Have dinner, ${n}",
+    "food_done": "A good dinner. It will help tomorrow."
+  },
+  "reprisal": {
+    "skip": "E — skip"
+  }
+}
