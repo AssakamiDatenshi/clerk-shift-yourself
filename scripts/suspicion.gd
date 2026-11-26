@@ -37,6 +37,11 @@ static func gain(info: Dictionary) -> int:
 	return maxi(Balance.KILL_MIN, roundi(amount))
 
 
+## A short remark shown beside a name in the alley (who the target is to the hero), or "".
+static func note(_info: Dictionary) -> String:
+	return ""
+
+
 ## Chosen in the evening, announced the next morning.
 static func plan(info: Dictionary) -> void:
 	GameState.run["pending_kill"] = info["id"]
