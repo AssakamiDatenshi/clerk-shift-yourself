@@ -144,11 +144,11 @@ func _check_controls(office: Node) -> void:
 	await frames()
 	check(office.player.pos.y < start.y - 10.0, "arrow keys do not move the hero")
 	var middle: Vector2 = office.player.pos
-	key(KEY_D, true)
+	key(KEY_S, true)  # back down: always free on any floor plan
 	await get_tree().create_timer(0.3).timeout
-	key(KEY_D, false)
+	key(KEY_S, false)
 	await frames()
-	check(office.player.pos.x > middle.x + 10.0, "WASD does not move the hero")
+	check(office.player.pos.y > middle.y + 10.0, "WASD does not move the hero")
 	var person: RefCounted = office.people[0]
 	office.player.pos = person.pos + Vector2(0, -24)
 	await frames()
