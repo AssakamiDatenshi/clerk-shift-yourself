@@ -101,7 +101,6 @@ func _restart() -> void:
 
 func _draw() -> void:
 	var start := -PI / 2.0 + angle
-	var font := ThemeDB.fallback_font
 	for sector in Logic.SECTORS:
 		var sweep: float = share[sector] * TAU
 		var points := PackedVector2Array([CENTER])
@@ -109,10 +108,7 @@ func _draw() -> void:
 			points.append(CENTER + Vector2.from_angle(start + sweep * i / 32.0) * RADIUS)
 		draw_colored_polygon(points, COLORS[sector])
 		var middle := CENTER + Vector2.from_angle(start + sweep / 2.0) * RADIUS * 0.62
-		draw_string_outline(font, middle + Vector2(-50, 4), Texts.t("roulette.sectors." + sector),
-			HORIZONTAL_ALIGNMENT_CENTER, 100, 11, 5, Color.BLACK)
-		draw_string(font, middle + Vector2(-50, 4), Texts.t("roulette.sectors." + sector),
-			HORIZONTAL_ALIGNMENT_CENTER, 100, 11)
+		Art.draw_text(self, middle + Vector2(-60, 4), Texts.t("roulette.sectors." + sector), 120, Color.WHITE)
 		start += sweep
 	draw_arc(CENTER, RADIUS, 0.0, TAU, 64, Color("f4f1e4"), 3.0)
 	draw_circle(CENTER, 8, Color("f4f1e4"))

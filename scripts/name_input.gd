@@ -12,7 +12,8 @@ func _ready() -> void:
 	edit.max_length = 16
 	edit.placeholder_text = Texts.t("name.placeholder")
 	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	edit.add_theme_font_size_override("font_size", 16)
+	edit.add_theme_font_size_override("font_size", Art.text_size(16))
+	edit.add_theme_font_override("font", Art.font())
 	add_child(edit)
 	edit.position = Vector2(200, 160)
 	edit.size = Vector2(240, 30)

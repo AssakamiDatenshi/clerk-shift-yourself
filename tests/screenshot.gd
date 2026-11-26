@@ -21,6 +21,8 @@ func _ready() -> void:
 	var frames := int(args[3]) if args.size() > 3 else 90
 	for _i in frames:
 		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png(args[2])
+	var image := get_viewport().get_texture().get_image()
+	image.resize(image.get_width() * 2, image.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	image.save_png(args[2])
 	SaveManager.delete_run()
 	get_tree().quit()

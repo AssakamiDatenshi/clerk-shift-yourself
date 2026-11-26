@@ -38,8 +38,7 @@ func setup(owner_office: Node) -> void:
 		task_rows.append(row)
 	status_label = UI.label(self, "", Vector2(486, 288), Vector2(150, 70), 8, UI.DIM)
 	toast_label = UI.label(self, "", Vector2(10, 30), Vector2(460, 20), 11, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	toast_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	toast_label.add_theme_constant_override("outline_size", 5)
+	UI.outline(toast_label)
 
 
 func toast(text: String, good: bool = true) -> void:

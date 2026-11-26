@@ -10,11 +10,10 @@ static func label(parent: Node, text: String, pos: Vector2, size: Vector2, font_
 		color: Color = TEXT, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var node := Label.new()
 	node.text = text
-	node.add_theme_font_size_override("font_size", font_size)
+	node.add_theme_font_size_override("font_size", Art.text_size(font_size))
 	node.add_theme_color_override("font_color", color)
-	var font: Font = Art.font()
-	if font:
-		node.add_theme_font_override("font", font)
+	node.add_theme_font_override("font", Art.font())
+	node.add_theme_constant_override("line_spacing", 1)
 	node.horizontal_alignment = align as HorizontalAlignment
 	if size.x > 0:
 		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -23,6 +22,12 @@ static func label(parent: Node, text: String, pos: Vector2, size: Vector2, font_
 	node.position = pos
 	node.size = size
 	return node
+
+
+## Dark outline for text drawn over the game world.
+static func outline(label_node: Label) -> void:
+	label_node.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
+	label_node.add_theme_constant_override("outline_size", 2)
 
 
 static func rect(parent: Node, pos: Vector2, size: Vector2, color: Color) -> ColorRect:

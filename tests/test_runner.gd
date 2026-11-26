@@ -39,6 +39,7 @@ func _run() -> void:
 	_check_scripts()
 	_check_texts()
 	_check_palettes()
+	_check_font()
 	_check_floors()
 	_check_sound()
 	_check_tasks()
@@ -494,3 +495,22 @@ func _check_firing() -> void:
 	check(GameState.warnings() == 0 and not good.fired, "firing: punished a good day")
 	good.queue_free()
 	await frames(2)
+
+
+## Every character used by the texts has a picture in the pixel font.
+func _check_font() -> void:
+	var glyphs: Dictionary = load("res://scripts/pixel_font.gd").glyphs()
+	var missing := {}
+	for language in ["ru", "en"]:
+		var text := FileAccess.get_file_as_string("res://data/texts_%s.json" % language)
+		for value in _flat(JSON.parse_string(text)).values():
+			var line := str(value)
+			for i in line.length():
+				var code := line.unicode_at(i)
+				if code > 32 and not glyphs.has(code):
+					missing[line[i]] = true
+	check(missing.is_empty(), "font: no glyph for " + " ".join(missing.keys()))
+	for code in glyphs:
+		var glyph: Dictionary = glyphs[code]
+		check(int(glyph["top"]) + glyph["rows"].size() <= 11, "font: glyph too tall " + String.chr(code))
+	check(Art.font().get_string_size("Клерк", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 20, "font: not built")

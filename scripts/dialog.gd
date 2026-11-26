@@ -21,17 +21,17 @@ func _build(title: String, body: String, options: Array) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 50
 	UI.rect(self, Vector2.ZERO, size, Color(0, 0, 0, 0.6))
-	var body_lines := 0
+	var body_height := 0.0
 	if not body.is_empty():
-		for line in body.split("\n"):
-			body_lines += 1 + int(line.length() / 70.0)
-	var body_height := body_lines * 15.0
-	var height := 48.0 + body_height + options.size() * 17.0
+		var measured := Art.font().get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 24,
+			Art.FONT_SIZE)
+		body_height = measured.y + measured.y / Art.FONT_SIZE + 4.0  # plus line spacing
+	var height := 40.0 + body_height + options.size() * 15.0
 	var origin := Vector2((640 - WIDTH) / 2.0, maxf(4.0, (360 - height) / 2.0))
 	UI.rect(self, origin - Vector2(2, 2), Vector2(WIDTH + 4, height + 4), UI.ACCENT.darkened(0.35))
 	UI.rect(self, origin, Vector2(WIDTH, height), Color(0.07, 0.07, 0.11))
-	UI.label(self, title, origin + Vector2(12, 8), Vector2(WIDTH - 24, 18), 13, UI.ACCENT)
-	UI.label(self, body, origin + Vector2(12, 30), Vector2(WIDTH - 24, body_height), 10)
+	UI.label(self, title, origin + Vector2(12, 8), Vector2(WIDTH - 24, 12), 11, UI.ACCENT)
+	UI.label(self, body, origin + Vector2(12, 26), Vector2(WIDTH - 24, body_height), 11)
 	var wrapped: Array = []
 	for option in options:
 		var copy: Dictionary = option.duplicate()
@@ -39,7 +39,7 @@ func _build(title: String, body: String, options: Array) -> void:
 		wrapped.append(copy)
 	var menu := ChoiceMenu.new()
 	add_child(menu)
-	menu.position = origin + Vector2(12, 36 + body_height)
+	menu.position = origin + Vector2(12, 30 + body_height)
 	menu.size = Vector2(WIDTH - 24, 0)
 	menu.setup(wrapped, 11)
 

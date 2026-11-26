@@ -2,7 +2,9 @@ extends Node
 ## Art access point. A PNG in assets/sprites replaces the code-drawn placeholder.
 ## All sprites use a 32x32 grid (Aseprite export), filter Nearest.
 
+const PixelFont := preload("res://scripts/pixel_font.gd")
 const CELL := 32
+const FONT_SIZE := 11  # the pixel font; bigger text uses whole multiples
 const SPRITES := "res://assets/sprites/"
 const DIR_DOWN := 0
 const DIR_LEFT := 1
@@ -14,16 +16,41 @@ const SHIRTS := [Color("c7ccd6"), Color("5b7fb8"), Color("9a5b8f"), Color("5f9a6
 
 var palettes: Array = []   # per floor: saturation, brightness, colors
 var _cache: Dictionary = {}
+var _font: Font
 
 
 func _ready() -> void:
 	palettes = JSON.parse_string(FileAccess.get_file_as_string("res://data/palettes.json"))
+	var custom := "res://assets/fonts/main.ttf"
+	_font = load(custom) if ResourceLoader.exists(custom) else PixelFont.build(ThemeDB.fallback_font)
+	# everything that draws text without an explicit font uses it too
+	ThemeDB.fallback_font = _font
+	ThemeDB.fallback_font_size = FONT_SIZE
 
 
-## Optional custom font: assets/fonts/main.ttf
+## The game font: assets/fonts/main.ttf if present, otherwise the built-in pixel font.
 func font() -> Font:
-	var path := "res://assets/fonts/main.ttf"
-	return load(path) if ResourceLoader.exists(path) else null
+	return _font
+
+
+## Rounds a wanted text size to a whole multiple of the pixel font.
+func text_size(wanted: int) -> int:
+	if wanted <= 13:
+		return FONT_SIZE
+	if wanted <= 24:
+		return FONT_SIZE * 2
+	if wanted <= 36:
+		return FONT_SIZE * 3
+	return FONT_SIZE * 5
+
+
+## Text with a one-pixel dark outline, centred on x within width.
+func draw_text(ci: CanvasItem, at: Vector2, text: String, width: float, color: Color, wanted: int = FONT_SIZE) -> void:
+	var size := text_size(wanted)
+	var scale := size / FONT_SIZE
+	for shift in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		ci.draw_string(_font, at + shift * scale, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, Color(0.05, 0.03, 0.08))
+	ci.draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
 
 
 ## Texture from assets/sprites/<name>.png or null if the file does not exist.

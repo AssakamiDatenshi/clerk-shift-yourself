@@ -9,16 +9,12 @@ const VIEW := Rect2(0, 24, 480, 336)
 func _draw() -> void:
 	var office := get_parent()
 	var offset: Vector2 = VIEW.position - office.camera
-	var font := ThemeDB.fallback_font
 	for employee in office.people:
 		var at: Vector2 = employee.pos + offset
 		if not VIEW.grow(-6).has_point(at):
 			continue
 		if employee.info["key"]:
-			draw_string_outline(font, at + Vector2(-60, -24), str(employee.info["name"]),
-				HORIZONTAL_ALIGNMENT_CENTER, 120, 8, 4, Color.BLACK)
-			draw_string(font, at + Vector2(-60, -24), str(employee.info["name"]),
-				HORIZONTAL_ALIGNMENT_CENTER, 120, 8, UI.ACCENT)
+			Art.draw_text(self, at + Vector2(-70, -24), str(employee.info["name"]), 140, UI.ACCENT)
 		if not office.tasks.offer_from(employee.info["id"]).is_empty():
 			var bob := roundf(sin(office.time * 5.0) * 2.0)
 			var top: Vector2 = at + Vector2(10, -34 + bob)
@@ -28,10 +24,7 @@ func _draw() -> void:
 	if office.assistant:
 		var at: Vector2 = office.assistant.pos + offset
 		if VIEW.grow(-6).has_point(at):
-			draw_string_outline(font, at + Vector2(-60, -24), str(office.assistant.info["name"]),
-				HORIZONTAL_ALIGNMENT_CENTER, 120, 8, 4, Color.BLACK)
-			draw_string(font, at + Vector2(-60, -24), str(office.assistant.info["name"]),
-				HORIZONTAL_ALIGNMENT_CENTER, 120, 8, Color("7dffcf"))
+			Art.draw_text(self, at + Vector2(-70, -24), str(office.assistant.info["name"]), 140, Color("7dffcf"))
 	var inner := VIEW.grow(-10)
 	for point in office.target_points():
 		var at: Vector2 = point + offset

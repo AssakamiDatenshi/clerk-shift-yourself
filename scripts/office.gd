@@ -53,8 +53,7 @@ func _ready() -> void:
 	markers.name = "Markers"
 	add_child(markers)
 	prompt = UI.label(self, "", Vector2(0, 342), Vector2(480, 16), 10, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-	prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	prompt.add_theme_constant_override("outline_size", 4)
+	UI.outline(prompt)
 	UI.rect(self, Vector2.ZERO, Vector2(640, 24), Color(0.05, 0.05, 0.08))
 	UI.rect(self, Vector2(480, 24), Vector2(160, 336), Color(0.07, 0.07, 0.11))
 	tasks.setup(level, present)

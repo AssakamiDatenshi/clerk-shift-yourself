@@ -38,8 +38,7 @@ func _ready() -> void:
 	prompt = UI.label(self, "", Vector2(0, 338), Vector2(640, 16), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast = UI.label(self, "", Vector2(0, 30), Vector2(640, 18), 11, Color("9dffb0"), HORIZONTAL_ALIGNMENT_CENTER)
 	for label in [prompt, toast]:
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 5)
+		UI.outline(label)
 	Sound.ambience("street")
 
 
@@ -157,7 +156,7 @@ func _draw() -> void:
 		var x := fposmod(i * 70.0 - camera, 840.0) - 100.0
 		draw_rect(Rect2(x, 348, 34, 3), Color("c9c2e8", 0.5))
 	draw_set_transform(Vector2(-camera, 0))
-	var font := ThemeDB.fallback_font
+	var font := Art.font()
 	for place in PLACES:
 		_draw_place(place[0], place[1], place[2], font)
 	Art.draw_character(self, pos - Vector2(16, 30), Art.hero_look(), dir, int(anim * 4.0) % 2)
@@ -189,15 +188,14 @@ func _draw_place(id: String, x: float, neon: Color, font: Font) -> void:
 	var title := Texts.t("street.places." + id)
 	draw_rect(Rect2(x - 54, 128, 108, 28), Color("0a0716"))
 	draw_rect(Rect2(x - 54, 128, 108, 28), Color(color, glow), false, 2.0)
-	draw_string(font, Vector2(x - 54, 148), title, HORIZONTAL_ALIGNMENT_CENTER, 108, 14, color)
+	draw_string(font, Vector2(x - 54, 150), title, HORIZONTAL_ALIGNMENT_CENTER, 108, 22, color)
 	var note := ""
 	if not open:
 		note = Texts.t("street.locked", {"s": GameState.position_name(Balance.UNLOCK_LEVEL[id])})
 	elif visited.has(id):
 		note = Texts.t("street.visited")
 	if note != "":
-		draw_string_outline(font, Vector2(x - 70, 172), note, HORIZONTAL_ALIGNMENT_CENTER, 140, 9, 4, Color.BLACK)
-		draw_string(font, Vector2(x - 70, 172), note, HORIZONTAL_ALIGNMENT_CENTER, 140, 9, Color("d8d4ee"))
+		Art.draw_text(self, Vector2(x - 80, 174), note, 160, Color("d8d4ee"))
 
 
 func _draw_overlay() -> void:

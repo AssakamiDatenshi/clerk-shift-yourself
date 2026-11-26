@@ -15,7 +15,7 @@ func setup(new_options: Array, font_size: int = 11) -> void:
 	var width := size.x
 	for i in options.size():
 		var row := UI.label(self, "", Vector2.ZERO, Vector2.ZERO, font_size)
-		row.custom_minimum_size = Vector2(width, font_size + 4)
+		row.custom_minimum_size = Vector2(width, Art.text_size(font_size) + 3)
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.mouse_entered.connect(_hover.bind(i))
 		row.gui_input.connect(_clicked.bind(i))
