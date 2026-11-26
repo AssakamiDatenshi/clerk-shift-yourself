@@ -1,18 +1,25 @@
 extends Node
-## A bot plays real working days in the real office by pressing keys: walks along the floor,
-## talks, takes assignments, plays the sorting game. Checks the balance simulator in the game.
-## godot --headless --path . res://tests/walkthrough.tscn -- [level 0..4] [days]
-## With a folder as the third argument (run without --headless) it plays one day through the
-## real scenes - office, evening street, bar, home, next morning - and saves screenshots there.
-## Runs SPEED times faster than real time (game time and the bot are scaled together).
+## A bot that plays the game by pressing keys: it walks the real floors, talks, takes
+## assignments, plays every mini-game, stops thieves, eats lunch, shops on the night street
+## and answers the morning screens. playthrough.gd and debug_run.gd build on it.
+## godot --headless --path . res://tests/walkthrough.tscn --fixed-fps 60 --quit-after 400000 -- [level 0..4] [days]
+## With a folder as the third argument (run without --headless and --fixed-fps) it plays one
+## day through the real scenes - office, commute, evening street, home, next morning - and
+## saves screenshots there.
+## Without --fixed-fps the game and the bot run SPEED times faster than real time.
+
+const Wardrobe := preload("res://scripts/wardrobe.gd")
+const Thieves := preload("res://scripts/thieves.gd")
+const Suspicion := preload("res://scripts/suspicion.gd")
 
 # a person, not a machine: looks around before going, hesitates before pressing
 const ORIENT := 0.9       # seconds to choose where to go next and find the arrow
 const REACT := 0.5        # pause before pressing the action button
-const KEY_PAUSE := 0.55   # seconds per press in a mini-game
+const KEY_PAUSE := 0.45   # seconds per press in a mini-game
 const HOLD := 3           # tasks carried at once
 const SPEED := 4.0
-const ARROW_KEYS := {"move_left": KEY_LEFT, "move_up": KEY_UP, "move_down": KEY_DOWN, "move_right": KEY_RIGHT}
+const ARROW_KEYS := {"move_left": KEY_LEFT, "move_up": KEY_UP, "move_down": KEY_DOWN, "move_right": KEY_RIGHT,
+	"action": KEY_E}
 
 var office: Node
 var held: Dictionary = {}
@@ -21,21 +28,73 @@ var _last_pos := Vector2.ZERO
 var _last_move := 0.0
 var stuck := 0
 var shots := ""            # folder for screenshots in the full-day mode
+var clock := 0.0           # game seconds the bot has lived: the watchdog of a day
+var fatal := false         # a day or a screen hangs: the bot gives up
+var wants_kill := false    # one elimination in the alley, as soon as it opens
+# what the bot did, for the reports
+var tally := {"games": 0, "thieves": 0, "theft": 0, "good_lunch": 0, "cheap_lunch": 0, "tea": 0, "bought": []}
 
 
 func _ready() -> void:
 	# one set of files per floor: several floors can be measured at the same time
 	var args := OS.get_cmdline_user_args()
 	var suffix := args[0] if args.size() > 0 else "0"
-	Stats.path = "user://agent_D_walk%s_stats.json" % suffix
-	SaveManager.path = "user://agent_D_walk%s_run.json" % suffix
-	Config.path = "user://agent_D_walk_settings.json"
+	Stats.path = "user://agent_bot_walk%s_stats.json" % suffix
+	SaveManager.path = "user://agent_bot_walk%s_run.json" % suffix
+	Config.path = "user://agent_bot_walk%s_settings.json" % suffix
+	remove_files()
 	Stats.load_stats()
+	Texts.load_language(Config.get_value("language"))
+	Effects.load_choice()
 	_run.call_deferred()
 
 
+func _process(delta: float) -> void:
+	clock += delta
+	# "trace" among the user arguments: where the bot is, every twenty game seconds
+	if int(clock / 20.0) != int((clock - delta) / 20.0) and OS.get_cmdline_user_args().has("trace"):
+		var state := ""
+		if current_file() == "office" and is_instance_valid(office):
+			state = "t=%.1f done %d plan %s modal %s mini %s pos %s over %s" % [office.elapsed, office.tasks.done,
+				plan.get("object", plan.get("person", plan.get("thief", "-"))), _window(office.modal),
+				office.minigame.mode if _window(office.minigame) else "-", office.player.pos.round(), office.day_over]
+		if current_file() == "office" and is_instance_valid(office):
+			state += " nearest '%s' spot %s cell %s" % [office.nearest().get("label", "-"), plan.get("spot"),
+				plan.get("cell")]
+		printerr("clock %.0f %s %s" % [clock, current_file(), state])
+
+
+func remove_files() -> void:
+	for file in [Stats.path, SaveManager.path, Config.path]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+
+
+## Runs the game faster than real time, unless the engine already runs fixed frames (they
+## all have exactly the same length).
+func hurry() -> void:
+	var deltas: Array = []
+	for _i in 4:
+		await get_tree().process_frame
+		deltas.append(get_process_delta_time())
+	if deltas.any(func(delta): return delta != deltas[0]):
+		Engine.time_scale = SPEED
+
+
+## A run on a floor as a player would arrive there: with what the floors below asked for.
+func equip_for(level: int) -> void:
+	GameState.run["level"] = level
+	for kind in Wardrobe.KINDS:
+		var tier := Wardrobe.required(kind, level - 1) if level > 0 else 0
+		if tier > 0:
+			var id := Wardrobe.cheapest(kind, tier)
+			if not Wardrobe.owns(kind, id):
+				GameState.run[Wardrobe.OWNED[kind]].append(id)
+			GameState.run[kind] = id
+
+
 func _run() -> void:
-	Engine.time_scale = SPEED
+	await hurry()
 	var args := OS.get_cmdline_user_args()
 	var level := int(args[0]) if args.size() > 0 else 0
 	var days := int(args[1]) if args.size() > 1 else 2
@@ -43,47 +102,47 @@ func _run() -> void:
 		shots = args[2]
 		await _full_day()
 		return
-	var total_done := 0
-	var total_appeared := 0
-	var total_pay := 0
-	var total_rep := 0
-	var quota_days := 0
+	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0}
 	for day in days:
 		GameState.new_run("Bot")
-		GameState.run["level"] = level
+		equip_for(level)
 		# enough reputation and pocket money that penalties and lunch are not cut off at zero
-		GameState.run["rep"] = 500
+		GameState.run["rep"] = GameState.threshold(level) + 20
 		GameState.run["money"] = 1000
+		var rep: int = GameState.run["rep"]
 		office = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await _wait(0.2)
 		await _play_day()
+		if fatal:
+			break
 		var tasks: RefCounted = office.tasks
-		total_done += tasks.done
-		total_appeared += tasks.appeared
-		plan = {}
 		# the intern is paid at the end of the day and only for a full quota
-		var pay: int = tasks.earned if level > 0 else int(GameState.run["money"]) - 1000
-		var gained: int = int(GameState.run["rep"]) - 500
+		var pay: int = tasks.earned if level > 0 else maxi(0, int(GameState.run["money"]) - 1000)
+		var gained: int = int(GameState.run["rep"]) - rep
 		var met: bool = tasks.done >= office.quota()
-		total_pay += pay
-		total_rep += gained
-		quota_days += int(met)
+		total["done"] += tasks.done
+		total["appeared"] += tasks.appeared
+		total["pay"] += pay
+		total["rep"] += gained
+		total["quota"] += int(met)
 		print("day %d: appeared %d, done %d, late or unfinished %d, share %d%%, salary %d, reputation %+d, quota %d %s" % [
 			day + 1, tasks.appeared, tasks.done,
 			GameState.run["counters"]["late"] + GameState.run["counters"]["failed"],
 			roundi(100.0 * tasks.done / maxi(1, tasks.appeared)), pay, gained, office.quota(),
 			"met" if met else "MISSED"])
 		office.queue_free()
+		plan = {}
 		await _wait(0.2)
-	print("WALKTHROUGH floor %d: done %d of %d (%d%%), %.1f a day, salary %.0f a day, reputation %+.0f a day, quota met %d of %d days, stuck %d times" % [
-		level + 1, total_done, total_appeared, roundi(100.0 * total_done / maxi(1, total_appeared)),
-		float(total_done) / days, float(total_pay) / days, float(total_rep) / days, quota_days, days, stuck])
-	for file in [Stats.path, SaveManager.path, Config.path]:
-		if FileAccess.file_exists(file):
-			DirAccess.remove_absolute(file)
-	Sound.quit_game()
+	print("WALKTHROUGH floor %d: done %d of %d (%d%%), %.1f a day, salary %.0f a day, reputation %+.0f a day, quota met %d of %d days, mini-games %d, thieves stopped %d, thefts %d, stuck %d times%s" % [
+		level + 1, total["done"], total["appeared"], roundi(100.0 * total["done"] / maxi(1, total["appeared"])),
+		float(total["done"]) / days, float(total["pay"]) / days, float(total["rep"]) / days, total["quota"], days,
+		tally["games"], tally["thieves"], tally["theft"], stuck, " HUNG" if fatal else ""])
+	remove_files()
+	Sound.quit_game(1 if fatal else 0)
 
+
+# ---------------------------------------------------------------- input
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
@@ -95,11 +154,11 @@ func _send(code: Key, pressed: bool) -> void:
 	event.physical_keycode = code
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _tap(code: Key) -> void:
 	_send(code, true)
-	await get_tree().process_frame
 	await get_tree().process_frame
 	_send(code, false)
 	await get_tree().process_frame
@@ -119,79 +178,177 @@ func _window(node: Variant) -> bool:
 	return is_instance_valid(node) and not node.is_queued_for_deletion()
 
 
+## The list of options of the newest window inside a node, or null.
+func menu_of(node: Node) -> Node:
+	var menus := node.find_children("*", "VBoxContainer", true, false).filter(func(menu):
+		return menu.has_method("choose") and not menu.is_queued_for_deletion() \
+			and not menu.get_parent().is_queued_for_deletion() and menu.is_visible_in_tree())
+	return null if menus.is_empty() else menus.back()
+
+
+## Moves to a line of the newest list with the arrow keys and presses Enter.
+func choose_line(node: Node, line: int) -> bool:
+	var menu := menu_of(node)
+	if menu == null or line < 0 or line >= menu.options.size():
+		return false
+	for _i in 30:
+		if menu.index == line:
+			break
+		await _tap(KEY_DOWN)
+	if menu.index != line:
+		return false
+	await _tap(KEY_ENTER)
+	return true
+
+
+## The line of the newest list whose text begins like this, or -1.
+func line_of(node: Node, text: String) -> int:
+	var menu := menu_of(node)
+	if menu:
+		for i in menu.options.size():
+			if str(menu.options[i]["text"]).begins_with(text):
+				return i
+	return -1
+
+
+## Waits for a scene by file name; null (and fatal) if it never comes.
+func _scene(wanted: String) -> Node:
+	var since := clock
+	while clock - since < 30.0:
+		var current := get_tree().current_scene
+		if current and current.scene_file_path.ends_with("/%s.tscn" % wanted) and current.is_node_ready():
+			await _wait(0.3)
+			return current
+		await get_tree().process_frame
+	var now := get_tree().current_scene.scene_file_path if get_tree().current_scene else "nothing"
+	give_up("scene %s never appeared, now: %s" % [wanted, now])
+	return null
+
+
+func current_file() -> String:
+	var current := get_tree().current_scene
+	return current.scene_file_path.get_file().get_basename() if current else ""
+
+
+func give_up(what: String) -> void:
+	fatal = true
+	printerr("FAIL: " + what)
+
+
+# ---------------------------------------------------------------- the working day
+
 func _play_day() -> void:
-	# watchdog: a day must not take much longer than its length in real time
-	var deadline := Time.get_ticks_msec() + int(Balance.DAY_SECONDS * 3000.0 / SPEED)
+	var began := clock
 	var report := 25.0
-	while not office.day_over and not _enough():
+	plan = {}
+	_last_move = 0.0
+	while is_instance_valid(office) and not office.day_over and not _enough() and not fatal:
 		if shots != "" and office.elapsed >= report:
 			await _shot("day_%d" % int(report))
-		if office.elapsed >= report:
 			report += 25.0
-			print("  t=%.0f done %d active %d" % [office.elapsed, office.tasks.done, office.tasks.active.size()])
-		if Time.get_ticks_msec() > deadline:
+		# watchdog: a day must not take much longer than its own length
+		if clock - began > Balance.DAY_SECONDS * 4.0:
 			var window := "none"
-			if _window(office.modal):
-				window = str(office.modal.find_children("*", "VBoxContainer", true, false)[0].options.map(
-					func(option): return option["text"]))
-			printerr("FAIL: the day hangs at t=%.1f, dialog %s, mini-game %s, goal %s, nearest %s" % [office.elapsed,
-				window, _window(office.minigame), _goal(), office.nearest().get("label", "-")])
-			get_tree().quit(1)
-			return
+			if _window(office.modal) and menu_of(office.modal):
+				window = str(menu_of(office.modal).options.map(func(option): return option["text"]))
+			give_up("the day hangs at t=%.1f, dialog %s, mini-game %s, goal %s, nearest %s" % [office.elapsed,
+				window, office.minigame.mode if _window(office.minigame) else "-", _goal(),
+				office.nearest().get("label", "-")])
+			break
 		if _window(office.minigame):
 			_hold(KEY_NONE)
-			await _wait(KEY_PAUSE)
-			if _window(office.minigame):
-				var game: Node = office.minigame
-				if game.mode == "sort":
-					await _tap(ARROW_KEYS[game.SORT_KEYS[game.current]])
-				elif game.mode == "report":
-					await _tap(ARROW_KEYS[game.sequence[game.count]])
-				else:
-					while _window(game) and (game.marker < game.zone or game.marker > game.zone + game.zone_width()):
-						await get_tree().process_frame
-					if _window(game):
-						game.press("action")  # the key itself would arrive a few frames late
+			await _play_minigame(office.minigame)
 			continue
 		if _window(office.modal):
-			# the first option of a conversation with an offer is "take it"; otherwise leave
-			var menu: Node = office.modal.find_children("*", "VBoxContainer", true, false)[0]
-			var first := str(menu.options[0]["text"])
-			if first == Texts.t("lunch.good", {"n": Balance.LUNCH_GOOD_COST}):
-				# an ordinary lunch, or tea when there is no money for it
-				menu.index = 1 if menu.options[1].get("enabled", true) else 2
-			elif first == Texts.t("decision.bonus"):
-				menu.index = 1
-			elif not first.begins_with(Texts.t("talk.take")):
-				menu.index = menu.options.size() - 1
-			await _wait(0.1)
-			await _tap(KEY_E)
+			await _answer_window()
 			continue
 		if not _still_valid():
 			plan = _goal()
 			if not plan.is_empty():
 				_hold(KEY_NONE)
-				await _wait(ORIENT)
+				await _wait(0.2 if plan.has("thief") else ORIENT)
 			_last_move = office.elapsed
-		if plan.is_empty() or office.day_over:
+			continue
+		if plan.is_empty():
 			_hold(KEY_NONE)
 			await _wait(0.25)
 			continue
 		if plan.has("person"):
-			plan["cell"] = office.map.cell_of(_employee(plan["person"]).pos)  # walkers move
+			var walker := _employee(plan["person"])
+			plan["cell"] = office.map.cell_of(walker.pos)  # walkers move
+		if plan.has("thief"):
+			plan["cell"] = office.map.cell_of(_employee(plan["thief"]).pos)
 		if office.player.pos.distance_to(_last_pos) > 6.0:
 			_last_pos = office.player.pos
 			_last_move = office.elapsed
 		elif office.elapsed - _last_move > 3.0:
 			stuck += 1
-			print("  stuck at t=%.0f cell %s pos %s goal %s nearest %s" % [office.elapsed,
-				office.map.cell_of(office.player.pos), office.player.pos.round(), plan,
+			print("  stuck on floor %d at t=%.0f cell %s goal %s spot %s nearest %s" % [office.level + 1,
+				office.elapsed, office.map.cell_of(office.player.pos),
+				plan.get("object", plan.get("person", plan.get("thief"))), plan.get("spot"),
 				office.nearest().get("label", "-")])
 			_last_move = office.elapsed
 			plan = {}
 			continue
 		await _go(plan)
 	_hold(KEY_NONE)
+
+
+## Plays the open mini-game with real keys at a human pace. A key whose moment has just come
+## (a moving marker, a filling cup) is pressed at once.
+func _play_minigame(window: Control) -> void:
+	tally["games"] += 1
+	var waited := false
+	var began := clock
+	while _window(window):
+		if clock - began > 40.0:
+			give_up("mini-game hangs: " + window.mode)
+			return
+		if window.mode == "copier" and window.game.state["phase"] == "wait":
+			await _tap(KEY_ESCAPE)  # the machine works alone: come back later
+			return
+		var action: String = window.hint()
+		if action.is_empty():
+			waited = true
+			await get_tree().process_frame
+			continue
+		if not waited:
+			await _wait(KEY_PAUSE)
+			if not _window(window):
+				return
+			action = window.hint()
+			if action.is_empty():
+				continue
+		waited = false
+		await _tap(ARROW_KEYS[action])
+
+
+## Which meal the bot orders: money for the next required purchase is kept.
+func _meal() -> String:
+	if Wardrobe.has_watch() and int(GameState.run["money"]) - Balance.LUNCH_GOOD_COST >= reserve():
+		return "good"
+	return "cheap" if GameState.can_pay(Balance.LUNCH_CHEAP_COST) else "tea"
+
+
+func _answer_window() -> void:
+	_hold(KEY_NONE)
+	await _wait(0.3)
+	if not _window(office.modal) or office.day_over:
+		return
+	var menu := menu_of(office.modal)
+	if menu == null:
+		return
+	var first := str(menu.options[0]["text"])
+	var line: int = menu.options.size() - 1   # leave
+	if first == Texts.t("lunch.good", {"n": Balance.LUNCH_GOOD_COST}):
+		var meal := _meal()
+		line = ["good", "cheap", "tea"].find(meal)
+		tally["tea" if meal == "tea" else meal + "_lunch"] += 1
+	elif first == Texts.t("decision.bonus"):
+		line = 1
+	elif first == Texts.t("talk.take"):
+		line = 0
+	await choose_line(office.modal, line)
 
 
 func _employee(id: String) -> RefCounted:
@@ -206,18 +363,35 @@ func _enough() -> bool:
 	return false
 
 
+## The thief who is stealing right now, or "".
+func _thief_at_work() -> String:
+	for thief in office.thieves.crew:
+		if thief["phase"] == Thieves.STEAL:
+			return thief["who"].info["id"]
+	return ""
+
+
 ## Where to go now: {"cell"} plus what the action button should hit there.
 func _goal() -> Dictionary:
 	var here: Vector2i = office.map.cell_of(office.player.pos)
-	# lunch comes first as soon as the canteen opens, like in the balance simulator
-	if office.lunch.is_open(office.clock()) and not office.lunch.eaten:
+	var thief := _thief_at_work()
+	if not thief.is_empty():
+		return {"cell": office.map.cell_of(_employee(thief).pos), "thief": thief}
+	if office.chair_ready():
+		return _step_goal({"step": 0, "steps": [{"object": "red_chair"}]}, here).merged({"chair": true})
+	# lunch comes first as soon as the canteen opens
+	if _lunch_waits():
 		return _step_goal({"step": 0, "steps": [{"object": "cafeteria"}]}, here).merged({"lunch": true})
 	var best: Dictionary = {}
 	var best_slack := INF
+	var fallback: Dictionary = {}
 	for task in office.tasks.active:
+		if task.get("with_assistant", false) or office.tasks.copier_phase(task) == "wait":
+			continue
 		var goal := _step_goal(task, here)
 		goal["task"] = task
 		goal["step"] = task["step"]
+		fallback = goal
 		var slack: float = task["time_left"] - _seconds(here, goal["cell"]) * (task["steps"].size() - task["step"])
 		if slack > -1.0 and slack < best_slack:
 			best_slack = slack
@@ -238,25 +412,31 @@ func _goal() -> Dictionary:
 				offer_goal = {"cell": office.map.cell_of(giver.pos), "person": offer["giver"], "offer": offer}
 		if not offer_goal.is_empty() and (best.is_empty() or nearest_time < 5.0):
 			return offer_goal
-	if best.is_empty() and not office.tasks.active.is_empty():
-		var task: Dictionary = office.tasks.active[0]
-		best = _step_goal(task, here)
-		best["task"] = task
-		best["step"] = task["step"]
-	return best
+	return fallback if best.is_empty() else best
+
+
+func _lunch_waits() -> bool:
+	return office.lunch.is_open(office.clock()) and not office.lunch.eaten
 
 
 func _still_valid() -> bool:
 	if plan.is_empty():
 		return false
+	if plan.has("thief"):
+		return _thief_at_work() == plan["thief"]
+	# a theft and lunch interrupt whatever the bot was doing
+	if not _thief_at_work().is_empty():
+		return false
+	if plan.has("chair"):
+		return true
 	if plan.has("lunch"):
-		return not office.lunch.eaten and office.lunch.is_open(office.clock())
-	# lunch interrupts whatever the bot was doing
-	if office.lunch.is_open(office.clock()) and not office.lunch.eaten:
+		return _lunch_waits()
+	if _lunch_waits():
 		return false
 	if plan.has("offer"):
 		return office.tasks.offers.has(plan["offer"]) and office.tasks.active.size() < Balance.MAX_ACTIVE
-	return office.tasks.active.has(plan["task"]) and plan["task"]["step"] == plan["step"]
+	return office.tasks.active.has(plan["task"]) and plan["task"]["step"] == plan["step"] \
+		and office.tasks.copier_phase(plan["task"]) != "wait"
 
 
 func _step_goal(task: Dictionary, from: Vector2i) -> Dictionary:
@@ -265,6 +445,9 @@ func _step_goal(task: Dictionary, from: Vector2i) -> Dictionary:
 		return {"cell": office.map.cell_of(_employee(step["person"]).pos), "person": step["person"]}
 	var cells: Array = office.map.cells_of(step["object"]).filter(
 		func(cell): return not office.map.path_to(from, cell).is_empty())
+	if cells.is_empty():
+		give_up("floor %d: no way from %s to %s" % [office.level + 1, from, step["object"]])
+		return {"cell": from, "object": step["object"]}
 	cells.sort_custom(func(a, b): return office.map.path_to(from, a).size() < office.map.path_to(from, b).size())
 	return {"cell": cells[0], "object": step["object"]}
 
@@ -283,26 +466,47 @@ func _in_reach(goal: Dictionary) -> bool:
 	var target: Dictionary = office.nearest()
 	if target.is_empty():
 		return false
+	if goal.has("thief"):
+		return target["kind"] == "thief" and target["person"].info["id"] == goal["thief"]
 	if goal.has("person"):
 		return target["kind"] == "person" and target["person"].info["id"] == goal["person"]
 	return target["kind"] == "object" and target["object"] == goal["object"]
 
 
-## The cell to walk to. A seated colleague next to another one, or next to furniture that a
-## task is waiting at, has to be approached from a side where the button picks the right one.
-func _stand(goal: Dictionary) -> Vector2i:
-	if not goal.has("person") or not office.map.is_solid(goal["cell"]):
-		return goal["cell"]
+## Computed once for a place of the goal: the search tries every side of the target.
+func _spot_for(goal: Dictionary) -> Dictionary:
+	if not goal.has("spot") or goal["spot_of"] != goal["cell"]:
+		goal["spot"] = _spot(goal)
+		goal["spot_of"] = goal["cell"]
+	return goal["spot"]
+
+
+## Where to stand: {"cell", "point"} of the shortest walk from which the button picks the
+## goal. A seated colleague next to another one, or next to furniture that a task is waiting
+## at, has to be approached from a side where the button picks the right one.
+func _spot(goal: Dictionary) -> Dictionary:
 	var here: Vector2i = office.map.cell_of(office.player.pos)
-	var best: Vector2i = goal["cell"]
+	var best := {"cell": goal["cell"], "point": office.map.center(goal["cell"])}
 	var shortest := INF
-	for cell in office.map.free_neighbours(goal["cell"]):
-		var length: int = office.map.path_to(here, cell).size()
-		# a little closer than the middle of the cell: the walk ends pushed towards the target
-		var close: Vector2 = office.map.center(cell) + Vector2(goal["cell"] - cell) * 7.0
-		if length > 0 and length < shortest and (_would_reach(goal, close) or _would_reach(goal, office.map.center(cell))):
-			shortest = length
-			best = cell
+	# any cell of the thing will do: another piece may have the better side
+	var targets: Array = office.map.cells_of(goal["object"]) if goal.has("object") else [goal["cell"]]
+	for target in targets:
+		var around: Array = office.map.free_neighbours(target)
+		if not office.map.is_solid(target):
+			around.push_front(target)
+		for cell in around:
+			var length: int = office.map.path_to(here, cell).size()
+			if length == 0 or length >= shortest:
+				continue
+			var lean := Vector2(target - cell)
+			var aside := Vector2(lean.y, lean.x)
+			for shift in [lean * 7.0, Vector2.ZERO, lean * 7.0 + aside * 6.0, lean * 7.0 - aside * 6.0,
+					aside * 6.0, -aside * 6.0]:
+				var point: Vector2 = office.map.center(cell) + shift - Vector2(0, 4)
+				if office.map.rect_free(Rect2(point + Vector2(-9, 0), Vector2(18, 12))) and _would_reach(goal, point):
+					shortest = length
+					best = {"cell": cell, "point": point}
+					break
 	return best
 
 
@@ -320,27 +524,203 @@ func _would_reach(goal: Dictionary, at: Vector2) -> bool:
 func _go(goal: Dictionary) -> void:
 	if _in_reach(goal):
 		_hold(KEY_NONE)
-		await _wait(REACT)
-		if _in_reach(goal) and not office.day_over:
+		await _wait(0.15 if goal.has("thief") else REACT)
+		if is_instance_valid(office) and _in_reach(goal) and not office.day_over:
+			var caught: bool = goal.has("thief")
 			await _tap(KEY_E)
+			tally["thieves"] += int(caught)
 		return
-	var path: PackedVector2Array = office.map.path_to(office.map.cell_of(office.player.pos), _stand(goal))
-	if path.is_empty():
+	var spot := _spot_for(goal)
+	var here: Vector2i = office.map.cell_of(office.player.pos)
+	var point: Vector2 = spot["point"]
+	if here != spot["cell"]:
+		var path: PackedVector2Array = office.map.path_to(here, spot["cell"])
+		if path.is_empty():
+			_hold(KEY_NONE)
+			await get_tree().process_frame
+			return
+		if path.size() > 1:
+			# stand slightly above the centre so the feet stay inside the cell
+			point = path[1] - Vector2(0, 4)
+	var offset: Vector2 = point - office.player.pos
+	if offset.length() < 4.0:
+		# arrived and still out of reach (somebody moved): look again
+		goal.erase("spot")
 		_hold(KEY_NONE)
 		await get_tree().process_frame
 		return
-	var point: Vector2 = path[1] if path.size() > 1 else path[0]
-	# stand slightly above the centre so the feet stay inside the cell
-	point.y -= 4.0
-	var offset: Vector2 = point - office.player.pos
-	if offset.length() < 3.0:
-		offset = office.map.center(goal["cell"]) - office.player.pos
 	if absf(offset.x) > absf(offset.y):
 		_hold(KEY_RIGHT if offset.x > 0 else KEY_LEFT)
 	else:
 		_hold(KEY_DOWN if offset.y > 0 else KEY_UP)
+	if OS.get_cmdline_user_args().has("dbg") and office.elapsed - _last_move > 2.8:
+		printerr("   pos %s point %s here %s spot %s held %s" % [office.player.pos, point, here, spot, held.keys()])
 	await get_tree().process_frame
 
+
+# ---------------------------------------------------------------- the evening
+
+## Money the bot does not spend on pleasures: what the next required suit and watch cost.
+func reserve() -> int:
+	var total := 0
+	if GameState.is_top():
+		return 0
+	for level in [GameState.level(), mini(GameState.level() + 1, GameState.positions.size() - 2)]:
+		for kind in Wardrobe.KINDS:
+			var tier := Wardrobe.required(kind, level)
+			if Wardrobe.tier(kind) < tier:
+				total = maxi(total, Wardrobe.price_of(kind, Wardrobe.cheapest(kind, tier)))
+	return total
+
+
+## Holds the arrow until the hero stands at a place of the street.
+func street_walk(street: Node, place: String) -> bool:
+	var target := 0.0
+	for entry in street.PLACES:
+		if entry[0] == place:
+			target = entry[1]
+	var since := clock
+	while street.nearby() != place or absf(street.pos.x - target) > 14.0:
+		_hold(KEY_RIGHT if target > street.pos.x else KEY_LEFT)
+		await get_tree().process_frame
+		if clock - since > 40.0 or street.busy():
+			_hold(KEY_NONE)
+			give_up("street: cannot walk to %s, hero at %s, window %s" % [place, street.pos, street.busy()])
+			return false
+	_hold(KEY_NONE)
+	await get_tree().process_frame
+	return true
+
+
+## Walks to a place and opens its window.
+func street_enter(street: Node, place: String) -> bool:
+	if not await street_walk(street, place):
+		return false
+	await _tap(KEY_E)
+	await _wait(0.2)
+	if not street.busy():
+		give_up("street: nothing happens at " + place)
+		return false
+	return true
+
+
+func street_leave(street: Node) -> void:
+	for _i in 3:
+		if not street.busy():
+			return
+		await _tap(KEY_ESCAPE)
+		await _wait(0.15)
+	if street.busy():
+		give_up("street: the window does not close")
+
+
+## Buys (or puts on) a suit or a watch in its shop, flipping the models with the arrows.
+func buy_model(street: Node, kind: String, id: String) -> bool:
+	var place := "watch" if kind == "watch" else "atelier"
+	if not await street_enter(street, place):
+		return false
+	var window: Control = street.modal
+	for _i in window.models.size() + 1:
+		if window.models[window.picked]["id"] == id:
+			break
+		await _tap(KEY_RIGHT)
+	var money: int = GameState.run["money"]
+	await choose_line(street, 0)
+	await _wait(0.2)
+	await street_leave(street)
+	if Wardrobe.equipped(kind) != id:
+		give_up("shop: %s not bought with $%d" % [id, money])
+		return false
+	tally["bought"].append("d%d %s $%d" % [GameState.run["day"], id, money - int(GameState.run["money"])])
+	return true
+
+
+## One evening: what the position asks for first, the bar against suspicion, then whatever
+## the money left over allows; at the end home to bed.
+func _evening(street: Node) -> void:
+	var errands: Array = []   # [x, place, what]
+	var money: int = GameState.run["money"]
+	for kind in Wardrobe.missing():
+		var place := "watch" if kind == "watch" else "atelier"
+		var id := Wardrobe.cheapest(kind, Wardrobe.required(kind))
+		var price := Wardrobe.price_of(kind, id)
+		if price <= money and street.is_open(place):
+			money -= price
+			errands.append([place, kind, id])
+	var spare := money - reserve()
+	if int(GameState.run["suspicion"]) >= 25 and money >= Balance.BAR_COST:
+		spare -= Balance.BAR_COST
+		errands.append(["bar", "pay", 0])
+	if street.is_open("cards"):
+		var part := ""
+		for name in Balance.CARD_PRICES:
+			var next: int = int(GameState.run["card"][name]) + 1
+			if next < Balance.CARD_PRICES[name].size() and Balance.CARD_PRICES[name][next] <= spare / 2:
+				part = name
+		if part != "":
+			var line := 0
+			for name in Balance.CARD_PRICES:
+				if name == part:
+					break
+				line += int(int(GameState.run["card"][name]) + 1 < Balance.CARD_PRICES[name].size())
+			spare -= Balance.CARD_PRICES[part][int(GameState.run["card"][part]) + 1]
+			errands.append(["cards", "option", line])
+	var car: int = int(GameState.run["car"]) + 1
+	if street.is_open("cars") and car < Balance.CAR_PRICES.size() and Balance.CAR_PRICES[car] <= spare:
+		errands.append(["cars", "option", 0])
+	if wants_kill and street.is_open("alley") and Suspicion.can_eliminate(GameState.level()):
+		errands.append(["alley", "kill", 0])
+	var order := {}
+	for entry in street.PLACES:
+		order[entry[0]] = entry[1]
+	errands.sort_custom(func(a, b): return order[a[0]] < order[b[0]])
+	for errand in errands:
+		if fatal or not street.is_open(errand[0]):
+			continue
+		match errand[1]:
+			"watch", "suit":
+				await buy_model(street, errand[1], errand[2])
+			"pay", "option":
+				if await street_enter(street, errand[0]):
+					await choose_line(street, errand[2])
+					await _wait(0.2)
+					await street_leave(street)
+			"kill":
+				if await street_enter(street, "alley"):
+					var targets: Array = Suspicion.targets(GameState.level())
+					var line := 0
+					for i in targets.size():
+						if Suspicion.known_thief(targets[i]["id"]):
+							line = i
+							break
+					await choose_line(street, line)
+					await _wait(0.2)
+					await choose_line(street, 1)   # yes
+					await _wait(2.0)
+					await street_leave(street)
+					if str(GameState.run["pending_kill"]).is_empty():
+						give_up("alley: the target was not chosen")
+					wants_kill = false
+	await go_to_bed(street)
+
+
+func go_to_bed(street: Node) -> void:
+	if fatal or not await street_enter(street, "home"):
+		return
+	await choose_line(street, 0)
+
+
+## From the summary of the day to the street: the commute is skipped with a key.
+func to_street(skip: bool = true) -> Node:
+	var commute := await _scene("commute")
+	if commute == null:
+		return null
+	if skip:
+		await _tap(KEY_E)
+	return await _scene("night_street")
+
+
+# ---------------------------------------------------------------- screenshots
 
 func _shot(file: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -349,31 +729,12 @@ func _shot(file: String) -> void:
 	image.save_png("%s/%s.png" % [shots, file])
 
 
-func _scene(wanted: String) -> Node:
-	for _i in 3000:
-		var current := get_tree().current_scene
-		if current and current.scene_file_path.ends_with("/%s.tscn" % wanted) and current.is_node_ready():
-			await _wait(0.8)
-			return current
-		await get_tree().process_frame
-	printerr("FAIL: scene never appeared: " + wanted)
-	get_tree().quit(1)
-	return null
-
-
-## Holds the right arrow until the hero stands at a place of the street.
-func _stroll(street: Node, place: String) -> void:
-	_hold(KEY_RIGHT)
-	while street.nearby() != place:
-		await get_tree().process_frame
-	await _wait(0.1)
-	_hold(KEY_NONE)
-
-
 func _full_day() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
 	GameState.new_run("Артур")
+	equip_for(1)
+	GameState.run["money"] = 400
 	SaveManager.save_run()
 	GameState.go("office")
 	office = await _scene("office")
@@ -381,34 +742,27 @@ func _full_day() -> void:
 	await _play_day()
 	print("FULL DAY office: done %d of %d, quota %d, money %d, reputation %d" % [office.tasks.done,
 		office.tasks.appeared, office.quota(), GameState.run["money"], GameState.run["rep"]])
-	await _wait(0.5)
+	await _wait(1.0)
 	await _shot("summary")
 	await _tap(KEY_E)  # step outside
+	await _scene("commute")
+	await _wait(1.5)
+	await _shot("commute")
 	var street := await _scene("night_street")
-	await _stroll(street, "bar")
+	await _shot("street_start")
+	if await street_enter(street, "atelier"):
+		await _shot("shop_suits")
+		await street_leave(street)
+	await street_walk(street, "bar")
 	await _shot("street_bar")
-	var money: int = GameState.run["money"]
-	await _tap(KEY_E)
-	await _wait(0.3)
-	await _tap(KEY_E)
-	await _wait(0.3)
-	print("FULL DAY bar: paid %d" % (money - int(GameState.run["money"])))
-	await _stroll(street, "cars")
-	await _shot("street_cars")
-	await _stroll(street, "home")
-	await _tap(KEY_E)
-	await _wait(0.3)
-	await _tap(KEY_E)  # sleep
+	await _evening(street)
 	await _scene("morning")
 	await _wait(2.0)
 	await _shot("morning_after")
 	await _tap(KEY_E)
-	var next := await _scene("office")
-	await _shot("day_two")
-	print("FULL DAY OK: day %d began, warnings %d, save exists %s" % [GameState.run["day"], GameState.warnings(),
-		SaveManager.has_save()])
-	next.queue_free()
-	for file in [Stats.path, SaveManager.path, Config.path]:
-		if FileAccess.file_exists(file):
-			DirAccess.remove_absolute(file)
-	get_tree().quit()
+	await _wait(1.5)
+	await _shot("next_screen")
+	print("FULL DAY %s: day %d began on %s, bought %s, save exists %s" % ["FAILED" if fatal else "OK",
+		GameState.run["day"], current_file(), tally["bought"], SaveManager.has_save()])
+	remove_files()
+	Sound.quit_game(1 if fatal else 0)

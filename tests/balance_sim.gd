@@ -1,212 +1,374 @@
 extends Node
-## Balance simulator: plays working days with the real task logic and real walking distances.
-## godot --headless --path . res://tests/balance_sim.tscn
+## Balance simulator: plays working days with the real task logic, rules and real walking
+## distances - the quality of every activity, lunch, thieves - and whole careers with the
+## evenings in between: required suits and watches, optional purchases, cars, the bar,
+## letters of the boss and the wheel of fate.
+## godot --headless --path . res://tests/balance_sim.tscn --quit-after 400000
+## "-- careers 600" sets the number of careers per kind of player, "-- floors" only measures
+## single days, "-- careers 600 short" prints only the main careers, "-- careers 600 only
+## attentive/sensible,average/killer" prints just these (several runs may work side by side).
 ## It is an estimate of a person, not a person: see SKILLS.
 
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Staff := preload("res://scripts/staff.gd")
 const TaskManager := preload("res://scripts/task_manager.gd")
 const Lunch := preload("res://scripts/lunch.gd")
-const STEP := 0.1
-const DAYS_PER_LEVEL := 40
-const CAREERS := 120
-const MAX_CAREER_DAYS := 80
-# react: pause at every interaction; walk: detour factor; key/doc/hit: seconds per press in
-# mini-games; hold: tasks carried at once
+const Wardrobe := preload("res://scripts/wardrobe.gd")
+const Suspicion := preload("res://scripts/suspicion.gd")
+const Roulette := preload("res://scripts/roulette_logic.gd")
+const STEP := 0.25
+const DAYS_PER_LEVEL := 150
+const CAREERS := 400
+const MAX_CAREER_DAYS := 60
+# react: pause at every interaction; walk: detour factor; hold: tasks carried at once;
+# key, doc, hit and the rest: seconds per piece of each mini-game; great, good: how often the
+# work is graded so (the rest is poor); notice: how often a theft is seen in time;
+# skip_lunch: how often lunch is forgotten
 const SKILLS := {
-	"attentive": {"react": 0.6, "walk": 1.15, "key": 0.45, "doc": 0.6, "hit": 1.0, "hold": 3},
-	"average":   {"react": 1.1, "walk": 1.35, "key": 0.65, "doc": 0.85, "hit": 1.5, "hold": 2},
+	"attentive": {"react": 0.6, "walk": 1.15, "hold": 3, "key": 0.45, "doc": 0.6, "hit": 1.0, "file": 1.5,
+		"place": 1.8, "count": 1.5, "digit": 1.0, "stamp": 1.4, "call": 1.8, "coffee": 3.2, "paper": 2.2,
+		"jam": 0.55, "clause": 1.5, "great": 0.7, "good": 0.25, "notice": 0.9, "skip_lunch": 0.03},
+	"average": {"react": 0.9, "walk": 1.25, "hold": 2, "key": 0.55, "doc": 0.75, "hit": 1.3, "file": 1.8,
+		"place": 2.1, "count": 1.7, "digit": 1.25, "stamp": 1.7, "call": 2.2, "coffee": 3.7, "paper": 2.6,
+		"jam": 0.65, "clause": 1.85, "great": 0.5, "good": 0.38, "notice": 0.65, "skip_lunch": 0.12},
+}
+# how the money is spent: meals "good" (whenever the required purchases are safe), "cheap" or
+# "tea"; extras: optional cards, barber and better clothes; cars: every next car as soon as
+# it can be paid; kill: gets rid of a thief or a rival every few evenings
+const STYLES := {
+	"sensible": {"meal": "good", "extras": true, "cars": false, "kill": false},
+	"frugal":   {"meal": "cheap", "extras": false, "cars": false, "kill": false},
+	"hungry":   {"meal": "tea", "extras": true, "cars": false, "kill": false},
+	"glutton":  {"meal": "glutton", "extras": false, "cars": false, "kill": false},
+	"driver":   {"meal": "cheap", "extras": false, "cars": true, "kill": false},
+	"killer":   {"meal": "good", "extras": true, "cars": false, "kill": true},
 }
 
 var level := 0
 var skill: Dictionary
+var style: Dictionary = STYLES["sensible"]
 var map: FloorMap
 var cells: Dictionary = {}   # person id -> cell
+var keys_cell := Vector2i.ZERO  # where the one in charge sits: credit is claimed there
 var manager: TaskManager
 var lunch: Lunch
 var pos := Vector2.ZERO
 var elapsed := 0.0
-var _path_cache: Dictionary = {}
+var thieves: Array = []      # {"due", "start", "end", "done"}
+var caught := 0
+var robbed := 0
+var _debt := 0.0             # seconds spent stopping a thief, taken from the day
+var _path_cache: Dictionary = {}   # floor -> {[from, to] -> [length, end]}
+var _staff: Dictionary = {}       # floor -> everybody who ever worked there
+var _objects: Dictionary = {}     # object -> its cells on the floor of the day
 
 
 func _ready() -> void:
-	Stats.path = "user://agent_D_sim_stats.json"
-	SaveManager.path = "user://agent_D_sim_run.json"
-	Config.path = "user://agent_D_sim_settings.json"
+	var suffix := str(OS.get_process_id())
+	Stats.path = "user://agent_bot_sim%s_stats.json" % suffix
+	SaveManager.path = "user://agent_bot_sim%s_run.json" % suffix
+	Config.path = "user://agent_bot_sim%s_settings.json" % suffix
 	Stats.load_stats()
 	seed(12345)
 	Sound.process_mode = Node.PROCESS_MODE_DISABLED
-	print("day %d s, %d simulated days per level" % [int(Balance.DAY_SECONDS), DAYS_PER_LEVEL])
-	for skill_name in SKILLS:
-		skill = SKILLS[skill_name]
-		print("--- %s" % skill_name)
-		print("level | appeared | done | late | unfinished | done/appeared | salary | reputation | quota met")
-		var salaries: Array = []
-		for at_level in GameState.positions.size():
-			salaries.append(_report(at_level))
-		_prices(salaries)
-	for skill_name in SKILLS:
-		skill = SKILLS[skill_name]
-		_careers(skill_name, false)
-		_careers(skill_name, true)
-		_careers(skill_name, true, 1)
-		_careers(skill_name, true, 2)
+	var args := OS.get_cmdline_user_args()
+	var careers := CAREERS
+	if args.has("careers"):
+		careers = int(args[args.find("careers") + 1])
+	print("day %d s, %d simulated days per floor, %d careers" % [int(Balance.DAY_SECONDS), DAYS_PER_LEVEL, careers])
+	if args.has("only"):
+		for pair in str(args[args.find("only") + 1]).split(","):
+			var parts := pair.split("/")
+			skill = SKILLS[parts[0]]
+			_careers(parts[0], parts[1], careers, int(parts[2]) if parts.size() > 2 else 0)
+		_finish()
+		return
+	if not args.has("short"):
+		for skill_name in SKILLS:
+			skill = SKILLS[skill_name]
+			print("--- %s: single days (dressed as the floor below asks)" % skill_name)
+			print("floor | appeared | done | share | late | quota (met) | pay | reputation/day | days to promotion | thieves caught/robbed")
+			for at_level in GameState.positions.size():
+				_report(at_level)
+	if not args.has("floors"):
+		for skill_name in SKILLS:
+			skill = SKILLS[skill_name]
+			for style_name in STYLES:
+				if args.has("short") and not style_name in ["sensible", "driver", "killer"]:
+					continue
+				_careers(skill_name, style_name, careers, 0)
+			_careers(skill_name, "driver", careers, 1)
+	_finish()
+
+
+func _finish() -> void:
 	for file in [Stats.path, SaveManager.path, Config.path]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
-	get_tree().quit()
+	Sound.quit_game()
 
 
-## Returns the average salary of a day.
-func _report(at_level: int) -> float:
-	var sum := {"appeared": 0.0, "done": 0.0, "late": 0.0, "unfinished": 0.0, "pay": 0.0, "rep": 0.0, "quota": 0.0}
+## The clothes a hero has when he arrives on a floor.
+func _dress_for(at_level: int) -> void:
+	for kind in Wardrobe.KINDS:
+		var tier := Wardrobe.required(kind, at_level - 1) if at_level > 0 else 0
+		if tier > 0:
+			var id := Wardrobe.cheapest(kind, tier)
+			if not Wardrobe.owns(kind, id):
+				GameState.run[Wardrobe.OWNED[kind]].append(id)
+			GameState.run[kind] = id
+
+
+func _report(at_level: int) -> void:
+	var sum := {"appeared": 0.0, "done": 0.0, "late": 0.0, "pay": 0.0, "rep": 0.0, "quota": 0.0}
+	caught = 0
+	robbed = 0
+	style = STYLES["sensible"]
+	var counts: Array = []
 	for _day in DAYS_PER_LEVEL:
 		GameState.new_run("Sim")
 		GameState.run["level"] = at_level
-		GameState.run["rep"] = 500
+		_dress_for(at_level)
+		var start := GameState.threshold(at_level) + 40
+		GameState.run["rep"] = start
 		GameState.run["money"] = 1000
+		# what the position asks for next is worn too, so that the cap does not hide the rise
+		if not GameState.is_top():
+			for kind in Wardrobe.KINDS:
+				if Wardrobe.tier(kind) < Wardrobe.required(kind):
+					var id := Wardrobe.cheapest(kind, Wardrobe.required(kind))
+					GameState.run[Wardrobe.OWNED[kind]].append(id)
+					GameState.run[kind] = id
 		var result := day(at_level)
-		for key in sum:
+		counts.append(int(result["done"]))
+		for key in ["appeared", "done", "late", "pay", "quota"]:
 			sum[key] += result[key]
+		sum["rep"] += int(GameState.run["rep"]) - start
 	for key in sum:
 		sum[key] /= DAYS_PER_LEVEL
-	print("%5d | %8.1f | %4.1f | %4.1f | %10.1f | %12.0f%% | %6.0f | %+10.0f | %7.0f%%" % [at_level + 1,
-		sum["appeared"], sum["done"], sum["late"], sum["unfinished"], 100.0 * sum["done"] / sum["appeared"],
-		sum["pay"], sum["rep"], 100.0 * sum["quota"]])
-	return sum["pay"]
+	var rise := 0.0
+	if at_level < GameState.positions.size() - 1:
+		rise = float(GameState.threshold(at_level + 1) - GameState.threshold(at_level)) / maxf(1.0, sum["rep"])
+	print("%5d | %8.1f | %4.1f | %4.0f%% | %4.1f | %5d (%3.0f%%) | %4.0f | %+8.0f | %6.1f | %.2f / %.2f" % [at_level + 1,
+		sum["appeared"], sum["done"], 100.0 * sum["done"] / sum["appeared"], sum["late"], Balance.DAY_QUOTA[at_level],
+		100.0 * sum["quota"], sum["pay"], sum["rep"], rise, float(caught) / DAYS_PER_LEVEL,
+		float(robbed) / DAYS_PER_LEVEL])
+	var spread: Array = []
+	for n in range(2, 10):
+		spread.append("%d:%d" % [n, roundi(100.0 * counts.filter(func(count): return count >= n).size() / counts.size())])
+	print("      days with at least n done, %%: %s" % " ".join(spread))
 
 
-## Working days needed to save up for every purchase on the floors where it is sold: the salary
-## minus an ordinary lunch, with nothing else bought.
-func _prices(salaries: Array) -> void:
-	var items: Array = [["watch", "watch", Balance.WATCH_PRICES[1]]]
-	for group in [["cards", Balance.CARD_PRICES], ["barber", Balance.LOOK_PRICES]]:
-		for part in group[1]:
-			for tier in range(1, group[1][part].size()):
-				items.append(["%s %d" % [part, tier], group[0], group[1][part][tier]])
-	for tier in range(1, Balance.SUIT_PRICES.size()):
-		items.append(["suit %d" % tier, "atelier", Balance.SUIT_PRICES[tier]])
-	for tier in range(1, Balance.CAR_PRICES.size()):
-		items.append(["car %d" % tier, "cars", Balance.CAR_PRICES[tier]])
-	var net: Array = []
-	for at_level in salaries.size():
-		net.append(salaries[at_level] - (Balance.LUNCH_CHEAP_COST if at_level >= Balance.LUNCH_FROM_LEVEL else 0))
-	print("days to save for a purchase, by floor (salary after lunch: %s)" % [net.map(func(value): return roundi(value))])
-	for item in items:
-		var cells: Array = []
-		for at_level in salaries.size():
-			cells.append("   -" if at_level < Balance.UNLOCK_LEVEL[item[1]] else "%4.1f" % (item[2] / maxf(1.0, net[at_level])))
-		print("  %-10s $%-5d %s" % [item[0], item[2], " | ".join(cells)])
+# ---------------------------------------------------------------- careers
 
-
-## Whole runs: how often they reach the finale before the warnings for a missed quota end
-## them, and in how many days. Without cars the hero buys only the bar and lunch (so the money
-## left is everything he could spend); a driver buys every next car as soon as he can.
-## demotions: a long run, where the roulette of fate throws the hero one floor down from the
-## director's floor that many times.
-func _careers(skill_name: String, driver: bool, demotions: int = 0) -> void:
-	var totals: Array = []
-	var savings: Array = []     # money of the finished runs
-	var cars := [0, 0, 0, 0]    # finished runs by the car they ended with
-	var worth: Array = []       # money plus the price of the cars in the finished runs
+## Whole runs from the basement: how often they reach the finale, what ends the others, how
+## many days they take and where the money goes. demotions: a long run, in which the wheel
+## of fate throws the hero down from the director's floor that many times.
+func _careers(skill_name: String, style_name: String, careers: int, demotions: int) -> void:
+	style = STYLES[style_name]
+	var days_won: Array = []
+	var money_won: Array = []
+	var worth: Array = []
+	var cars := [0, 0, 0, 0]
 	var per_level := [0.0, 0.0, 0.0, 0.0, 0.0]
-	var money := 0.0
-	var fired := 0
-	var fired_on := [0, 0, 0, 0, 0]
-	for _career in CAREERS:
+	var capped := [0.0, 0.0, 0.0, 0.0, 0.0]
+	var quota_days := [0, 0, 0, 0, 0]
+	var all_days := [0, 0, 0, 0, 0]
+	var ends := {"warnings": [0, 0, 0, 0, 0], "wheel": 0, "stalled": 0}
+	var fates := {"nothing": 0, "demote": 0, "fire": 0, "promote": 0}
+	var lunches := [0, 0]
+	var kills := 0
+	for _career in careers:
 		GameState.new_run("Sim")
 		var days := 0
-		var finished := false
-		var out := false
+		var result_of_run := ""
 		var left := demotions
-		var on_top_floors := 0
-		while days < MAX_CAREER_DAYS and not finished and not out:
+		var on_top := 0
+		while result_of_run == "":
 			days += 1
 			var at_level := GameState.level()
-			per_level[at_level] += 1.0 / CAREERS
+			per_level[at_level] += 1.0 / careers
+			if Wardrobe.capped():
+				capped[at_level] += 1.0 / careers
 			var result := day(at_level)
-			finished = at_level == 4 and result["done"] >= Balance.BOSS_TASKS
-			if not finished and result["quota"] < 1.0:
-				out = GameState.give_warning()
-				if out:
-					fired += 1
-					fired_on[at_level] += 1
-					break
-			if driver:
-				_buy_car()
-			if GameState.pay(Balance.BAR_COST):
-				GameState.visit_bar()
+			lunches[0] += int(lunch.eaten)
+			lunches[1] += int(lunch.applies())
+			quota_days[at_level] += int(result["quota"])
+			all_days[at_level] += 1
+			if at_level == GameState.positions.size() - 1 and result["done"] >= Balance.BOSS_TASKS:
+				result_of_run = "finale"
+				break
+			if result["quota"] < 1.0 and GameState.give_warning():
+				result_of_run = "warnings"
+				ends["warnings"][at_level] += 1
+				break
+			_evening()
 			GameState.start_new_day()
-			GameState.promote()
-			on_top_floors = on_top_floors + 1 if GameState.level() == 3 else 0
-			if left > 0 and on_top_floors == 2:
+			if not GameState.run["letter"].is_empty():
+				var fate := Roulette.pick(GameState.run, randf())
+				fates[fate] += 1
+				GameState.apply_fate(fate)
+				if fate == "fire":
+					result_of_run = "wheel"
+					ends["wheel"] += 1
+					break
+			for _i in 4:
+				if not (GameState.run["welcome"] or GameState.can_promote()):
+					break
+				GameState.promote()
+			on_top = on_top + 1 if GameState.level() == 3 else 0
+			if left > 0 and on_top == 2:
 				left -= 1
-				on_top_floors = 0
+				on_top = 0
 				GameState.apply_fate("demote")
-		money += float(GameState.run["money"]) / CAREERS
-		if finished:
-			totals.append(days)
-			savings.append(int(GameState.run["money"]))
+			if days >= MAX_CAREER_DAYS:
+				result_of_run = "stalled"
+				ends["stalled"] += 1
+		kills += int(GameState.run["counters"]["kills"])
+		if result_of_run == "finale":
+			days_won.append(days)
+			money_won.append(int(GameState.run["money"]))
 			cars[int(GameState.run["car"])] += 1
 			var total := int(GameState.run["money"])
 			for tier in int(GameState.run["car"]) + 1:
 				total += int(Balance.CAR_PRICES[tier])
 			worth.append(total)
-	totals.sort()
-	savings.sort()
+	days_won.sort()
+	money_won.sort()
 	worth.sort()
-	if driver:
-		print("  drivers (%s, demoted %d times): finished runs by car - on foot %d, old %d, used German %d, supercar %d" % [
-			skill_name, demotions, cars[0], cars[1], cars[2], cars[3]])
-		if not worth.is_empty():
-			print("    saved in all, cars included: median %d, most %d" % [worth[worth.size() / 2], worth.back()])
+	var won := days_won.size()
+	var quota_share: Array = []
+	for i in all_days.size():
+		quota_share.append(roundi(100.0 * quota_days[i] / maxi(1, all_days[i])))
+	var title := "%s/%s%s" % [skill_name, style_name, "" if demotions == 0 else " demoted %d" % demotions]
+	print("career %-22s finale %2d%% | warnings %2d%% (by floor %s) | fired by the wheel %2d%% | stalled %d%%" % [title,
+		roundi(100.0 * won / careers), roundi(100.0 * _total(ends["warnings"]) / careers), ends["warnings"],
+		roundi(100.0 * ends["wheel"] / careers), roundi(100.0 * ends["stalled"] / careers)])
+	if won == 0:
 		return
-	if totals.is_empty():
-		totals = [0]
-	var minutes: float = totals[totals.size() / 2] * (Balance.DAY_SECONDS + 35.0) / 60.0
-	var shares := per_level.map(func(value): return snappedf(value, 0.1))
-	var won := 0 if totals == [0] else totals.size()
-	if not savings.is_empty():
-		print("career %s: money of finished runs without cars - median %d, upper quarter %d, best tenth %d" % [skill_name,
-			savings[savings.size() / 2], savings[savings.size() * 3 / 4], savings[savings.size() * 9 / 10]])
-	print("career %s: finale %d%%, fired %d%% (by floor %s); finished runs: median %d days (about %.0f min); days per level %s, money left %.0f" % [
-		skill_name, roundi(100.0 * won / CAREERS), roundi(100.0 * fired / CAREERS), fired_on,
-		totals[totals.size() / 2], minutes, shares, money])
+	print("    finished: days median %d (10%% %d, 90%% %d); money left median %d, upper tenth %d; cars foot %d / old %d / German %d / super %d; worth median %d, most %d" % [
+		days_won[won / 2], days_won[won / 10], days_won[won * 9 / 10], money_won[won / 2], money_won[won * 9 / 10],
+		cars[0], cars[1], cars[2], cars[3], worth[won / 2], worth.back()])
+	print("    days per floor %s, of them at the ceiling %s; quota met %s%%; lunches %d%%; letters per run %.2f %s; kills %.2f" % [
+		per_level.map(func(value): return snappedf(value, 0.1)), capped.map(func(value): return snappedf(value, 0.1)),
+		quota_share, roundi(100.0 * lunches[0] / maxi(1, lunches[1])), float(_total(fates.values())) / careers, fates,
+		float(kills) / careers])
 
 
-## The evening visit to the car dealer: the next car, if it is sold already and affordable.
-func _buy_car() -> void:
-	var next: int = int(GameState.run["car"]) + 1
-	if GameState.unlocked("cars") and next < Balance.CAR_PRICES.size() and GameState.pay(Balance.CAR_PRICES[next]):
-		GameState.run["car"] = next
+func _total(list: Array) -> int:
+	var sum := 0
+	for value in list:
+		sum += int(value)
+	return sum
+
+
+## Money not spent on pleasures: what the required suit and watch of this floor and the next
+## still cost.
+func _reserve() -> int:
+	if GameState.is_top():
+		return 0
+	var total := 0
+	for kind in Wardrobe.KINDS:
+		var tier := Wardrobe.required(kind)
+		if Wardrobe.tier(kind) < tier:
+			total += Wardrobe.price_of(kind, Wardrobe.cheapest(kind, tier))
+	return total
+
+
+## The evening on the street: one action per place.
+func _evening() -> void:
+	var visited := {}
+	for kind in Wardrobe.missing():
+		var place := "watch" if kind == "watch" else "atelier"
+		if GameState.unlocked(place) and Wardrobe.wear(kind, Wardrobe.cheapest(kind, Wardrobe.required(kind))):
+			visited[place] = true
+	if int(GameState.run["suspicion"]) >= 25 and GameState.pay(Balance.BAR_COST):
+		GameState.visit_bar()
+		visited["bar"] = true
+	var spare := int(GameState.run["money"]) - _reserve()
+	if style["extras"]:
+		if not visited.has("bar") and spare >= Balance.BAR_COST * 8 and GameState.pay(Balance.BAR_COST):
+			GameState.visit_bar()
+			spare -= Balance.BAR_COST
+		# the next floor's clothes are bought ahead only from money far to spare
+		for group in [["cards", Balance.CARD_PRICES, "card"], ["barber", Balance.LOOK_PRICES, "look"]]:
+			if not GameState.unlocked(group[0]):
+				continue
+			var best := ""
+			var best_price := INF
+			for part in group[1]:
+				var next: int = int(GameState.run[group[2]][part]) + 1
+				if next < group[1][part].size() and group[1][part][next] < best_price:
+					best = part
+					best_price = group[1][part][next]
+			if best != "" and best_price <= spare / 2 and GameState.pay(int(best_price)):
+				GameState.run[group[2]][best] += 1
+				spare -= int(best_price)
+		for kind in Wardrobe.KINDS:
+			var place := "watch" if kind == "watch" else "atelier"
+			var tier := Wardrobe.tier(kind) + 1
+			if visited.has(place) or not GameState.unlocked(place) or tier >= Wardrobe.prices(kind).size():
+				continue
+			var id := Wardrobe.cheapest(kind, tier)
+			var price := Wardrobe.price_of(kind, id)
+			if price <= spare * 0.6 and Wardrobe.wear(kind, id):
+				spare -= price
+	if style["cars"]:
+		var next: int = int(GameState.run["car"]) + 1
+		if GameState.unlocked("cars") and next < Balance.CAR_PRICES.size() \
+				and Balance.CAR_PRICES[next] <= int(GameState.run["money"]) - _reserve() \
+				and GameState.pay(Balance.CAR_PRICES[next]):
+			GameState.run["car"] = next
+	if style["kill"] and GameState.unlocked("alley") and int(GameState.run["suspicion"]) < 15 \
+			and Suspicion.can_eliminate(GameState.level()):
+		var targets := Suspicion.targets(GameState.level())
+		var wanted: Array = targets.filter(func(person): return Suspicion.reward(person) > 0)
+		if not wanted.is_empty():
+			Suspicion.plan(wanted.back())
 
 
 # ---------------------------------------------------------------- one day
 
 func day(at_level: int) -> Dictionary:
 	level = at_level
-	_path_cache = {}
+	var floor_id := GameState.position_floor(level)
+	if not _path_cache.has(floor_id):
+		_path_cache[floor_id] = {}
 	map = FloorMap.new()
-	map.load_floor(GameState.position_floor(level))
-	var people := Staff.alive(level)
+	map.load_floor(floor_id)
+	if not _staff.has(level):
+		_staff[level] = Staff.list(level)
+	var dead: Array = GameState.run["dead"]
+	var people: Array = _staff[level].filter(func(person): return not dead.has(person["id"]))
+	_objects = {}
 	cells = {}
 	for person in people:
 		cells[person["id"]] = person["cell"]
 		if person["spot"] != "walk":
 			map.block(person["cell"])
+		if person["key"] and person["spot"] == "a":
+			keys_cell = person["cell"]
 	pos = map.center(map.spawn)
 	elapsed = 0.0
+	_debt = 0.0
 	manager = TaskManager.new()
 	manager.setup(level, people)
 	lunch = Lunch.new()
 	lunch.level = level
-	var rep_before: int = GameState.run["rep"]
-	var went_to_lunch := false
+	_hire_thieves()
+	var money_before: int = GameState.run["money"]
+	var goes_to_lunch := randf() >= float(skill["skip_lunch"])
+	var went := false
 	while elapsed < Balance.DAY_SECONDS:
-		if lunch.applies() and not went_to_lunch and _clock() >= Balance.LUNCH_START:
-			went_to_lunch = true
+		if _debt > 0.0:
+			var owed := _debt
+			_debt = 0.0
+			_pass_time(owed)
+			continue
+		if lunch.applies() and goes_to_lunch and not went and _clock() >= Balance.LUNCH_START:
+			went = true
 			_walk_to(_object_cell("cafeteria"))
-			lunch.eat("cheap" if GameState.can_pay(Balance.LUNCH_CHEAP_COST) else "tea", _clock())
+			_eat()
 			continue
 		var choice := _choose()
 		if choice.is_empty():
@@ -219,14 +381,27 @@ func day(at_level: int) -> Dictionary:
 		else:
 			_do_step(choice["task"])
 	var done := manager.done
-	var unfinished: int = manager.active.size()
 	var late := manager.late
 	var appeared := manager.appeared
 	lunch.miss()
 	var summary := manager.finish_day()
-	return {"appeared": appeared, "done": done, "late": late, "unfinished": unfinished,
-		"pay": summary["pay"], "rep": int(GameState.run["rep"]) - rep_before,
-		"quota": 1.0 if summary["quota_met"] else 0.0}
+	# the day's earnings: the intern is paid only here
+	var pay: int = summary["pay"]
+	return {"appeared": appeared, "done": done, "late": late, "pay": pay,
+		"spent": money_before + pay - int(GameState.run["money"]), "quota": 1.0 if summary["quota_met"] else 0.0}
+
+
+func _eat() -> void:
+	var spare := int(GameState.run["money"]) - _reserve()
+	var meal := "tea"
+	var good: int = Balance.LUNCH_GOOD_COST
+	if style["meal"] == "glutton" and Wardrobe.has_watch() and GameState.can_pay(good):
+		meal = "good"
+	elif style["meal"] == "good" and Wardrobe.has_watch() and spare >= good:
+		meal = "good"
+	elif style["meal"] != "tea" and GameState.can_pay(Balance.LUNCH_CHEAP_COST):
+		meal = "cheap"
+	lunch.eat(meal, _clock())
 
 
 func _clock() -> int:
@@ -239,17 +414,99 @@ func _pass_time(seconds: float) -> void:
 		seconds -= delta
 		elapsed += delta
 		manager.update(delta)
+		_thieves_work()
 		lunch.update(_clock())
 
 
+# ---------------------------------------------------------------- thieves
+
+## The same times as in thieves.gd; the walk to the loot is estimated.
+func _hire_thieves() -> void:
+	thieves = []
+	var due: float = Balance.THIEF_FIRST_TRY[level] + randf() * Balance.THIEF_RANDOM_DELAY
+	for _i in Balance.THIEF_COUNT[level]:
+		thieves.append({"due": due, "start": -1.0, "end": 0.0, "done": false, "seen": false, "kind": ""})
+		due += Balance.THIEF_PAUSE[level] + randf() * Balance.THIEF_RANDOM_DELAY
+
+
+func _on_desk() -> Array:
+	return manager.active.filter(func(task): return not task.get("carry", false))
+
+
+func _available(kind: String) -> bool:
+	if kind == "papers":
+		return not _on_desk().is_empty()
+	return not manager.last_done.is_empty() and manager.done > 0
+
+
+func _thieves_work() -> void:
+	var busy := thieves.any(func(thief): return thief["start"] >= 0.0 and not thief["done"])
+	for thief in thieves:
+		if thief["done"]:
+			continue
+		if thief["start"] < 0.0:
+			if busy or elapsed < thief["due"]:
+				continue
+			var kinds: Array = ["papers", "credit"].filter(_available)
+			if kinds.is_empty():
+				thief["due"] = elapsed + Balance.THIEF_RETRY
+				continue
+			thief["kind"] = kinds.pick_random()
+			var walk: float = randf_range(3.0, 7.0) * 32.0 / float(Balance.THIEF_SPEED[level])
+			if float(Balance.THIEF_SAFE_DISTANCE[level]) > 0.0:
+				walk += randf() * Balance.THIEF_PATIENCE * float(Balance.THIEF_SAFE_DISTANCE[level]) / 240.0
+			thief["start"] = elapsed + walk
+			thief["seen"] = false
+			busy = true
+			continue
+		if elapsed < thief["start"]:
+			continue
+		if not _available(thief["kind"]):
+			thief["start"] = -1.0
+			thief["due"] = elapsed + Balance.THIEF_RETRY
+			continue
+		if not thief["seen"]:
+			thief["seen"] = true
+			var loot: Vector2i = keys_cell if thief["kind"] == "credit" else map.cells_of("my_desk")[0]
+			var need: float = float(skill["react"]) + _seconds(map.cell_of(pos), loot) * randf_range(0.9, 1.3)
+			if randf() < float(skill["notice"]) and need <= float(Balance.THIEF_STEAL_TIME[level]):
+				caught += 1
+				thief["done"] = true
+				_debt += need * 1.5  # there and a part of the way back
+				continue
+			thief["end"] = elapsed + Balance.THIEF_STEAL_TIME[level]
+		if elapsed >= thief["end"]:
+			_steal(thief)
+
+
+func _steal(thief: Dictionary) -> void:
+	thief["done"] = true
+	robbed += 1
+	if thief["kind"] == "papers":
+		var task: Dictionary = _on_desk().pick_random()
+		manager.active.erase(task)
+		var fine := roundi(task["pay"] * Balance.THIEF_PAPERS_MONEY)
+		if level == 0:
+			manager.ledger = maxi(0, manager.ledger - fine)
+		else:
+			manager.earned = maxi(0, manager.earned - fine)
+			GameState.add_money(-fine)
+	else:
+		manager.take_credit()
+	GameState.add_rep(-int(Balance.THIEF_REP_LOSS[level]))
+
+
+# ---------------------------------------------------------------- walking and work
+
 ## Cells walked from a point to a target and the point where the walk ends.
 func _path(from: Vector2i, target: Vector2i) -> Array:
+	var cache: Dictionary = _path_cache[GameState.position_floor(level)]
 	var key := [from, target]
-	if not _path_cache.has(key):
+	if not cache.has(key):
 		var path := map.path_to(from, target)
 		var end := from if path.is_empty() else map.cell_of(path[path.size() - 1])
-		_path_cache[key] = [maxi(0, path.size() - 1), end]
-	return _path_cache[key]
+		cache[key] = [maxi(0, path.size() - 1), end]
+	return cache[key]
 
 
 func _seconds(from: Vector2i, target: Vector2i) -> float:
@@ -267,9 +524,9 @@ func _object_cell(object: String, from: Variant = null) -> Vector2i:
 	var start: Vector2i = map.cell_of(pos) if from == null else from
 	var best := Vector2i.ZERO
 	var best_length := INF
-	for cell in map.cells_of(object):
-		if map.free_neighbours(cell).is_empty():
-			continue
+	if not _objects.has(object):
+		_objects[object] = map.cells_of(object).filter(func(cell): return not map.free_neighbours(cell).is_empty())
+	for cell in _objects[object]:
 		var length: int = _path(start, cell)[0]
 		if length < best_length:
 			best_length = length
@@ -281,12 +538,30 @@ func _game_seconds(game: String) -> float:
 	match game:
 		"sort":
 			return int(Balance.SORT_DOCUMENTS[level]) * float(skill["doc"])
+		"file":
+			return int(Balance.FILE_DOCUMENTS[level]) * float(skill["file"])
+		"copier":
+			return float(skill["place"]) + float(skill["count"]) + float(Balance.COPIER_SECONDS[level]) + 0.7
 		"report":
-			return int(Balance.REPORT_KEYS[level]) * float(skill["key"])
+			return int(Balance.REPORT_KEYS[level]) * float(skill["key"]) \
+				+ int(Balance.REPORT_DIGITS[level]) * float(skill["digit"])
+		"stamp":
+			return int(Balance.STAMP_DOCUMENTS[level]) * float(skill["stamp"])
+		"phone":
+			return 0.6 + int(Balance.PHONE_CALLS[level]) * float(skill["call"])
+		"coffee":
+			return float(skill["coffee"])
+		"paper":
+			return float(skill["paper"])
+		"jam":
+			return int(Balance.JAM_PULLS[level]) * float(skill["jam"])
 		"meeting":
 			# a narrower or faster zone costs more attempts
 			return int(Balance.MEETING_HITS[level]) * float(skill["hit"]) * sqrt(0.24 / float(Balance.MEETING_ZONE[level])) \
 				* sqrt(float(Balance.MEETING_SPEED[level]) / 0.75)
+		"contract":
+			return int(Balance.CONTRACT_CLAUSES[level]) * float(skill["clause"]) \
+				+ int(Balance.CONTRACT_STROKES[level]) * float(skill["key"])
 	return 0.0  # decisions are made with the clock stopped
 
 
@@ -307,9 +582,15 @@ func _do_step(task: Dictionary) -> void:
 	_walk_to(target)
 	if not manager.active.has(task) or elapsed >= Balance.DAY_SECONDS:
 		return
-	_pass_time(_game_seconds(step.get("game", "")))
-	if manager.active.has(task) and elapsed < Balance.DAY_SECONDS:
-		manager.advance(task)
+	var game: String = step.get("game", "")
+	_pass_time(_game_seconds(game))
+	if not manager.active.has(task) or elapsed >= Balance.DAY_SECONDS:
+		return
+	var quality := -1.0
+	if game != "" and game != "decision":
+		var roll := randf()
+		quality = 1.0 if roll < skill["great"] else 0.7 if roll < skill["great"] + skill["good"] else 0.2
+	manager.advance(task, quality)
 
 
 ## What an attentive person would do next: the most urgent task that can still be made,

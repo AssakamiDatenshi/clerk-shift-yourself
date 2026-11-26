@@ -6,6 +6,9 @@ const Staff := preload("res://scripts/staff.gd")
 const TaskManager := preload("res://scripts/task_manager.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
 const Roulette := preload("res://scripts/roulette_logic.gd")
+const BossLetter := preload("res://scripts/boss_letter.gd")
+const Wardrobe := preload("res://scripts/wardrobe.gd")
+const Minigame := preload("res://scripts/minigame.gd")
 
 var failures: Array = []
 
@@ -104,35 +107,38 @@ func _check_scenes() -> void:
 		await frames(1)
 
 
-## Every floor: 30x21, and the hero can walk up to every person and object that matters.
+## Every floor: its size, the things it must have, and the hero can walk up to everybody and
+## everything from which the action button works.
 func _check_floors() -> void:
 	for level in GameState.positions.size():
 		var map := FloorMap.new()
 		map.load_floor(GameState.position_floor(level))
 		var tag := "floor %d: " % (level + 1)
-		check(map.width == 24 and map.height == 17, tag + "size")
+		check(map.width == 20 and map.height == (16 if level == 4 else 14), tag + "size")
 		var people := Staff.list(level)
-		check(people.size() >= 10, tag + "not enough people")
+		check(people.size() >= Balance.MIN_STAFF_ALIVE + 2, tag + "not enough people")
 		for person in people:
 			if person["spot"] != "walk":
 				map.block(person["cell"])
-		var targets: Array = []
+		var wanted: Array = ["my_desk", "elevator", "shelf", "copier", "bin"]
+		if level == 0:
+			wanted.append("sort_table")
+		if level >= 1:
+			wanted.append_array(["cafeteria", "coffee", "cooler", "phone", "printer"])
+		if level >= 2:
+			wanted.append_array(["meeting_table", "stamp_desk"])
+		if level == 4:
+			wanted.append_array(["boss_desk", "red_chair"])
+		for object in wanted:
+			var usable := map.cells_of(object).filter(func(cell): return map.free_neighbours(cell).any(
+				func(free): return not map.path_to(map.spawn, free).is_empty() \
+					and map.center(free).distance_to(map.center(cell)) <= Balance.INTERACT_RADIUS))
+			check(not usable.is_empty(), tag + "cannot reach " + object)
 		for person in people:
-			targets.append(person["cell"])
-		for object in ["my_desk", "elevator", "shelf", "sort_table", "cafeteria", "meeting_table", "red_chair"]:
-			var cells := map.cells_of(object)
-			var needed: bool = object in ["my_desk", "elevator"]
-			if level == 0 and object in ["shelf", "sort_table"]:
-				needed = true
-			if level >= 1 and object == "cafeteria" or level >= 2 and object == "meeting_table":
-				needed = true
-			if level == 4 and object == "red_chair":
-				needed = true
-			if needed:
-				var reachable := cells.filter(func(cell): return not map.path_to(map.spawn, cell).is_empty())
-				check(not reachable.is_empty(), tag + "cannot reach " + object)
-		for cell in targets:
-			check(not map.path_to(map.spawn, cell).is_empty(), tag + "cannot reach person at " + str(cell))
+			check(not map.path_to(map.spawn, person["cell"]).is_empty(),
+				tag + "cannot reach person at " + str(person["cell"]))
+		check(map.cells_of("elevator").any(func(cell): return Vector2(cell - map.spawn).length() <= 2.0),
+			tag + "the hero does not start beside the elevator")
 
 
 ## Every task type of every level can be completed; deadlines and the intern quota work.
@@ -172,12 +178,44 @@ func _check_tasks() -> void:
 			check(summary["pay"] > 0 and GameState.run["money"] > 0, tag + "quota not paid")
 
 
-## Plays inside a real office scene: interactions, a mini-game, the end of the day.
+## Plays an open mini-game with the keys it asks for, without waiting for real frames.
+func solve(window: Control) -> void:
+	for _i in 6000:
+		if window.is_queued_for_deletion():
+			return
+		var action: String = window.hint()
+		if action.is_empty():
+			window._process(1.0 / 60.0)
+		else:
+			window.press(action)
+
+
+## Does the step a task stands at, whatever it is.
+func do_step(office: Node, task: Dictionary) -> void:
+	var step: Dictionary = office.tasks.step_of(task)
+	if step.has("person"):
+		office.interact({"kind": "person", "person": office.people.filter(
+			func(e): return e.info["id"] == step["person"])[0]})
+		return
+	if office.tasks.copier_phase(task) == "wait":
+		office.tasks.update(float(task["copier"]["wait"]) + 0.1)
+	office.use_object(step["object"])
+	if is_instance_valid(office.minigame) and not office.minigame.is_queued_for_deletion():
+		var window: Control = office.minigame
+		solve(window)
+		if not window.is_queued_for_deletion():
+			window.close(false)
+	elif step.get("game", "") == "decision":
+		choice_menu(office.modal).choose()
+
+
+## Plays inside a real office scene: interactions, every mini-game, the end of the day.
 func _check_office() -> void:
 	GameState.new_run("Test")
 	var office: Node = load("res://scenes/office.tscn").instantiate()
 	add_child(office)
 	await frames(3)
+	office.thieves.crew = []
 	var giver: Dictionary = office.tasks.offers[0]
 	office.player.pos = office.people.filter(func(e): return e.info["id"] == giver["giver"])[0].pos + Vector2(0, 20)
 	office.interact(office.nearest())
@@ -187,25 +225,23 @@ func _check_office() -> void:
 	office.tasks.active.clear()
 	var sort: Dictionary = office.tasks.add_offer("sort", office.people[0].info["id"])
 	office.tasks.take(sort)
-	office.use_object("shelf")
 	office.use_object("sort_table")
 	check(is_instance_valid(office.minigame), "office: no sort mini-game")
-	var game: Node = office.minigame
-	for _i in int(Balance.SORT_DOCUMENTS[0]):
-		game.press(game.SORT_KEYS[game.current])
-	check(not office.tasks.active.has(sort), "office: sorting did not finish the task")
+	solve(office.minigame)
 	await frames(2)
-	for mode in ["report", "meeting"]:
-		var play: Control = load("res://scripts/minigame.gd").new()
+	check(office.tasks.step_of(sort).get("object", "") == "shelf", "office: sorting does not lead to the archive")
+	do_step(office, sort)
+	do_step(office, sort)
+	check(not office.tasks.active.has(sort), "office: the sorting chain did not finish")
+	await frames(2)
+	for mode in Minigame.ACTIVITIES:
+		var play: Control = Minigame.new()
 		office.add_child(play)
 		play.setup(mode)
-		for _i in play.total:
-			if mode == "report":
-				play.press(play.sequence[play.count])
-			else:
-				play.marker = play.zone + 0.01
-				play.press("action")
+		solve(play)
 		check(play.is_queued_for_deletion(), "mini-game does not finish: " + mode)
+		check(play.quality() >= 0.99, "mini-game: a flawless play is not flawless: " + mode)
+		await frames(1)
 	office.advance_time(Balance.DAY_SECONDS)
 	check(office.day_over and office.busy(), "office: the day does not end")
 	office.queue_free()
@@ -268,7 +304,8 @@ func _check_street() -> void:
 		if street.busy():
 			street.modal.queue_free()
 		await frames(2)
-	check(GameState.run["watch"] != "" and GameState.run["suit"] != "suit_start" and GameState.run["car"] == 1, "street: shopping")
+	check(GameState.run["watch"] != "" and GameState.run["suit"] != "suit_start" and GameState.run["car"] == 1,
+		"street: shopping")
 	check(GameState.card_points() == 1 and GameState.run["pending_kill"] != "", "street: card or target")
 	street.queue_free()
 	await frames(2)
@@ -276,22 +313,35 @@ func _check_street() -> void:
 	check(GameState.unlocked("bar") and not GameState.unlocked("alley"), "street: intern locks")
 
 
+## The letter from the boss and the wheel behind it.
 func _check_roulette() -> void:
 	GameState.new_run("Test")
 	var clean := Roulette.chances(GameState.run)
-	check(is_equal_approx(clean["nothing"] + clean["demote"] + clean["fire"], 1.0), "roulette: sum")
+	var sum := 0.0
+	for sector in Roulette.SECTORS:
+		sum += clean[sector]
+	check(is_equal_approx(sum, 1.0), "roulette: sum")
 	GameState.run["counters"]["kills"] = 3
 	check(Roulette.chances(GameState.run)["fire"] > clean["fire"], "roulette: kills ignored")
-	check(Roulette.pick(GameState.run, 0.0) == "nothing" and Roulette.pick(GameState.run, 0.999) == "fire", "roulette: pick")
-	var odd := Roulette.percents({"nothing": 0.304, "demote": 0.414, "fire": 0.282})
-	check(odd["nothing"] + odd["demote"] + odd["fire"] == 100, "roulette: percents")
-	GameState.run["level"] = 2
-	SaveManager.save_run()
+	check(Roulette.pick(GameState.run, 0.0) == "nothing" and Roulette.pick(GameState.run, 0.9999999) == "promote",
+		"roulette: pick")
+	var odd := Roulette.percents({"nothing": 0.304, "demote": 0.404, "fire": 0.282, "promote": 0.01})
+	check(odd["nothing"] + odd["demote"] + odd["fire"] + odd["promote"] == 100, "roulette: percents")
+	GameState.run["level"] = GameState.positions.size() - 1
+	check(Roulette.chances(GameState.run)["promote"] == 0.0, "roulette: the boss can be promoted")
+	GameState.new_run("Test")
 	GameState.add_suspicion(500)
-	check(GameState.after_morning() == "roulette", "roulette: not triggered at the maximum")
+	check(BossLetter.chance(GameState.run) == 0.0, "letter: it may come before the first day for letters")
+	GameState.run["day"] = Balance.LETTER_FIRST_DAY
+	var loud := BossLetter.chance(GameState.run)
+	GameState.run["suspicion"] = 0
+	check(loud > BossLetter.chance(GameState.run) and loud < 1.0, "letter: suspicion does not matter, or it is sure")
+	GameState.run["level"] = 2
+	GameState.run["letter"] = {"reason": "rumors"}
+	SaveManager.save_run()
+	check(GameState.after_morning() == "roulette", "letter: no wheel")
 	# quitting in the middle of the day does not escape it
-	check(SaveManager.load_run() and GameState.after_morning() == "roulette"
-		and GameState.run["suspicion"] == Balance.SUSPICION_MAX, "roulette: dodged by loading the morning")
+	check(SaveManager.load_run() and GameState.after_morning() == "roulette", "letter: dodged by loading the morning")
 	GameState.apply_fate("demote")
 	check(GameState.level() == 1 and GameState.run["rep"] == GameState.threshold(1), "roulette: demotion")
 	check(GameState.after_morning() != "roulette" and SaveManager.has_save(), "roulette: not cleared or saved")
@@ -300,27 +350,46 @@ func _check_roulette() -> void:
 	check(not SaveManager.has_save() and int(Stats.data["fired"]) == fired_before + 1, "roulette: firing")
 
 
+## Buys and puts on what a position asks for.
+func dress(level: int) -> void:
+	for kind in Wardrobe.KINDS:
+		var tier := Wardrobe.required(kind, level)
+		if Wardrobe.tier(kind) < tier:
+			var id := Wardrobe.cheapest(kind, tier)
+			GameState.add_money(Wardrobe.price_of(kind, id))
+			check(Wardrobe.wear(kind, id), "career: cannot wear " + id)
+
+
 func _check_career() -> void:
 	GameState.new_run("Test")
 	for level in range(1, GameState.positions.size()):
 		check(not GameState.can_promote(), "career: promoted without reputation")
-		GameState.run["rep"] = GameState.threshold(level)
+		GameState.run["rep"] = GameState.threshold(level - 1)
+		check(not Wardrobe.missing().is_empty(), "career: nothing to buy for " + str(level))
+		GameState.add_rep(100000)
+		check(int(GameState.run["rep"]) == Wardrobe.rep_cap() and Wardrobe.capped(), "career: no cap")
+		check(not GameState.can_promote(), "career: promoted without the clothes")
+		dress(level - 1)
+		GameState.add_rep(1)
+		check(int(GameState.run["rep"]) >= GameState.threshold(level), "career: the cap stays after buying")
 		check(GameState.after_morning() == "promotion", "career: no promotion to " + str(level))
+		GameState.run["rep"] = GameState.threshold(level)
 		GameState.promote()
 		check(GameState.level() == level, "career: level")
 	check(GameState.is_top() and not GameState.can_promote(), "career: above the top")
 	check(int(Stats.data["best_level"]) == 4, "career: best level")
-	# promotion depends on reputation only
+	# promotion depends on reputation and clothes only
 	GameState.new_run("Test")
 	GameState.run["money"] = 1000000
 	GameState.run["day"] = 500
+	dress(0)
 	GameState.run["rep"] = GameState.threshold(1) - 1
 	check(not GameState.can_promote(), "career: promoted below the threshold")
 	GameState.run["card"] = {"paper": 2, "font": 2, "emboss": 2}
 	check(GameState.threshold(1) == int(Balance.PROMOTION_REP[1]), "career: threshold changed by a card")
 	GameState.start_new_day()
 	check(not GameState.can_promote(), "career: promoted by time or money")
-	# but a card and a suit make earned reputation bigger
+	# but a card and a better suit make earned reputation bigger
 	GameState.run["rep"] = 0
 	GameState.run["suit"] = "suit_black"
 	check(GameState.add_rep(10) > 10, "career: no bonus for status")
@@ -333,20 +402,27 @@ func _check_career() -> void:
 	check(meal.eat("tea", Balance.LUNCH_END - 1) > 0, "career: no reputation for a lunch on time")
 
 
-## On every floor: every kind of task is finished by walking the real scene, lunch and
-## the assistant work.
+## On every floor: every kind of task is finished on the real floor, lunch and the assistant
+## work.
 func _check_floor_play() -> void:
 	for level in GameState.positions.size():
 		GameState.new_run("Test")
 		GameState.run["level"] = level
 		GameState.run["money"] = 1000
 		GameState.run["watch"] = "watch_digital"
+		GameState.run["watches"] = ["watch_digital"]
 		var tag := "play %d: " % (level + 1)
 		var office: Node = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await frames(3)
+		office.thieves.crew = []
 		check((office.assistant != null) == (level >= Balance.ASSISTANT_FROM_LEVEL), tag + "assistant presence")
+		var done := {}
 		for type in Balance.LEVEL_TASKS[level]:
+			if done.has(type):
+				continue
+			done[type] = true
+			check(office.tasks.possible(type), tag + "the floor cannot offer " + type)
 			office.tasks.active.clear()
 			var task: Dictionary = office.tasks.add_offer(type, office.people[0].info["id"])
 			office.tasks.take(task)
@@ -354,25 +430,9 @@ func _check_floor_play() -> void:
 			while office.tasks.active.has(task) and guard < 8:
 				guard += 1
 				var points: Array = office.target_points()
-				check(points.size() == 1, tag + "no marker for " + type)
-				var step: Dictionary = office.tasks.step_of(task)
-				if step.has("person"):
-					office.interact({"kind": "person", "person": office.people.filter(
-						func(e): return e.info["id"] == step["person"])[0]})
-				else:
-					office.use_object(step["object"])
-					if is_instance_valid(office.minigame) and not office.minigame.is_queued_for_deletion():
-						var game: Node = office.minigame
-						while not game.is_queued_for_deletion():
-							if game.mode == "sort":
-								game.press(game.SORT_KEYS[game.current])
-							elif game.mode == "report":
-								game.press(game.sequence[game.count])
-							else:
-								game.marker = game.zone + 0.01
-								game.press("action")
-					elif step.get("game", "") == "decision":
-						choice_menu(office.modal).choose()
+				var markers := int(office.tasks.copier_phase(task) != "wait") + int(office.chair_ready())
+				check(points.size() == markers, tag + "wrong markers for " + type)
+				do_step(office, task)
 				await frames(2)
 			check(not office.tasks.active.has(task), tag + "stuck on " + type)
 		if office.assistant:
@@ -454,10 +514,13 @@ func _check_sound() -> void:
 		Sound._process(20.0)
 
 
-## Both languages have the same keys and the same {placeholders}.
+## Both languages have the same keys and the same {placeholders}, with the area files laid
+## over the main ones.
 func _check_texts() -> void:
-	var russian: Dictionary = _flat(JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_ru.json")))
-	var english: Dictionary = _flat(JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_en.json")))
+	var language: String = Texts.language
+	var russian: Dictionary = _texts_of("ru")
+	var english: Dictionary = _texts_of("en")
+	Texts.load_language(language)
 	check(russian.size() == english.size(), "texts: different number of keys")
 	var pattern := RegEx.create_from_string("\\{[a-z_]+\\}")
 	for key in russian:
@@ -469,6 +532,11 @@ func _check_texts() -> void:
 		first.sort()
 		second.sort()
 		check(first == second, "texts: placeholders differ in " + key)
+
+
+func _texts_of(language: String) -> Dictionary:
+	Texts.load_language(language)
+	return _flat(Texts.data)
 
 
 func _flat(node: Dictionary, prefix: String = "") -> Dictionary:
@@ -546,14 +614,15 @@ func _check_firing() -> void:
 func _check_font() -> void:
 	var glyphs: Dictionary = load("res://scripts/pixel_font.gd").glyphs()
 	var missing := {}
+	var chosen: String = Texts.language
 	for language in ["ru", "en"]:
-		var text := FileAccess.get_file_as_string("res://data/texts_%s.json" % language)
-		for value in _flat(JSON.parse_string(text)).values():
+		for value in _texts_of(language).values():
 			var line := str(value)
 			for i in line.length():
 				var code := line.unicode_at(i)
 				if code > 32 and not glyphs.has(code):
 					missing[line[i]] = true
+	Texts.load_language(chosen)
 	check(missing.is_empty(), "font: no glyph for " + " ".join(missing.keys()))
 	for code in glyphs:
 		var glyph: Dictionary = glyphs[code]
@@ -651,11 +720,12 @@ func _check_damaged_files() -> void:
 	SaveManager.delete_run()
 	check(not FileAccess.file_exists(SaveManager.path), "damaged save not deleted")
 	# an old save with most keys missing
-	_store(SaveManager.path, "{\"name\": \"Old\", \"level\": 2, \"counters\": {\"tasks\": 7}}")
+	_store(SaveManager.path, "{\"name\": \"Old\", \"level\": 2, \"roulette\": true, \"counters\": {\"tasks\": 7}}")
 	check(SaveManager.load_run(), "old save refused")
 	var run: Dictionary = GameState.run
 	check(run.has_all(GameState.fresh_run("x").keys()), "old save: keys missing")
 	check(run["level"] == 2 and run["counters"]["tasks"] == 7 and run["counters"]["kills"] == 0, "old save: values")
+	check(not run.has("roulette") and run["letter"].get("reason", "") == "rumors", "old save: pending roulette")
 	for scene_name in ["morning", "office", "night_street"]:
 		await _show(scene_name)
 	# values of the wrong kind or out of range
@@ -749,9 +819,11 @@ func _check_day_end() -> void:
 	var office: Node = load("res://scenes/office.tscn").instantiate()
 	add_child(office)
 	await frames(3)
+	office.thieves.crew = []
 	office.tasks.active.clear()
 	var meeting: Dictionary = office.tasks.add_offer("meeting", office.people[0].info["id"])
 	office.tasks.take(meeting)
+	office.tasks.advance(meeting)  # the colleague is invited
 	office.use_object("meeting_table")
 	var game: Node = office.minigame
 	meeting["time_left"] = 0.01
@@ -775,6 +847,7 @@ func _check_day_end() -> void:
 	await frames(2)
 	meeting = office.tasks.add_offer("meeting", office.people[1].info["id"])
 	office.tasks.take(meeting)
+	office.tasks.advance(meeting)
 	office.use_object("meeting_table")
 	game = office.minigame
 	office.advance_time(Balance.DAY_SECONDS)
@@ -784,13 +857,14 @@ func _check_day_end() -> void:
 	await frames(2)
 
 
-## All outcomes of the roulette on its real screen, also for an intern.
+## All outcomes of the wheel on its real screen, also for an intern.
 func _check_fates() -> void:
 	for level in [0, 3]:
 		for outcome in Roulette.SECTORS:
 			GameState.new_run("Test")
 			GameState.run["level"] = level
-			GameState.add_suspicion(Balance.SUSPICION_MAX)
+			GameState.add_suspicion(Balance.SUSPICION_MAX / 2)
+			GameState.run["letter"] = {"reason": "rumors"}
 			SaveManager.save_run()
 			var fired := int(Stats.data["fired"])
 			var share := Roulette.chances(GameState.run)
@@ -810,8 +884,11 @@ func _check_fates() -> void:
 			check(screen.menu.visible and not screen.menu.options.is_empty(), tag + "no way on")
 			check(SaveManager.has_save() == (outcome != "fire"), tag + "save")
 			check(int(Stats.data["fired"]) == fired + int(outcome == "fire"), tag + "statistics")
+			check(outcome == "fire" or GameState.run["letter"].is_empty(), tag + "the letter stays")
 			if outcome == "demote":
 				check(GameState.level() == maxi(0, level - 1), tag + "level")
+			if outcome == "promote":
+				check(GameState.level() == level + 1 and GameState.after_morning() == "promotion", tag + "level")
 			screen.queue_free()
 			await frames(2)
 	SaveManager.delete_run()
@@ -845,7 +922,7 @@ func _check_settings() -> void:
 		menu.choose()
 		await frames(2)
 		var window: Node = screen.modal
-		check(choice_menu(window).options.size() == 5, "settings: options in " + scene_name)
+		check(choice_menu(window).options.size() == 6, "settings: options in " + scene_name)
 		await _escape()
 		check(not is_instance_valid(window), "settings: Esc does not close in " + scene_name)
 		var windows := screen.find_children("*", "VBoxContainer", true, false).filter(
@@ -858,7 +935,7 @@ func _check_settings() -> void:
 	var holder := Node.new()
 	add_child(holder)
 	var window: Control = settings.open(holder, Callable(), true)
-	check(choice_menu(window).options.size() == 6, "settings: main menu options")
+	check(choice_menu(window).options.size() == 7, "settings: main menu options")
 	var heard: Array = []
 	var listen := func(key: String): heard.append(Config.get_value(key))
 	Config.changed.connect(listen)

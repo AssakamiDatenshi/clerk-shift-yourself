@@ -3,7 +3,7 @@ extends "res://tests/walkthrough.gd"
 ## the office, the night street and the morning screen, jumping floors with the panel, then an
 ## honestly played boss day up to the finale. Second run: suspicion, the roulette of fate,
 ## dismissal and "start over". Saves and statistics are checked after every step.
-## godot --headless --path . res://tests/debug_run.tscn
+## godot --headless --path . res://tests/debug_run.tscn --fixed-fps 60 --quit-after 200000
 
 const BOSS_ATTEMPTS := 2  # a third missed quota would fire the hero
 # lines of the panel from the top
@@ -19,19 +19,19 @@ var failures: Array = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	Stats.path = "user://agent_D_debug_stats.json"
-	SaveManager.path = "user://agent_D_debug_run.json"
-	Config.path = "user://agent_D_debug_settings.json"
+	Stats.path = "user://agent_bot_debug_stats.json"
+	SaveManager.path = "user://agent_bot_debug_run.json"
+	Config.path = "user://agent_bot_debug_settings.json"
 	_clean()
 	Stats.load_stats()
 	_start.call_deferred()
 
 
 func _start() -> void:
-	Engine.time_scale = SPEED
 	# survive the scene changes
 	reparent(get_tree().root)
 	get_tree().current_scene = null
+	await hurry()
 	GameState.go("menu")
 	await _finale_path()
 	if failures.is_empty():
@@ -137,7 +137,7 @@ func _check_save(what: String) -> void:
 		return
 	var saved: Dictionary = GameState.run
 	GameState.run = live
-	for field in ["name", "day", "level", "rep", "money", "suspicion", "roulette", "warnings", "counters", "pending_kill"]:
+	for field in ["name", "day", "level", "rep", "money", "suspicion", "letter", "warnings", "counters", "pending_kill"]:
 		_check(saved[field] == live[field],
 			"save differs %s in %s: %s, run: %s" % [what, field, saved[field], live[field]])
 
@@ -161,6 +161,14 @@ func _new_game() -> Node:
 	await _wait(0.8)
 	if get_tree().current_scene.scene_file_path.ends_with("/loading.tscn"):
 		await _press(KEY_SPACE)
+	return await _expect("office")
+
+
+## From the morning screen into the office. A letter that came by chance is put aside: the
+## panel is what is checked here.
+func _to_office() -> Node:
+	GameState.run["letter"] = {}
+	await _press(KEY_ENTER)
 	return await _expect("office")
 
 
@@ -239,15 +247,14 @@ func _check_office() -> void:
 
 ## Ends the day with the Esc menu and walks into the evening, then checks the panel there.
 func _check_street() -> void:
-	await _press(KEY_ENTER)  # to the office
-	office = await _expect("office")
+	office = await _to_office()
 	if not office:
 		return
 	await _press(KEY_ESCAPE)
 	await _pick(office, 1)  # end the day
 	await _pick(office, 1)  # yes
 	await _press(KEY_ENTER)  # step outside
-	var street := await _expect("night_street")
+	var street := await to_street()
 	if not street:
 		return
 	if not await _open_panel():
@@ -278,6 +285,10 @@ func _check_morning() -> void:
 	for _i in needed:
 		await _pick(DebugPanel, REP)
 	await _pick(DebugPanel, CLOSE)
+	equip_for(1)
+	GameState.run["level"] = 0
+	GameState.run["letter"] = {}
+	SaveManager.save_run()
 	_check_closed("on the morning screen")
 	_check_save("after adding reputation in the morning")
 	await _press(KEY_ENTER)
@@ -287,8 +298,7 @@ func _check_morning() -> void:
 	_check(GameState.level() == 1, "no promotion after adding reputation")
 	_check_save("after the promotion")
 	_check(int(Stats.data["best_level"]) == 1, "promotion not in statistics")
-	await _press(KEY_ENTER)
-	office = await _expect("office")
+	office = await _to_office()
 
 
 ## Floor 3 from the office, the others from the morning screen, also one step down.
@@ -309,8 +319,7 @@ func _jump_floors() -> void:
 		_check(GameState.level() == level and GameState.run["rep"] == GameState.threshold(level),
 			"floor %d: wrong level or reputation" % (level + 1))
 		_check_save("after jumping to floor %d" % (level + 1))
-		await _press(KEY_ENTER)
-		office = await _expect("office")
+		office = await _to_office()
 		if not office:
 			return
 		_check(office.level == level, "the office of floor %d did not load" % (level + 1))
@@ -331,6 +340,11 @@ func _enough() -> bool:
 	return office.level == 4 and office.chair_ready()
 
 
+func give_up(what: String) -> void:
+	super(what)
+	failures.append(what)
+
+
 func _boss_day() -> void:
 	var attempt := 1
 	while attempt <= BOSS_ATTEMPTS:
@@ -343,8 +357,7 @@ func _boss_day() -> void:
 		await _open_panel()
 		await _pick(DebugPanel, SKIP)
 		await _expect("morning")
-		await _press(KEY_ENTER)
-		office = await _expect("office")
+		office = await _to_office()
 		if not office:
 			return
 	if not _check(office.chair_ready(), "the boss day was not completed"):
@@ -392,18 +405,20 @@ func _dismissal_path() -> void:
 		return
 	for _i in ceili(float(Balance.SUSPICION_MAX) / Balance.DEBUG_SUSPICION):
 		await _pick(DebugPanel, SUSPICION)
-	_check(GameState.run["suspicion"] == Balance.SUSPICION_MAX and GameState.run["roulette"], "no roulette pending")
+	_check(GameState.run["suspicion"] == Balance.SUSPICION_MAX, "suspicion is not at the maximum")
+	GameState.run["letter"] = {"reason": "rumors"}
 	await _pick(DebugPanel, SKIP)
 	if not await _expect("morning"):
 		return
-	_check(GameState.run["roulette"], "the roulette was lost overnight")
+	_check(not GameState.run["letter"].is_empty(), "the letter was lost overnight")
 	_check_save("before the roulette")
 	await _press(KEY_ENTER)
 	var roulette := await _expect("roulette")
 	if not roulette:
 		return
 	await _check_no_panel("on the roulette screen")
-	roulette.spin(0.999)  # "fire"
+	var share: Dictionary = roulette.share
+	roulette.spin(share["nothing"] + share["demote"] + share["fire"] * 0.5)
 	_check(roulette.outcome == "fire", "the forced result is not dismissal: " + roulette.outcome)
 	_check(not SaveManager.has_save(), "save left after dismissal")
 	_check(int(Stats.data["fired"]) == 1 and int(Stats.data["finals"]) == 1, "dismissal not in statistics")
@@ -417,7 +432,7 @@ func _dismissal_path() -> void:
 		return
 	_check(int(Stats.data["runs"]) == 3 and SaveManager.has_save(), "start over: no new run")
 	_check(GameState.level() == 0 and GameState.run["suspicion"] == 0 and GameState.run["day"] == 1
-		and GameState.run["name"] == "Max" and not GameState.run["roulette"], "start over: the run was not reset")
+		and GameState.run["name"] == "Max" and GameState.run["letter"].is_empty(), "start over: the run was not reset")
 	_check_save("after starting over")
 	# the statistics survive a restart of the game
 	Stats.load_stats()

@@ -21,45 +21,38 @@
 ## Управление
 | Клавиша | Действие |
 |---|---|
-| WASD или стрелки | ходить, выбирать пункты меню |
-| E или пробел | действие |
-| Esc | пауза (там же «закончить рабочий день») |
+| WASD или стрелки | ходить, выбирать пункты меню, листать витрину |
+| E, пробел или Enter | действие, пропуск перехода после работы |
+| Esc | пауза в офисе (там же «закончить рабочий день»), закрыть окно на улице |
 | M | выключить и включить звук |
 
 Кратко об игре: бери поручения у коллег со знаком «!», сдавай их в срок и выполняй дневную норму.
-Репутация даёт повышения, три выговора — увольнение.
+Репутация даёт повышения, но без нужных костюма и часов она упирается в замок. Не пропускай обед,
+следи за ворами, три выговора — увольнение.
 
 ## Настройки
-Меню **Settings** (в главном меню, в паузе офиса и на улице):
+Меню **Настройки** (в главном меню, в паузе офиса и на улице):
 
-- **Graphics: high / low** — качество графики. На слабом компьютере выбирай `low`.
+- **Графика: высокое / среднее** — качество. На слабом компьютере выбирай «среднее».
 - Звук, громкость, полный экран.
-- **Language** (только в главном меню) — English (по умолчанию) или русский.
+- **Отладочная панель** — вкл/выкл.
+- **Язык** (только в главном меню) — русский (по умолчанию) или английский.
 
 Выбор запоминается в `%APPDATA%\Godot\app_userdata\Clerk\settings.json`. Значения по умолчанию —
-в `data/settings.json`. Что именно выключает каждое качество, и отдельные эффекты —
-`data/effects.json`.
+в `data/settings.json`. Что выключает каждое качество, и отдельные эффекты — `data/effects.json`.
+Сколько прохожих и машин на улице при каждом качестве — `data/street.json`.
 
 ## Отладочная панель
-Скрытая панель для проверки: пропустить день, добавить репутацию, деньги или подозрения, перейти
-на любой этаж. По умолчанию выключена.
+Для проверки: пропустить день, добавить репутацию, деньги или подозрения, перейти на любой этаж.
+По умолчанию выключена. Включи её в настройках, затем в офисе, на улице или утром нажми **F12**
+или клавишу **`** (под Esc). Esc закрывает панель.
 
-1. Запусти игру один раз и поменяй любую настройку (например, громкость), чтобы файл настроек
-   появился. Потом открой его:
-
-```powershell
-notepad "$env:APPDATA\Godot\app_userdata\Clerk\settings.json"
-```
-
-2. Добавь строку `"debug_panel": true,` сразу после первой скобки `{` и сохрани. Перезапуск не нужен.
-3. В офисе, на улице или утром нажми **F12** или клавишу **`** (под Esc). Esc закрывает панель.
-
-Чтобы выключить, поставь `false` или удали строку. Забеги с панелью тоже попадают в статистику.
+Панель меняет текущее сохранение, а такие забеги тоже попадают в статистику.
 
 ## Сборка для Windows
 В проекте есть настройка экспорта **Windows Desktop**. Нужны шаблоны экспорта Godot 4.7.2
 (в редакторе: **Editor → Manage Export Templates → Download and Install**). Из PowerShell в папке
-проекта:
+проекта (запущенную `Clerk.exe` сначала закрой):
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --export-release "Windows Desktop" build/Clerk.exe
@@ -68,23 +61,24 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 Получится один файл `build\Clerk.exe`. Папка `build` в git не попадает.
 
 ## Проверки
-Все команды — из PowerShell в папке проекта; в конце вывода должно быть `OK`.
+Из PowerShell в папке проекта; в конце вывода должно быть `OK`, а в выводе не должно быть
+`SCRIPT ERROR`.
 
 ```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/test_runner.tscn
+& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/test_runner.tscn --quit-after 100000
 ```
 
 ```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn
+& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn --quit-after 1000000
 ```
 
 ```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/debug_run.tscn
+& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/debug_run.tscn --quit-after 20000000
 ```
 
-Первая проверяет части игры, вторая проходит всю игру от меню до финала, третья — путь через
-отладочную панель до финала и увольнение через рулетку. Баланс измеряют `tests/balance_sim.tscn`
-и `tests/walkthrough.tscn` (подробности — в [CLAUDE.md](CLAUDE.md)).
+Первая проверяет части игры, вторая проходит игру от меню до финала, третья — путь через
+отладочную панель и увольнение. Остальные проверки по частям игры — `tests/check_*.tscn`, баланс —
+`tests/balance_sim.tscn` и `tests/walkthrough.tscn` (подробности — в [CLAUDE.md](CLAUDE.md)).
 
 ## Документы
 - [PROGRESS.md](PROGRESS.md) — что сделано и что проверить.
