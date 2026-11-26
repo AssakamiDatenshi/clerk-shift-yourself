@@ -23,11 +23,17 @@ PowerShell из корня репозитория:
 
     & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn
 
+Быстрая проверка баланса и прогон дней в самой игре (этаж с нуля, число дней):
+
+    & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/balance_sim.tscn
+
+    & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/walkthrough.tscn -- 0 2
+
 ## Структура
 - `scenes/` — сцены (минимальные .tscn: корневой узел + скрипт, интерфейс строится кодом)
 - `scripts/` — игрок, сотрудники, помощник, задачи, шкалы, подозрения, экраны
 - `data/` — `texts_ru.json` и `texts_en.json` (все тексты), `balance.gd` (все числа),
-  должности, сотрудники, карты этажей
+  `palettes.json` (цвета этажей), должности, сотрудники, карты этажей
 - `assets/` — спрайты, звуки, шрифты (если файла нет, рисуется заглушка из кода)
 - `autoload/` — синглтоны: состояние забега, сохранения, статистика, звук, тексты, арт
 - `tests/` — автоматические проверки и снимки экрана
