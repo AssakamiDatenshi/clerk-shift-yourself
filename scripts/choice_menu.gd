@@ -1,25 +1,52 @@
 extends VBoxContainer
 ## Vertical list of options: arrows/WASD to move, action key or mouse to choose.
 ## Option: {"text": String, "call": Callable, "enabled": bool (optional)}
-## "centered" and "mouse_only" are set before setup().
+## "centered" and "mouse_only" are set before setup(). The selected line carries a lit bar
+## that glides to it.
 
 const UI := preload("res://scripts/ui.gd")
+const UITheme := preload("res://scripts/ui_theme.gd")
+const INDENT := 14.0       # room for the marker left of an option
+const PADDING := 5         # a row is this much higher than its letters
 
 var options: Array = []
 var index := 0
 var rows: Array = []
 var centered := false    # rows are centred in the width of the list
 var mouse_only := false  # the keyboard belongs to somebody else (a text field)
+var _letters := 11
+var _bar := Rect2()      # the lit bar as drawn now
+var _time := 0.0
+var _nudge := 0.0        # a short kick after a choice that cannot be made
 
 
-func setup(new_options: Array, font_size: int = 11) -> void:
+## Height one option takes in a list "width" wide.
+static func row_height(text: String, width: float, font_size: int = 11, padding: int = PADDING) -> float:
+	var letters: int = Art.text_size(font_size)
+	if Art.text_width(text, font_size) <= width - INDENT - 6.0:
+		return letters + padding
+	return UI.text_height(text, width - INDENT - 6.0, font_size) + padding
+
+
+func setup(new_options: Array, font_size: int = 11, padding: int = PADDING, gap: int = 1) -> void:
 	options = new_options
-	add_theme_constant_override("separation", 1)
+	_letters = Art.text_size(font_size)
+	add_theme_constant_override("separation", gap)
 	var width := size.x
 	for i in options.size():
+		var text := str(options[i]["text"])
+		var height := row_height(text, width, font_size, padding)
+		var wraps := height > _letters + padding
 		var row := UI.label(self, "", Vector2.ZERO, Vector2.ZERO, font_size,
 			UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT)
-		row.custom_minimum_size = Vector2(width, Art.text_size(font_size) + 3)
+		if wraps:
+			row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.custom_minimum_size = Vector2(width, height)
+		var style := StyleBoxEmpty.new()
+		if not centered:
+			style.content_margin_left = INDENT
+		row.add_theme_stylebox_override("normal", style)
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.mouse_entered.connect(_hover.bind(i))
 		row.gui_input.connect(_clicked.bind(i))
@@ -36,15 +63,59 @@ func _enabled(i: int) -> bool:
 
 func _refresh() -> void:
 	for i in rows.size():
-		var selected: bool = i == index
-		if centered:
-			rows[i].text = ("> %s <" if selected else "%s") % str(options[i]["text"])
-		else:
-			rows[i].text = ("> " if selected else "   ") + str(options[i]["text"])
-		var color := UI.ACCENT if selected else UI.TEXT
+		rows[i].text = str(options[i]["text"])
+		var color := UITheme.TEXT
+		if i == index:
+			color = Color.WHITE
 		if not _enabled(i):
-			color = UI.DIM.darkened(0.2)
+			color = Color("6d6a82")
 		rows[i].add_theme_color_override("font_color", color)
+	queue_redraw()
+
+
+## Where the bar of the selected row belongs.
+func _target() -> Rect2:
+	if index >= rows.size():
+		return Rect2()
+	var row: Label = rows[index]
+	if not centered:
+		return Rect2(row.position, row.size)
+	var wide := minf(row.size.x, Art.text_width(row.text, _letters) + 44.0)
+	return Rect2(row.position + Vector2(floorf((row.size.x - wide) / 2.0), 0), Vector2(wide, row.size.y))
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_nudge = maxf(0.0, _nudge - delta * 4.0)
+	var target := _target()
+	if _bar.size == Vector2.ZERO or not Effects.on("ui_animations"):
+		_bar = target
+	else:
+		var glide := 1.0 - exp(-delta * 24.0)
+		_bar = Rect2(_bar.position.lerp(target.position, glide), _bar.size.lerp(target.size, glide))
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _bar.size.y <= 0.0 or index >= options.size() or not _enabled(index):
+		return
+	var accent := UITheme.accent()
+	var box := Rect2(_bar.position.round(), _bar.size.round())
+	box.position.x += roundf(sin(_nudge * TAU * 2.0) * 3.0)
+	UITheme.chamfer(self, box, accent, 2)
+	UITheme.chamfer(self, box.grow(-1), accent.darkened(0.68), 1)
+	draw_rect(Rect2(box.position + Vector2(2, 1), Vector2(box.size.x - 4, 1)), Color(1, 1, 1, 0.16))
+	var sway := roundf(absf(sin(_time * 4.0)) * 2.0) if Effects.on("ui_animations") else 0.0
+	var middle := box.position.y + floorf(box.size.y / 2.0)
+	_marker(Vector2(box.position.x + 4.0 + sway, middle), 1.0, accent)
+	if centered:
+		_marker(Vector2(box.end.x - 4.0 - sway, middle), -1.0, accent)
+
+
+## A small triangle pointing right (way 1) or left (way -1).
+func _marker(at: Vector2, way: float, color: Color) -> void:
+	for i in 4:
+		draw_rect(Rect2(at.x + way * i - (1.0 if way < 0.0 else 0.0), at.y - 3 + i, 1, 7 - i * 2), color)
 
 
 func _move(step: int) -> void:
@@ -59,14 +130,21 @@ func _move(step: int) -> void:
 
 
 func choose() -> void:
-	if index < options.size() and _enabled(index):
-		Sound.play("click")
-		options[index]["call"].call()
+	if index >= options.size():
+		return
+	if not _enabled(index):
+		_nudge = 1.0
+		return
+	Sound.play("click")
+	var action: Variant = options[index].get("call")
+	if action is Callable and action.is_valid():
+		action.call()
 
 
 func _hover(i: int) -> void:
-	if _enabled(i):
+	if _enabled(i) and i != index:
 		index = i
+		Sound.play("tick")
 		_refresh()
 
 

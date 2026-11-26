@@ -1,8 +1,11 @@
 extends RefCounted
 ## Assignments of one working day: offers, steps, deadlines, rewards.
-## A step is {"person": id} (walk up to someone) or {"object": name, "game": name}.
+## A step is {"person": id} (walk up to someone) or {"object": name, "game": name}; "carry"
+## says the hero holds papers or a cup during it, "text" names its line in the list.
 
 signal notify(text: String, good: bool)
+
+const FloorMap := preload("res://scripts/floor_map.gd")
 
 var level := 0
 var people: Array = []     # person info dictionaries present today (see staff.gd)
@@ -14,6 +17,7 @@ var late := 0
 var earned := 0            # money already paid today
 var ledger := 0            # intern money, paid only if the quota is met
 var offer_timer := 0.0
+var objects: Dictionary = {}   # names of the things this floor has
 var last_done: Dictionary = {}   # the task whose credit a thief may claim
 var _uid := 0
 
@@ -21,6 +25,11 @@ var _uid := 0
 func setup(at_level: int, present: Array) -> void:
 	level = at_level
 	people = present
+	var map := FloorMap.new()
+	map.load_floor(GameState.position_floor(level))
+	objects = {}
+	for object in map.objects.values():
+		objects[object] = true
 	for _i in Balance.FIRST_OFFERS:
 		add_offer()
 	offer_timer = Balance.OFFER_INTERVAL[level]
@@ -40,6 +49,7 @@ func update(delta: float) -> void:
 		if offers.size() < Balance.MAX_OFFERS:
 			add_offer()
 	for task in active.duplicate():
+		_run_copier(task, delta)
 		if task.get("with_assistant", false):
 			continue  # delivered by the assistant, the deadline is already met
 		task["time_left"] -= delta
@@ -47,9 +57,36 @@ func update(delta: float) -> void:
 			_fail(task)
 
 
+## The copier goes on working while the hero is somewhere else.
+func _run_copier(task: Dictionary, delta: float) -> void:
+	if copier_phase(task) != "wait":
+		return
+	var state: Dictionary = task["copier"]
+	state["wait"] = float(state["wait"]) - delta
+	if state["wait"] <= 0.0:
+		state["phase"] = "take"
+		Sound.play("done")
+		notify.emit(Texts.t("work.copies_ready"), true)
+
+
+## "place", "count", "wait" or "take" while the task is at the copier, otherwise "".
+func copier_phase(task: Dictionary) -> String:
+	if not task.has("copier") or step_of(task).get("game", "") != "copier":
+		return ""
+	return task["copier"]["phase"]
+
+
 func _random_person(excluded: Array) -> String:
 	var pool := people.filter(func(info): return not excluded.has(info["id"]))
 	return "" if pool.is_empty() else str(pool.pick_random()["id"])
+
+
+## Has this floor what an assignment of the type needs?
+func possible(type: String) -> bool:
+	for object in Balance.TASKS[type]["objects"]:
+		if not objects.has(object):
+			return false
+	return not people.is_empty()
 
 
 ## Builds a new offer from a random person (or the given one).
@@ -60,39 +97,92 @@ func add_offer(type: String = "", giver: String = "") -> Dictionary:
 	if giver.is_empty():
 		return {}
 	if type.is_empty():
-		type = (Balance.LEVEL_TASKS[level] as Array).pick_random()
+		var pool: Array = (Balance.LEVEL_TASKS[level] as Array).filter(possible)
+		if pool.is_empty():
+			return {}
+		type = pool.pick_random()
 	var task := make_task(type, giver)
 	offers.append(task)
 	appeared += 1
 	return task
 
 
+## One step: to a colleague or to a thing (then game names the mini-game, if any).
+func _step(text: String, target: Dictionary, carry: bool, game: String = "") -> Dictionary:
+	var step := {"text": text, "carry": carry}
+	if not game.is_empty():
+		step["game"] = game
+	step.merge(target)
+	return step
+
+
 func make_task(type: String, giver: String) -> Dictionary:
 	var rules: Dictionary = Balance.TASKS[type]
+	var other := _random_person([giver])   # the colleague the assignment names
+	if other.is_empty():
+		other = giver
+	var back := {"person": giver, "back": true}
+	var subject := other
 	var steps: Array = []
-	var subject := ""
 	match type:
 		"deliver":
-			steps = [{"person": _random_person([giver])}]
+			steps = [_step("deliver", {"person": other}, true)]
 		"sort":
-			steps = [{"object": "shelf"}, {"object": "sort_table", "game": "sort"}]
+			# without a sorting table the papers are sorted on the hero's own desk
+			var table := "sort_table" if objects.is_empty() or objects.has("sort_table") else "my_desk"
+			steps = [_step(table, {"object": table}, true, "sort"),
+				_step("sort_archive", {"object": "shelf"}, true),
+				_step("sort_deliver", {"person": other}, true)]
+		"archive":
+			steps = [_step("archive", {"object": "shelf"}, true, "file")]
+		"copier":
+			steps = [_step("copier", {"object": "copier"}, true, "copier"),
+				_step("copies", {"person": other}, true)]
 		"report":
-			steps = [{"object": "my_desk", "game": "report"}]
+			steps = [_step("report", {"object": "my_desk"}, false, "report"), _step("report_back", back, true)]
+		"phone":
+			steps = [_step("phone", {"object": "phone"}, false, "phone")]
+		"coffee":
+			subject = _coffee_drinker(giver, other)
+			steps = [_step("coffee", {"object": "coffee"}, false, "coffee"),
+				_step("coffee_to", {"person": subject}, true)]
+		"printer":
+			var trouble: String = ["paper", "jam"].pick_random()
+			steps = [_step(trouble, {"object": "printer"}, false, trouble), _step("printout", back, true)]
 		"sign":
-			var first := _random_person([giver])
-			var second := _random_person([giver, first])
-			steps = [{"person": first}, {"person": second}, {"person": giver, "back": true}]
+			steps = [_step("sign", {"person": other}, true),
+				_step("stamp", {"object": "stamp_desk"}, true, "stamp"), _step("sign_back", back, true)]
 		"meeting":
-			steps = [{"object": "meeting_table", "game": "meeting"}]
+			steps = [_step("invite", {"person": other}, false),
+				_step("meeting", {"object": "meeting_table"}, false, "meeting")]
+		"contract":
+			steps = [_step("contract", {"object": "meeting_table"}, true, "contract"),
+				_step("contract_back", back, true)]
 		"decision":
-			subject = _random_person([giver])
-			steps = [{"object": "my_desk", "game": "decision"}]
+			steps = [_step("decision", {"object": "my_desk"}, false, "decision")]
 	# the higher the floor, the tighter the deadline
 	var seconds := roundf(float(rules["time"]) * float(Balance.LEVEL_TIME_MULT[level]))
 	_uid += 1
 	return {"uid": _uid, "type": type, "giver": giver, "subject": subject, "steps": steps, "step": 0,
-		"time": seconds, "time_left": seconds,
-		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level]), "rep": int(rules["rep"])}
+		"time": seconds, "time_left": seconds, "carry": false, "scores": [],
+		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level]), "rep": roundi(rules["rep"] * Balance.LEVEL_REP_MULT[level])}
+
+
+## Coffee is often wanted by the bosses of the floor.
+func _coffee_drinker(giver: String, other: String) -> String:
+	var bosses := people.filter(func(info): return info["key"] and info["id"] != giver)
+	if not bosses.is_empty() and randf() < Balance.COFFEE_KEY_CHANCE:
+		return bosses.pick_random()["id"]
+	return other
+
+
+## Sets what the hero holds for the current step of a task in work.
+func hold(task: Dictionary) -> void:
+	if not active.has(task) or task.get("with_assistant", false):
+		task["carry"] = false
+		return
+	# once the original is in the machine the hands are empty until the copies are taken
+	task["carry"] = bool(step_of(task).get("carry", false)) and copier_phase(task) in ["", "place"]
 
 
 func offer_from(id: String) -> Dictionary:
@@ -108,6 +198,7 @@ func take(offer: Dictionary) -> bool:
 		return false
 	offers.erase(offer)
 	active.append(offer)
+	hold(offer)
 	return true
 
 
@@ -119,6 +210,7 @@ func trap(giver: String) -> bool:
 	task["time"] *= Balance.TRAP_TIME_MULT
 	task["time_left"] = task["time"]
 	active.append(task)
+	hold(task)
 	appeared += 1
 	notify.emit(Texts.t("tasks.trap"), false)
 	return true
@@ -136,11 +228,27 @@ func task_for_person(id: String) -> Dictionary:
 	return {}
 
 
+## The task to continue at a thing; one that only waits for the copier comes last.
 func task_for_object(object: String) -> Dictionary:
+	var waiting: Dictionary = {}
 	for task in active:
-		if step_of(task).get("object", "") == object:
+		if step_of(task).get("object", "") != object:
+			continue
+		if copier_phase(task) != "wait":
 			return task
-	return {}
+		waiting = task
+	return waiting
+
+
+## Is there something to do at this thing right now?
+func object_wanted(object: String) -> bool:
+	var task := task_for_object(object)
+	return not task.is_empty() and copier_phase(task) != "wait"
+
+
+## Is a call waiting for an answer?
+func ringing() -> bool:
+	return active.any(func(task): return step_of(task).get("game", "") == "phone")
 
 
 ## Deliveries that the assistant can carry.
@@ -151,64 +259,93 @@ func carryable() -> Array:
 
 func title(task: Dictionary) -> String:
 	var step := step_of(task)
-	var who: String = person(step.get("person", "")).get("name", "")
-	match task["type"]:
-		"deliver":
-			return Texts.t("tasks.deliver", {"target": who})
-		"sort":
-			return Texts.t("tasks.sort_%d" % (task["step"] + 1))
-		"sign":
-			return Texts.t("tasks.sign_back" if step.get("back", false) else "tasks.sign", {"target": who})
-		"decision":
-			return Texts.t("tasks.decision", {"target": person(task["subject"]).get("name", "")})
-	return Texts.t("tasks." + task["type"])
+	var key: String = step["text"]
+	var phase := copier_phase(task)
+	if phase == "wait" or phase == "take":
+		key = "copier_" + phase
+	var id: String = step.get("person", task["subject"])
+	return Texts.t("work.step." + key, {"target": person(id).get("name", "")})
 
 
 func offer_text(task: Dictionary) -> String:
-	var args := {}
-	if task["type"] == "deliver":
-		args["target"] = person(step_of(task)["person"]).get("name", "")
-	elif task["type"] == "sign":
-		args["target"] = "%s, %s" % [person(task["steps"][0]["person"]).get("name", ""),
-			person(task["steps"][1]["person"]).get("name", "")]
-	elif task["type"] == "decision":
-		args["target"] = person(task["subject"]).get("name", "")
-	return Texts.t("tasks.offer_" + task["type"], args) + "\n" \
-		+ Texts.t("tasks.offer_terms", {"time": int(task["time"]), "pay": task["pay"]})
+	var args := {"target": person(task["subject"]).get("name", ""), "time": int(task["time"]), "pay": task["pay"]}
+	# work with a mini-game pays by its quality
+	var graded: bool = task["steps"].any(func(step): return not step.get("game", "") in ["", "decision"])
+	return Texts.t("work.offer." + str(task["type"]), args) + "\n" \
+		+ Texts.t("work.terms_graded" if graded else "tasks.offer_terms", args)
 
 
-## The current step is done.
-func advance(task: Dictionary) -> void:
+## How well the mini-games of a task were played: the grade {"name", "mult"}, or empty for
+## a task without any.
+func grade(task: Dictionary) -> Dictionary:
+	var scores: Array = task.get("scores", [])
+	if scores.is_empty():
+		return {}
+	var sum := 0.0
+	for score in scores:
+		sum += float(score)
+	return grade_of(sum / scores.size())
+
+
+func grade_of(quality: float) -> Dictionary:
+	for entry in Balance.QUALITY_GRADES:
+		if quality >= float(entry[0]) - 0.001:
+			return {"name": entry[1], "mult": float(entry[2])}
+	return {}
+
+
+## The current step is done; quality 0..1 is given by a mini-game.
+func advance(task: Dictionary, quality: float = -1.0) -> void:
 	if not active.has(task):
 		return
+	var shown := ""
+	if quality >= 0.0:
+		task["scores"].append(clampf(quality, 0.0, 1.0))
+		shown = grade_of(quality)["name"]
+	if task["step"] + 1 >= task["steps"].size():
+		_complete(task)
+		return
 	task["step"] += 1
-	if task["step"] < task["steps"].size():
-		Sound.play("paper")
+	hold(task)
+	Sound.play("paper")
+	if shown.is_empty():
 		notify.emit(Texts.t("tasks.step", {"title": title(task)}), true)
 	else:
-		_complete(task)
+		notify.emit(Texts.t("work.step_graded", {"grade": Texts.t("work.grade." + shown), "title": title(task)}),
+			shown != "poor")
 
 
+## Pays for a task; "pay" and "rep" of the task become what was really earned.
 func _complete(task: Dictionary) -> void:
 	active.erase(task)
 	last_done = task
 	done += 1
+	task["carry"] = false
 	GameState.count("tasks")
 	GameState.count("ontime")
+	var result := grade(task)
+	if not result.is_empty():
+		task["pay"] = roundi(task["pay"] * result["mult"])
+		task["rep"] = maxi(1, roundi(task["rep"] * result["mult"]))
 	var rep := GameState.add_rep(task["rep"])
 	Sound.play("done")
+	var args := {"rep": rep, "pay": task["pay"]}
+	var key := "tasks.done" if level == 0 else "tasks.done_pay"
+	if not result.is_empty():
+		args["grade"] = Texts.t("work.grade." + str(result["name"]))
+		key = "work.done" if level == 0 else "work.done_pay"
 	if level == 0:
 		ledger += task["pay"]
-		notify.emit(Texts.t("tasks.done", {"rep": rep}), true)
 	else:
 		earned += task["pay"]
 		GameState.add_money(task["pay"])
-		notify.emit(Texts.t("tasks.done_pay", {"rep": rep, "pay": task["pay"]}), true)
+	notify.emit(Texts.t(key, args), result.get("name", "") != "poor")
 
 
 func _fail(task: Dictionary) -> void:
 	var text := Texts.t("tasks.late", {"title": title(task)})
 	active.erase(task)
+	task["carry"] = false
 	late += 1
 	GameState.count("late")
 	GameState.add_rep(Balance.LATE_REP)
@@ -239,6 +376,7 @@ func steal_task() -> Dictionary:
 		return {}
 	var task: Dictionary = open.pick_random()
 	active.erase(task)
+	task["carry"] = false
 	return task
 
 
@@ -251,6 +389,7 @@ func finish_day() -> Dictionary:
 		late += 1
 		GameState.count("failed")
 		GameState.add_rep(Balance.UNFINISHED_REP)
+		task["carry"] = false
 	active.clear()
 	offers.clear()
 	var paid := earned

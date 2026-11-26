@@ -2,6 +2,8 @@ extends Control
 ## Loading screen: papers rain on a nerd sitting at a computer.
 
 const UI := preload("res://scripts/ui.gd")
+const UITheme := preload("res://scripts/ui_theme.gd")
+const DrawNode := preload("res://scripts/draw_node.gd")
 const DURATION := 4.0
 const NEXT_SCENE := "office"
 
@@ -13,9 +15,21 @@ var done := false
 func _ready() -> void:
 	Sound.ambience("office")
 	var tips: Array = Texts.raw("loading.tips")
-	UI.label(self, Texts.t("loading.title"), Vector2(0, 22), Vector2(640, 20), 16, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-	UI.label(self, tips.pick_random(), Vector2(0, 50), Vector2(640, 14), 11, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	UI.label(self, Texts.t("loading.skip"), Vector2(0, 336), Vector2(640, 14), 11, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	# a window keeps the words readable among the falling papers
+	var head: Node2D = DrawNode.make(self, func(ci: CanvasItem):
+		UITheme.window(ci, Rect2(100, 12, 440, 58))
+		UITheme.stripes(ci, Rect2(112, 22, 44, 10))
+		UITheme.stripes(ci, Rect2(484, 22, 44, 10)))
+	head.z_index = 1
+	var words: Array = [
+		UI.label(self, Texts.t("loading.title"), Vector2(0, 19), Vector2(640, 20), 16, UITheme.accent(),
+			HORIZONTAL_ALIGNMENT_CENTER),
+		UI.label(self, tips.pick_random(), Vector2(0, 49), Vector2(640, 14), 11, UITheme.TEXT,
+			HORIZONTAL_ALIGNMENT_CENTER),
+		UI.label(self, Texts.t("loading.skip"), Vector2(0, 336), Vector2(640, 14), 11, UITheme.DIM,
+			HORIZONTAL_ALIGNMENT_CENTER)]
+	for word in words:
+		word.z_index = 2
 	for i in 46:
 		papers.append({"x": 200.0 + randf() * 210.0, "y": -40.0 - i * 24.0 * randf() - i * 6.0,
 			"speed": 90.0 + randf() * 70.0, "rest": 262.0 - minf(i * 1.6, 80.0) + randf() * 14.0, "landed": false,
@@ -51,7 +65,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 270, 640, 50), Color(0.16, 0.16, 0.2))
+	var colors := UITheme.colors()
+	draw_rect(Rect2(0, 0, 640, 360), colors["bg2"])
+	draw_rect(Rect2(0, 270, 640, 36), colors["bg"])
+	draw_rect(Rect2(0, 270, 640, 1), colors["accent"])
 	var shake := Vector2(2, 0) if int(time * 6) % 2 == 0 else Vector2.ZERO
 	# the nerd and the desk, drawn at triple size
 	draw_set_transform(Vector2(260, 128), 0.0, Vector2(3, 3))
@@ -68,6 +85,4 @@ func _draw() -> void:
 		draw_set_transform(Vector2(paper["x"] + sway + 16, paper["y"] + 16).round(), turn, Vector2(width, 1))
 		Art.draw_tile(self, "paper", Vector2(-16, -16))
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(110, 16, 420, 54), Color(0.04, 0.04, 0.06, 0.9))  # keeps the words readable
-	draw_rect(Rect2(170, 308, 300, 10), Color(0.2, 0.2, 0.26))
-	draw_rect(Rect2(172, 310, 296 * clampf(time / DURATION, 0.0, 1.0), 6), UI.ACCENT)
+	UITheme.bar(self, Rect2(172, 314, 296, 8), time / DURATION, colors["accent"], 12)

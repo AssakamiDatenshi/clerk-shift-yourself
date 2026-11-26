@@ -66,6 +66,43 @@ static func missing() -> Array:
 	return KINDS.filter(func(kind): return tier(kind) < required(kind))
 
 
+## The model that reaches a tier most cheaply: an owned one if there is one.
+static func cheapest(kind: String, wanted_tier: int) -> String:
+	var best := ""
+	var best_price := INF
+	var best_tier := 999
+	for model in models(kind):
+		if int(model["tier"]) < wanted_tier:
+			continue
+		var price := price_of(kind, model["id"])
+		if price < best_price or price == best_price and int(model["tier"]) < best_tier:
+			best = model["id"]
+			best_price = price
+			best_tier = model["tier"]
+	return best
+
+
+## Is the reputation standing at its ceiling because of the clothes or the watch?
+static func capped() -> bool:
+	return not missing().is_empty() and int(GameState.run["rep"]) >= rep_cap()
+
+
+## What the position asks for in one kind, with the cheapest way to get it, or "" if the hero
+## has it.
+static func need_text(kind: String) -> String:
+	if not missing().has(kind):
+		return ""
+	var id := cheapest(kind, required(kind))
+	var key := "wardrobe.wear_" if owns(kind, id) else "wardrobe.need_"
+	return Texts.t(key + kind, {"item": title(kind, id), "n": price_of(kind, id)})
+
+
+## Everything that is missing for the next promotion, in one line, or "".
+static func lacking_text() -> String:
+	var parts: Array = missing().map(func(kind): return need_text(kind))
+	return "" if parts.is_empty() else Texts.t("wardrobe.need", {"list": "; ".join(parts)})
+
+
 ## While something is missing the reputation stops just short of the next position.
 static func rep_cap() -> int:
 	return GameState.threshold(GameState.level() + 1) - 1

@@ -8,8 +8,14 @@ const OBJECTS := {
 	"K": "red_chair", "~": "roof_edge", "O": "printer", "H": "cooler", "F": "coffee", "B": "boxes",
 	"Q": "paper_stack", "L": "lamp", "U": "cabinet", "J": "sofa", "V": "window", "N": "board", "Y": "clock",
 	"Z": "door", "I": "sign", "X": "copier", "h": "phone", "t": "stamp_desk", "r": "reception", "n": "bin",
+	# furniture that only decorates the rooms
+	"k": "sink", "f": "fridge", "v": "vending", "o": "round_table", "j": "armchair", "u": "coat_rack",
+	"q": "side_table", "z": "flipchart", "e": "server", "i": "aquarium", "g": "globe", "x": "safe",
+	"y": "stationery", "l": "file_cart", "m": "bench", "p": "ficus", "A": "boiler",
 }
-const GROUNDS := {".": "floor", ",": "carpet", "^": "roof_floor", ":": "parquet", ";": "marble", "=": "kitchen"}
+# letters of data/floors/<floor>_ground.txt: what covers each cell
+const GROUNDS := {".": "floor", ",": "carpet", "^": "roof_floor", ":": "parquet", ";": "marble", "=": "kitchen",
+	"c": "concrete", "t": "tiles", "m": "meeting_carpet", "d": "deck", "l": "lino", "h": "herringbone"}
 const WALLS := ["wall", "window", "board", "clock", "door", "sign"]  # drawn as parts of a wall
 
 var width := 0
@@ -29,13 +35,12 @@ func load_floor(id: String) -> void:
 	var lines := text.replace("\r", "").strip_edges().split("\n")
 	height = lines.size()
 	width = lines[0].length()
+	var covering := FileAccess.get_file_as_string("res://data/floors/%s_ground.txt" % id) \
+		.replace("\r", "").strip_edges().split("\n")
 	for y in height:
-		var ground := "floor"
 		for x in width:
 			var symbol := lines[y][x] if x < lines[y].length() else "#"
 			var cell := Vector2i(x, y)
-			if GROUNDS.has(symbol):
-				ground = GROUNDS[symbol]
 			if OBJECTS.has(symbol):
 				objects[cell] = OBJECTS[symbol]
 			match symbol:
@@ -43,7 +48,8 @@ func load_floor(id: String) -> void:
 				"s": seats.append(cell)
 				"w": walker_spots.append(cell)
 				"a", "b": key_spots[symbol] = cell
-			grounds[cell] = ground
+			var ground := covering[y][x] if y < covering.size() and x < covering[y].length() else "."
+			grounds[cell] = GROUNDS.get(ground, "floor")
 	astar.region = Rect2i(0, 0, width, height)
 	astar.cell_size = Vector2(CELL, CELL)
 	astar.offset = Vector2(CELL, CELL) / 2.0

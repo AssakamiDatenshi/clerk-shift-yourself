@@ -1,55 +1,91 @@
 extends Control
-## Morning: the hero arrives at work and hears the news. News slides in line by line; the
-## announcement of a disappearance comes as a red banner. Nothing violent is shown.
+## Morning: the hero arrives at work and hears the news on the notice board. News slides in
+## line by line; the announcement of a disappearance comes as a red banner. What has to be
+## bought and a letter from the boss stand out by themselves. Nothing violent is shown.
 
 const UI := preload("res://scripts/ui.gd")
+const UITheme := preload("res://scripts/ui_theme.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
-const LINE := 22.0
+const DrawNode := preload("res://scripts/draw_node.gd")
+const LINE := 21.0          # step between two pieces of news when there is room
+const BOARD := Rect2(30, 54, 580, 180)   # the room for the board with the news
+const TEXT_LEFT := 62.0
+const TEXT_WIDTH := 530.0
 
 var time := 0.0
 var alarm_y := -1.0       # where the announcement banner is, -1 if there is none
 var alarm_delay := 0.0
-var plate: Rect2          # behind the button, as wide as its words need
+var _banner: Node2D
+var _banner_height := 20.0
 
 
 func _ready() -> void:
 	Sound.ambience("office")
 	var run: Dictionary = GameState.run
-	var title := UI.label(self, Texts.t("morning.title", {"n": run["day"]}), Vector2(0, 22), Vector2(640, 28), 20,
-		UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	var title := UI.label(self, Texts.t("morning.title", {"n": run["day"]}), Vector2(0, 18), Vector2(640, 28), 20,
+		UITheme.accent(), HORIZONTAL_ALIGNMENT_CENTER)
+	UI.outline(title)
 	UI.slide_in(title, 0.0, Vector2(0, -20))
-	var lines: Array = []
-	if int(run["car"]) > 0:
-		lines.append(Texts.t("morning.arrive", {"car": GameState.car_name()}))
-	else:
-		lines.append(Texts.t("morning.arrive_walk"))
-	lines.append_array(run["news"])
-	if GameState.after_morning() == "roulette":
-		lines.append(Texts.t("morning.roulette_soon"))
-	elif GameState.can_promote():
-		lines.append(Texts.t("morning.promotion_soon"))
-	var y := 66.0
+	var lines: Array = _news_lines()
+	var heights: Array = lines.map(func(item): return UI.text_height(item[0], TEXT_WIDTH))
+	var total := 0.0
+	for height in heights:
+		total += float(height)
+	var step := clampf(floorf((BOARD.size.y - 12.0 - total) / maxi(1, lines.size())), 1.0, LINE - 11.0)
+	var tall := total + step * lines.size() + 10.0
+	var top := BOARD.position.y + floorf(maxf(0.0, BOARD.size.y - tall) / 2.0)
+	UI.window(self, Vector2(BOARD.position.x, top), Vector2(BOARD.size.x, tall))
+	# the red banner of an announcement lies on the board, under the words
+	_banner = DrawNode.make(self, _draw_banner)
+	var y := top + 5.0 + floorf(step / 2.0)
 	for i in lines.size():
-		var alarm: bool = lines[i] == run.get("alarm", "")
+		var alarm: bool = lines[i][1] == "warn"
 		if alarm:
-			y += 6.0
 			alarm_y = y
 			alarm_delay = 0.15 + i * 0.22
-		var line := UI.label(self, lines[i], Vector2(40, y), Vector2(560, 14), 11,
-			Color.WHITE if alarm else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		line.z_index = 1
-		UI.slide_in(line, 0.15 + i * 0.22, Vector2(-60 if alarm else 0, 0 if alarm else 10))
-		y += LINE + (6.0 if alarm else 0.0)
+			_banner_height = float(heights[i]) + 6.0
+		var strip := Control.new()
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(strip)
+		var tone: Color = lines[i][2]
+		var mark := UITheme.accent() if tone == UITheme.TEXT else tone
+		UI.icon(strip, lines[i][1], Vector2(TEXT_LEFT - 18.0, y + 1), Color("ff9aa4") if alarm else mark)
+		UI.label(strip, lines[i][0], Vector2(TEXT_LEFT, y), Vector2(TEXT_WIDTH, heights[i]), 11, tone)
+		UI.slide_in(strip, 0.15 + i * 0.22, Vector2(-60 if alarm else 0, 0 if alarm else 10))
+		y += float(heights[i]) + step
+	var width := maxf(160.0, 2.0 * ceilf(Art.text_width(Texts.t("morning.go"), 14) / 2.0) + 56.0)
+	UI.window(self, Vector2(320.0 - width / 2.0 - 6.0, 236), Vector2(width + 12.0, 37))
 	var menu := ChoiceMenu.new()
 	menu.centered = true
 	add_child(menu)
-	var width := maxf(120.0, 2.0 * ceilf(Art.text_width("> %s <" % Texts.t("morning.go"), 14) / 2.0) + 20.0)
-	plate = Rect2(320.0 - width / 2.0, 239, width, 31)
-	menu.position = Vector2(plate.position.x, 242)
+	menu.position = Vector2(320.0 - width / 2.0, 241)
 	menu.size = Vector2(width, 0)
 	menu.setup([{"text": Texts.t("morning.go"), "call": proceed}], 14)
 	if alarm_y >= 0.0:
 		Sound.play("fail")
+
+
+## Today's pieces of news: [text, icon, colour].
+func _news_lines() -> Array:
+	var run: Dictionary = GameState.run
+	var lines: Array = []
+	if int(run["car"]) > 0:
+		lines.append([Texts.t("morning.arrive", {"car": GameState.car_name()}), "arrow", UITheme.TEXT])
+	else:
+		lines.append([Texts.t("morning.arrive_walk"), "arrow", UITheme.TEXT])
+	var need := Texts.t("morning.need").get_slice("{", 0)   # how the line about buying begins
+	for news in run["news"]:
+		if news == run.get("alarm", ""):
+			lines.append([news, "warn", Color.WHITE])
+		elif need.length() > 3 and str(news).begins_with(need):
+			lines.append([news, "lock", UITheme.WARN])
+		else:
+			lines.append([news, "star", UITheme.TEXT])
+	if GameState.after_morning() == "roulette":
+		lines.append([Texts.t("morning.roulette_soon"), "mail", UITheme.BAD])
+	elif GameState.after_morning() == "promotion":
+		lines.append([Texts.t("morning.promotion_soon"), "trophy", UITheme.GOLD])
+	return lines
 
 
 func proceed() -> void:
@@ -59,23 +95,25 @@ func proceed() -> void:
 func _process(delta: float) -> void:
 	time += delta
 	queue_redraw()
+	_banner.queue_redraw()
+
+
+func _draw_banner(ci: CanvasItem) -> void:
+	if alarm_y < 0.0:
+		return
+	var arrived := clampf((time - alarm_delay) * 3.0, 0.0, 1.0) if Effects.on("transitions") else 1.0
+	var width := 640.0 * arrived
+	var pulse := 0.5 + 0.5 * sin(time * 6.0) if Effects.on("ui_animations") else 1.0
+	ci.draw_rect(Rect2(0, alarm_y - 3, width, _banner_height), Color("7a0d18", 0.97))
+	ci.draw_rect(Rect2(0, alarm_y - 5, width, 2), Color("ff3040", 0.5 + 0.5 * pulse))
+	ci.draw_rect(Rect2(0, alarm_y - 3 + _banner_height, width, 2), Color("ff3040", 0.5 + 0.5 * pulse))
+	for i in int(width / 24.0):  # warning stripes at the edges
+		if i < 1 or i > 25:
+			ci.draw_rect(Rect2(i * 24 + 4, alarm_y - 1, 8, _banner_height - 4.0), Color("ff3040", 0.35))
 
 
 func _draw() -> void:
 	_draw_city()
-	if alarm_y >= 0.0:
-		var arrived := clampf((time - alarm_delay) * 3.0, 0.0, 1.0) if Effects.on("transitions") else 1.0
-		var width := 640.0 * arrived
-		var pulse := 0.5 + 0.5 * sin(time * 6.0) if Effects.on("ui_animations") else 1.0
-		draw_rect(Rect2(0, alarm_y - 5, width, 24), Color("7a0d18", 0.95))
-		draw_rect(Rect2(0, alarm_y - 7, width, 2), Color("ff3040", 0.5 + 0.5 * pulse))
-		draw_rect(Rect2(0, alarm_y + 19, width, 2), Color("ff3040", 0.5 + 0.5 * pulse))
-		for i in int(width / 24.0):  # warning stripes at the edges
-			if i < 2 or i > 24:
-				draw_rect(Rect2(i * 24 + 4, alarm_y - 2, 8, 18), Color("ff3040", 0.35))
-	# a dark plate keeps the button readable over the city
-	draw_rect(plate, Color("120c1a", 0.9))
-	draw_rect(plate, Color(UI.ACCENT, 0.6), false, 1.0)
 	var arrival := minf(1.0, time / 2.0)
 	var x := lerpf(-110.0, 400.0, arrival)
 	var run: Dictionary = GameState.run

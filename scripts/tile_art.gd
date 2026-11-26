@@ -4,9 +4,18 @@ extends RefCounted
 ## into the cell above (negative y).
 ##
 ## variant: the low 4 bits pick a random look, the rest is a mask of joined neighbours:
-## glass and roof_edge use UP/DOWN/LEFT/RIGHT, long tables use LEFT/RIGHT.
+## glass and roof_edge use UP/DOWN/LEFT/RIGHT, long tables use LEFT/RIGHT. For walls and the
+## things hanging on them the rest is the style of the room they face (STYLE_*).
+## Whatever is not drawn here is drawn by tile_extra.gd.
 
+const TileExtra := preload("res://scripts/tile_extra.gd")
 const INK := Color(0.07, 0.05, 0.1, 0.9)
+const STYLE_FLOOR := 0    # the usual wall of the floor
+const STYLE_TILE := 1     # tiled: kitchens and print rooms
+const STYLE_BRICK := 2    # bare bricks: store rooms
+const STYLE_WOOD := 3     # wooden panels
+const STYLE_ACCENT := 4   # painted in a strong colour: meeting rooms
+const STYLE_LIGHT := 5    # light panels: entrance halls
 const UP := 1
 const DOWN := 2
 const LEFT := 4
@@ -62,7 +71,8 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 	var mask := variant >> 4
 	variant &= 15
 	if tile.begins_with("decor_"):
-		_decor(ci, tile, p, level, variant, c)
+		if not TileExtra.draw(ci, tile, p, level, variant, c):
+			_decor(ci, tile, p, level, variant, c)
 		return
 	match tile:
 		# ------------------------------------------------------------ ground
@@ -152,7 +162,7 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 			_r(ci, p, 1, 0, 1, 32, Color(0, 0, 0, 0.18))
 		# ------------------------------------------------------------ walls
 		"wall":
-			_wall(ci, p, level, variant, c)
+			_wall(ci, p, level, variant, c, mask)
 		"wall_top":
 			var top: Color = c.call("wall_top")
 			_r(ci, p, 0, 0, 32, 32, top)
@@ -161,28 +171,10 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 			_r(ci, p, 6 + variant % 3 * 6, 8, 6, 1, top.lightened(0.08))
 			_r(ci, p, 14 - variant % 4 * 3, 21, 8, 1, top.darkened(0.12))
 		"window":
-			_wall(ci, p, level, variant, c)
-			_box(ci, p, 3, 4, 26, 19, c.call("trim"))
-			_r(ci, p, 5, 6, 22, 15, c.call("sky"))
-			_r(ci, p, 5, 14, 22, 7, c.call("sky_low"))
-			if level >= 2:  # a city behind the glass
-				for i in 4:
-					var h := 4 + (variant * 3 + i * 5) % 8
-					_r(ci, p, 6 + i * 6, 21 - h, 4, h, c.call("skyline_far"))
-					_r(ci, p, 7 + i * 6, 23 - h, 1, 1, c.call("window_warm"))
-			_r(ci, p, 15, 6, 2, 15, c.call("trim"))
-			_r(ci, p, 5, 6, 22, 1, Color(1, 1, 1, 0.5))
-			if level <= 2:  # venetian blinds
-				for row in 3:
-					_r(ci, p, 5, 8 + row * 3, 22, 1, Color(1, 1, 1, 0.22))
-			else:  # heavy curtains upstairs
-				for side in [2, 24]:
-					_r(ci, p, side, 3, 6, 21, c.call("sofa"))
-					_r(ci, p, side + 2, 4, 1, 19, c.call("sofa_dark"))
-				_r(ci, p, 1, 2, 30, 3, c.call("gold"))
-			_r(ci, p, 2, 23, 28, 2, c.call("trim"))
+			_wall(ci, p, level, variant, c, mask)
+			_window(ci, p, level, variant, c)
 		"board":
-			_wall(ci, p, level, variant, c)
+			_wall(ci, p, level, variant, c, mask)
 			_box(ci, p, 3, 5, 26, 18, c.call("cork"))
 			_box(ci, p, 6, 8, 7, 8, c.call("note_a"))
 			_box(ci, p, 16, 7, 9, 6, c.call("note_b"))
@@ -192,7 +184,7 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 			_r(ci, p, 7, 11, 5, 1, c.call("paper_ink"))
 			_r(ci, p, 7, 13, 4, 1, c.call("paper_ink"))
 		"clock":
-			_wall(ci, p, level, variant, c)
+			_wall(ci, p, level, variant, c, mask)
 			_oval(ci, p, 16, 14, 10, 10, INK)
 			_oval(ci, p, 16, 14, 9, 9, c.call("gold") if level >= 3 else c.call("metal"))
 			_oval(ci, p, 16, 14, 7, 7, c.call("clock_face"))
@@ -201,13 +193,13 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 			_r(ci, p, 15, 9, 2, 6, INK)
 			_r(ci, p, 16, 13, 5, 2, INK)
 		"door":
-			_wall(ci, p, level, variant, c)
+			_wall(ci, p, level, variant, c, mask)
 			_box(ci, p, 6, 4, 20, 28, c.call("door"))
 			_r(ci, p, 9, 8, 14, 9, c.call("door_dark"))
 			_r(ci, p, 9, 20, 14, 9, c.call("door_dark"))
 			_r(ci, p, 21, 18, 3, 2, c.call("window_warm"))
 		"sign":
-			_wall(ci, p, level, variant, c)
+			_wall(ci, p, level, variant, c, mask)
 			_box(ci, p, 5, 8, 22, 12, c.call("sign"))
 			_r(ci, p, 8, 11, 12, 2, c.call("door_dark"))
 			_r(ci, p, 8, 15, 9, 2, c.call("door_dark"))
@@ -256,6 +248,11 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 			else:
 				_box(ci, p, 7, 9, 18, 17, seat)
 				_r(ci, p, 10, 12, 12, 1, seat.lightened(0.35))
+				if variant % 3 == 1:  # a slatted back
+					for x in [11, 15, 19]:
+						_r(ci, p, x, 14, 2, 9, seat.darkened(0.3))
+				if variant % 5 == 3:  # a jacket hung over it
+					_box(ci, p, 5, 11, 8, 13, c.call("accent").darkened(0.4))
 		"sort_table":
 			_foot(ci, p)
 			_box(ci, p, 0, 8, 32, 17, c.call("sort_table"))
@@ -399,7 +396,65 @@ static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: 
 			for row in 3:
 				_r(ci, p, 10, 10 + row * 4, 12 - row * 2, 1, c.call("paper_ink"))
 		_:
-			_r(ci, p, 0, 0, 32, 32, Color.MAGENTA)
+			if not TileExtra.draw(ci, tile, p, level, variant, c):
+				_r(ci, p, 0, 0, 32, 32, Color.MAGENTA)
+
+
+## Windows differ in what is seen through them and in how the blinds hang.
+static func _window(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Callable) -> void:
+	var trim: Color = c.call("trim")
+	if level == 0:  # a basement window high under the ceiling: the pavement and passing feet
+		_box(ci, p, 3, 8, 26, 12, trim.darkened(0.2))
+		_r(ci, p, 5, 10, 22, 8, c.call("sky"))
+		_r(ci, p, 5, 15, 22, 3, c.call("concrete_line"))
+		if variant % 3 != 1:
+			for foot in [8 + variant % 5, 13 + variant % 5]:
+				_r(ci, p, foot, 11, 2, 4, INK)
+				_r(ci, p, foot - 1, 14, 4, 2, INK)
+		for x in [9, 15, 21]:  # the bars
+			_r(ci, p, x, 8, 1, 12, c.call("metal_dark"))
+		_r(ci, p, 2, 20, 28, 2, c.call("wall_top"))
+		return
+	_box(ci, p, 3, 9, 26, 17, trim)
+	var sky: Color = c.call("sky") if level < 4 else c.call("night_sky")
+	_r(ci, p, 5, 11, 22, 13, sky)
+	if level < 4:
+		_r(ci, p, 5, 18, 22, 6, c.call("sky_low"))
+	if level == 1 and variant % 2 == 0:  # a tree outside
+		_oval(ci, p, 11, 19, 6, 5, c.call("leaf"))
+		_oval(ci, p, 9, 17, 3, 2, c.call("leaf_light"))
+		_r(ci, p, 19, 14, 5, 2, Color(1, 1, 1, 0.7))
+	else:  # the city, higher floors see more of it
+		for i in 4:
+			var h := 3 + (variant * 3 + i * 5) % (4 + level)
+			_r(ci, p, 6 + i * 5, 24 - h, 4, h, c.call("skyline_far") if i % 2 else c.call("skyline_near"))
+			_r(ci, p, 7 + i * 5, 26 - h, 1, 1, c.call("window_warm"))
+		if level == 4:
+			_r(ci, p, 8 + variant % 12, 13, 1, 1, Color(1, 1, 1, 0.9))
+			_r(ci, p, 20, 12 + variant % 3, 1, 1, Color(1, 1, 1, 0.6))
+	_r(ci, p, 15, 11, 2, 13, trim)
+	_r(ci, p, 5, 11, 22, 1, Color(1, 1, 1, 0.5))
+	if level <= 2:  # blinds: raised, half down or tilted
+		match variant % 3:
+			0:
+				_r(ci, p, 5, 11, 22, 2, trim.darkened(0.15))
+			1:
+				for row in 4:
+					_r(ci, p, 5, 11 + row * 2, 22, 1, trim)
+				_r(ci, p, 24, 11, 1, 12, INK)
+			_:
+				for row in 6:
+					_r(ci, p, 5, 12 + row * 2, 22, 1, Color(trim, 0.65))
+	else:  # heavy curtains upstairs
+		for side in [2, 25]:
+			_r(ci, p, side, 9, 5, 18, c.call("sofa"))
+			_r(ci, p, side + 2, 10, 1, 16, c.call("sofa_dark"))
+			_r(ci, p, side, 19, 5, 2, c.call("gold"))
+		_r(ci, p, 1, 8, 30, 3, c.call("gold"))
+	_r(ci, p, 2, 26, 28, 2, trim)
+	if level >= 1 and variant % 4 == 3:  # a flower pot on the sill
+		_box(ci, p, 20, 22, 4, 4, c.call("pot"))
+		_oval(ci, p, 22, 20, 3, 2, c.call("leaf_light"))
 
 
 static func _floor(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Callable) -> void:
@@ -445,8 +500,12 @@ static func _floor(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Call
 				_r(ci, p, (variant * 9 + i * 11) % 26 + 3, (variant * 5 + i * 7) % 26 + 3, 2, 1, base.darkened(0.12))
 
 
-static func _wall(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Callable) -> void:
+static func _wall(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Callable,
+		style: int = STYLE_FLOOR) -> void:
 	var wall: Color = c.call("wall")
+	if style != STYLE_FLOOR:
+		_room_wall(ci, p, level, variant, c, style)
+		return
 	_r(ci, p, 0, 0, 32, 8, c.call("wall_top"))
 	_r(ci, p, 0, 7, 32, 1, INK)
 	_r(ci, p, 0, 8, 32, 24, wall)
@@ -489,6 +548,55 @@ static func _wall(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Calla
 			_r(ci, p, 0, 22, 32, 2, c.call("gold"))
 			_r(ci, p, 0, 24, 32, 4, c.call("wall_base"))
 			_r(ci, p, 15, 24, 2, 4, c.call("gold").darkened(0.25))
+	_r(ci, p, 0, 28, 32, 4, c.call("wall_base"))
+	_r(ci, p, 0, 28, 32, 1, c.call("wall_base").lightened(0.25))
+	_r(ci, p, 0, 31, 32, 1, INK)
+
+
+## The wall of a room with its own look.
+static func _room_wall(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Callable, style: int) -> void:
+	var key: String = ["wall", "wall_tile", "wall_brick", "wall_wood", "wall_alt", "wall"][style]
+	var wall: Color = c.call(key)
+	if style == STYLE_LIGHT:
+		wall = wall.lightened(0.18)
+	_r(ci, p, 0, 0, 32, 8, c.call("wall_top"))
+	_r(ci, p, 0, 7, 32, 1, INK)
+	_r(ci, p, 0, 8, 32, 24, wall)
+	_r(ci, p, 0, 8, 32, 2, wall.lightened(0.2))
+	match style:
+		STYLE_TILE:
+			var grout := wall.darkened(0.2)
+			for row in 3:
+				_r(ci, p, 0, 15 + row * 5, 32, 1, grout)
+				for x in 5:
+					_r(ci, p, x * 7 + (row % 2) * 3, 16 + row * 5, 1, 4, grout)
+			_r(ci, p, 0, 13, 32, 2, c.call("accent"))
+		STYLE_BRICK:
+			var joint := wall.darkened(0.25)
+			for row in 5:
+				_r(ci, p, 0, 10 + row * 4, 32, 1, joint)
+				for x in 4:
+					var at := (x * 9 + row * 5 + variant) % 31
+					_r(ci, p, at, 11 + row * 4, 1, 3, joint)
+					if (x + row + variant) % 4 == 0:
+						_r(ci, p, at + 1, 11 + row * 4, 5, 3, wall.lightened(0.1))
+		STYLE_WOOD:
+			for x in 4:
+				_r(ci, p, x * 8, 10, 1, 18, wall.darkened(0.3))
+				_r(ci, p, x * 8 + 1, 10, 1, 18, wall.lightened(0.14))
+				_r(ci, p, x * 8 + 4, 13 + (variant + x * 3) % 9, 1, 6, wall.darkened(0.15))
+			_r(ci, p, 0, 22, 32, 2, c.call("gold") if level >= 3 else wall.darkened(0.2))
+		STYLE_ACCENT:
+			_r(ci, p, 0, 21, 32, 2, c.call("trim"))
+			_r(ci, p, 0, 23, 32, 5, wall.darkened(0.22))
+			if level >= 3:
+				for x in 3:
+					_r(ci, p, 5 + x * 11, 14, 2, 2, c.call("gold"))
+		_:
+			_box(ci, p, 3, 12, 26, 13, wall.darkened(0.06))
+			_r(ci, p, 5, 14, 22, 9, wall.lightened(0.08))
+			if level >= 3:
+				_r(ci, p, 0, 10, 32, 1, c.call("gold"))
 	_r(ci, p, 0, 28, 32, 4, c.call("wall_base"))
 	_r(ci, p, 0, 28, 32, 1, c.call("wall_base").lightened(0.25))
 	_r(ci, p, 0, 31, 32, 1, INK)
@@ -598,29 +706,78 @@ static func _desk(ci: CanvasItem, p: Vector2, level: int, variant: int, c: Calla
 	_r(ci, p, 20, 3, 1, 1, c.call("screen_text"))
 	_r(ci, p, 14, 7, 4, 4, case_colour.darkened(0.4))
 	_r(ci, p, 11, 11, 10, 2, case_colour.darkened(0.3))
-	match variant % 4:
-		0:
-			_box(ci, p, 3, 6, 4, 6, c.call("paper"))
-			_r(ci, p, 4, 8, 2, 1, c.call("paper_ink"))
-		1:
-			_box(ci, p, 25, 7, 4, 5, c.call("mug"))
-			_r(ci, p, 29, 8, 1, 3, c.call("mug"))
-		2:
-			if level >= 3:  # a banker's lamp
-				_r(ci, p, 27, 5, 1, 7, c.call("gold"))
-				_box(ci, p, 24, 2, 6, 3, c.call("leaf_light"))
-				_r(ci, p, 25, 11, 5, 2, c.call("gold"))
+	# personal things on both corners: no two desks of a floor carry the same pair
+	_desk_item(ci, p, level, variant % 6, 2, c)
+	_desk_item(ci, p, level, 6 + (variant + variant / 6) % 6, 25, c)
+	if Effects.on("office_detail") and variant % 3 == 1:  # a cable hanging down the front
+		for i in 10:
+			_r(ci, p, 22 + (i / 3) % 2, 18 + i, 1, 1, INK)
+	if variant % 4 == 2:  # a sticky note on the monitor
+		_r(ci, p, 19, -9, 4, 4, c.call("note_a" if variant % 8 == 2 else "note_b"))
+
+
+## One small thing on a desk; x is the left edge of its place.
+static func _desk_item(ci: CanvasItem, p: Vector2, level: int, item: int, x: float, c: Callable) -> void:
+	var paper: Color = c.call("paper")
+	var ink: Color = c.call("paper_ink")
+	match item:
+		0:  # a sheet in work
+			_box(ci, p, x + 1, 6, 4, 6, paper)
+			_r(ci, p, x + 2, 8, 2, 1, ink)
+			_r(ci, p, x + 2, 10, 2, 1, ink)
+		1:  # a pile of folders
+			for i in 3:
+				_box(ci, p, x + i % 2, 9 - i * 3, 6, 2, c.call("folder_%d" % (1 + i)))
+		2:  # a photo of somebody dear
+			_box(ci, p, x, 3, 6, 8, c.call("gold") if level >= 3 else c.call("desk_shade"))
+			_r(ci, p, x + 1, 4, 4, 6, c.call("sky"))
+			_r(ci, p, x + 2, 5, 2, 2, c.call("food_b"))
+			_r(ci, p, x + 1, 8, 4, 2, c.call("mug"))
+		3:  # a cactus
+			_box(ci, p, x + 1, 8, 4, 4, c.call("pot"))
+			_box(ci, p, x + 2, 2, 2, 6, c.call("leaf_light"))
+			_r(ci, p, x, 4, 2, 2, c.call("leaf"))
+			_r(ci, p, x + 2, 1, 2, 1, c.call("tray_red"))
+		4:  # a calculator
+			_box(ci, p, x, 6, 6, 7, c.call("keyboard"))
+			_r(ci, p, x + 1, 7, 4, 2, c.call("screen"))
+			for row in 2:
+				for column in 3:
+					_r(ci, p, x + 1 + column * 2, 10 + row * 2, 1, 1, INK)
+		5:  # a pile of paper that grows
+			for i in 4:
+				_box(ci, p, x + (i * 2) % 3, 9 - i * 2, 5, 2, paper)
+		6:  # a mug
+			_box(ci, p, x, 7, 4, 5, c.call("mug"))
+			_r(ci, p, x + 4, 8, 1, 3, c.call("mug"))
+			_r(ci, p, x + 1, 3, 1, 2, c.call("shine"))
+		7:  # a lamp: the green banker's one upstairs
+			_r(ci, p, x + 2, 4, 1, 8, c.call("gold") if level >= 3 else c.call("metal_dark"))
+			_box(ci, p, x - 1, 1, 6, 3, c.call("leaf_light") if level >= 3 else c.call("lamp_shade"))
+			_r(ci, p, x, 4, 4, 1, c.call("lamp_glow"))
+			_r(ci, p, x, 11, 5, 2, c.call("metal_dark"))
+		8:  # a pencil cup
+			_box(ci, p, x + 1, 7, 4, 5, c.call("tray_blue"))
+			_r(ci, p, x + 1, 3, 1, 4, c.call("tray_yellow"))
+			_r(ci, p, x + 3, 2, 1, 5, c.call("tray_red"))
+			_r(ci, p, x + 4, 4, 1, 3, paper)
+		9:  # lunch brought from home
+			_box(ci, p, x, 8, 6, 4, c.call("food_b"))
+			_r(ci, p, x, 9, 6, 1, c.call("leaf_light"))
+			_box(ci, p, x + 2, 3, 3, 4, c.call("water"))
+		10:  # a telephone
+			_box(ci, p, x, 7, 6, 5, c.call("boss_item"))
+			_box(ci, p, x - 1, 4, 8, 2, c.call("boss_item"))
+			_r(ci, p, x + 2, 8, 2, 2, paper)
+		_:  # a pot plant, a small cup of gold upstairs
+			if level >= 3:
+				_box(ci, p, x + 1, 3, 4, 4, c.call("gold"))
+				_r(ci, p, x + 2, 7, 2, 3, c.call("gold"))
+				_box(ci, p, x, 10, 6, 2, c.call("desk_shade"))
 			else:
-				_box(ci, p, 25, 4, 4, 3, c.call("paper"))
-				_box(ci, p, 24, 8, 5, 3, c.call("folder_1"))
-		_:
-			if level == 0:  # a pile of unsorted folders
-				for i in 3:
-					_box(ci, p, 2 + i % 2, 9 - i * 3, 6, 2, c.call("folder_%d" % (1 + i)))
-			else:
-				_box(ci, p, 3, 8, 4, 4, c.call("pot"))
-				_r(ci, p, 3, 3, 4, 4, c.call("leaf_light"))
-				_r(ci, p, 4, 1, 2, 3, c.call("leaf"))
+				_box(ci, p, x + 1, 8, 4, 4, c.call("pot"))
+				_r(ci, p, x + 1, 3, 4, 4, c.call("leaf_light"))
+				_r(ci, p, x + 2, 1, 2, 3, c.call("leaf"))
 
 
 ## Meeting tables join into one long table; seated people hide behind it from the knees down.
@@ -628,6 +785,12 @@ static func _meeting_table(ci: CanvasItem, p: Vector2, level: int, variant: int,
 	_foot(ci, p, 0, 32)
 	var top: Color = c.call("meeting_top")
 	var side: Color = c.call("meeting_edge")
+	if level == 2:  # a pale glass top on steel
+		top = c.call("glass_edge").darkened(0.14)
+		side = c.call("metal_dark")
+	elif level >= 4:  # black stone in a golden rim
+		top = c.call("boss_item").lightened(0.12)
+		side = c.call("gold").darkened(0.2)
 	var from := 0.0 if mask & LEFT else 2.0
 	var to := 32.0 if mask & RIGHT else 30.0
 	var w := to - from
@@ -650,6 +813,9 @@ static func _meeting_table(ci: CanvasItem, p: Vector2, level: int, variant: int,
 	if not (mask & RIGHT):
 		_r(ci, p, to, -5, 1, 32, INK)
 		_r(ci, p, to - 1, -4, 1, 30, side.darkened(0.2))
+	if level == 3:  # a green leather inlay
+		_r(ci, p, from + (0 if mask & LEFT else 4), 2, w - (0 if mask & LEFT else 4) - (0 if mask & RIGHT else 4), 15,
+			c.call("leaf").darkened(0.3))
 	match variant % 3:
 		0:
 			_box(ci, p, 8, 7, 12, 9, c.call("meeting_paper"))

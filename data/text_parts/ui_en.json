@@ -1,0 +1,91 @@
+{
+  "keys": {
+    "action": "E",
+    "choose": "accept",
+    "updown": "↑ ↓",
+    "select": "select",
+    "esc": "Esc",
+    "back": "back",
+    "enter": "Enter",
+    "pause": "pause",
+    "any": "Any key",
+    "skip": "skip",
+    "sound": "M",
+    "mute": "sound",
+    "move": "WASD",
+    "walk": "walk"
+  },
+  "letter_screen": {
+    "from": "From: the boss's office. By hand.",
+    "sign": "The Boss",
+    "next": "To the wheel of fate"
+  },
+  "hud": {
+    "job_day": "{position} · day {n}",
+    "to_next": "to {s}: {left}",
+    "carried": "with assistant",
+    "no_tasks": "Find someone with a \"!\""
+  },
+  "daytime": {
+    "morning": "morning",
+    "day": "noon",
+    "evening": "evening",
+    "lunch": "lunch!"
+  },
+  "lock": {
+    "kind_suit": "suit",
+    "kind_watch": "watch",
+    "top_bar": "need: {list}",
+    "panel": "Reputation is capped. Buy:"
+  },
+  "hints": {
+    "file": "File the papers in the archive",
+    "copier": "Go to the copier",
+    "phone": "Pick up the phone",
+    "coffee": "Brew coffee at the machine",
+    "paper": "Load paper into the printer",
+    "jam": "Clear the printer jam",
+    "stamp": "Stamp the papers at the desk",
+    "contract": "Sign the contract in the meeting room"
+  },
+  "settings": {
+    "debug_on": "Debug panel: on (F12)",
+    "debug_off": "Debug panel: off"
+  },
+  "office": {
+    "pause_resume": "Continue",
+    "pause_quit": "Main menu"
+  },
+  "name": {
+    "form": "EMPLOYEE FORM",
+    "company": "The Paper & Order Company",
+    "field": "Name",
+    "position": "Position",
+    "department": "Department",
+    "badge": "STAFF PASS",
+    "number": "No. 0001",
+    "hint_enter": "take the job",
+    "hint_back": "back",
+    "limit": "up to {n} letters"
+  },
+  "stats": {
+    "tile_runs": "runs",
+    "tile_finals": "finales",
+    "tile_fired": "dismissals",
+    "tile_demotions": "demotions",
+    "reached": "Runs that reached each position",
+    "record": "Best result",
+    "fastest": "Fastest finale: {n} days",
+    "no_final": "No finale yet",
+    "days": "Days worked: {n}",
+    "tasks": "Tasks done: {n}",
+    "kills": "Colleagues gone missing: {n}",
+    "col_name": "Name",
+    "col_position": "Position",
+    "col_days": "Days",
+    "col_result": "Result"
+  },
+  "common": {
+    "continue": "Continue"
+  }
+}

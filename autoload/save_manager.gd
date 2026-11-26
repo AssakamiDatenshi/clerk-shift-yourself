@@ -1,5 +1,6 @@
 extends Node
-## The run is saved every morning. A failed run is deleted.
+## The run is saved every morning, together with the letter from the boss if one came, so
+## quitting cannot make a letter come or go. A failed run is deleted.
 
 var path := "user://run.json"
 
@@ -31,16 +32,6 @@ func record_warnings(count: int) -> void:
 	var saved := _read()
 	if not saved.is_empty():
 		saved["warnings"] = count
-		_write(saved)
-
-
-## The same for the roulette of fate: once suspicion is at its limit, quitting in the middle
-## of the day or of the night must not bring back a morning without it.
-func record_roulette() -> void:
-	var saved := _read()
-	if not saved.is_empty():
-		saved["roulette"] = true
-		saved["suspicion"] = Balance.SUSPICION_MAX
 		_write(saved)
 
 

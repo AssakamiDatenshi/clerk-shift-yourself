@@ -1,67 +1,159 @@
 extends Node2D
-## The night street of the eighties: sky, neon shop fronts, street lamps, wet road, passing
-## car, lights and glow. Visual only; night_street.gd holds the rules.
+## The evening street of the eighties: sky, one unbroken line of houses with neon shop
+## fronts, pavements full of people, two lanes of traffic, lights and glow. Visual only:
+## night_street.gd and commute.gd hold the rules. The owner gives "camera" (left edge of
+## the view in world pixels), "pos" (the hero's feet), "dir", "anim", "visited" and is_open().
 
+const Map := preload("res://scripts/street_map.gd")
+const Facades := preload("res://scripts/street_facades.gd")
+const Traffic := preload("res://scripts/street_traffic.gd")
+const Crowd := preload("res://scripts/street_crowd.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
 const ActorView := preload("res://scripts/actor_view.gd")
 const Lighting := preload("res://scripts/lighting.gd")
-const DOOR_Y := 262.0
-const AMBIENT := Color("8d78b8")       # the colour of the night when lights are on
-const LAMPS := [120.0, 320.0, 520.0, 720.0, 920.0, 1120.0, 1330.0, 1550.0, 1760.0]
-const GROUND_CHUNK := 480.0
-const CARS := [[2, ""], [1, ""], [3, "ferrari"], [3, "lambo"]]  # tier, model: they take turns
+
+const LIMITS := "res://data/street.json"
+const AMBIENT := Color("9c88c8")       # the colour of the night when lights are on
+const GROUND_CHUNK := 320.0
+const SIGN_REDRAW := 0.1
+const ALLEY_PLATE_Y := 8.0     # high up, clear of the hero deep in the passage
+const WARM_UP := 30                    # steps of the crowd and traffic before the first picture
+const PROPS := [["bin", 232.0], ["hydrant", 515.0], ["newsbox", 678.0], ["booth", 862.0], ["mailbox", 1216.0],
+	["bin", 1413.0], ["newsbox", 1562.0], ["hydrant", 1772.0]]
 
 var street: Node
 var sky: Node2D
 var world := Node2D.new()
+var actors := Node2D.new()     # everything that stands on the ground, sorted by its feet
+var traffic := Traffic.new()
+var crowd := Crowd.new()
 var hero := ActorView.new()
-var car: Node2D
-var car_kind := 0              # which of CARS drives past now
+var marker: Node2D
 var night := CanvasModulate.new()
 var environment := WorldEnvironment.new()
 var lights: Array = []         # {"node", "energy", "phase", "flicker"}
-var occluders: Array = []
-var glow_items: Array = []     # signs: brighter than the night around them
+var signs: Array = []          # {"node", "x"}
 var reflections: Array = []
+var signals: Array = []        # {"node", "index", "state"}
+var steam: Node2D
+var vignette: TextureRect
+var limits: Dictionary = {}
 var time := 0.0
+var _sign_wait := 0.0
+var _sky_state := Vector2(-1000, 0)
+var _hero_base := Vector2.ZERO
 
 
-func setup(owner_street: Node) -> void:
+func setup(owner_street: Node, seed_value: int = 0) -> void:
 	street = owner_street
+	limits = JSON.parse_string(FileAccess.get_file_as_string(LIMITS))
 	var sky_layer := CanvasLayer.new()
 	sky_layer.layer = -1
 	add_child(sky_layer)
 	sky = DrawNode.make(sky_layer, _draw_sky)
+	sky.scale = Vector2(Map.ZOOM, Map.ZOOM)
+	sky.position = Vector2(0, Map.TOP)
+	world.scale = Vector2(Map.ZOOM, Map.ZOOM)
 	add_child(world)
-	for i in int(ceil(street.WIDTH / GROUND_CHUNK)):
-		var chunk := DrawNode.make(world, _draw_ground.bind(i * GROUND_CHUNK))
-		chunk.name = "Ground%d" % i
-	for place in street.PLACES:
-		reflections.append(DrawNode.make(world, _draw_reflection.bind(place[1], place[2], place[0])))
-	for place in street.PLACES:
-		var id: String = place[0]
-		var x: float = place[1]
-		var neon: Color = place[2]
-		DrawNode.make(world, _draw_building.bind(id, x, neon))
-		var sign_node := DrawNode.make(world, _draw_sign.bind(id, x, neon))
-		glow_items.append(sign_node)
-		if street.is_open(id):
-			_light(Vector2(x, 160), neon, 1.1, 1.7, true)
-			_light(Vector2(x, 262), neon, 0.55, 1.2, false)
-		_occluder(Rect2(x - 80, 60, 6, 200))
-	for x in LAMPS:
-		DrawNode.make(world, _draw_lamp.bind(x))
-		_light(Vector2(x, 188), Color("ffd9a0"), 0.75, 1.5, false)
-		_occluder(Rect2(x - 2, 264, 4, 12))
-	world.add_child(hero)
-	car = DrawNode.make(world, _draw_car)
-	_light(Vector2.ZERO, Color("fff2b0"), 0.9, 1.1, false)
+	_build_scenery()
+	actors.y_sort_enabled = true
+	world.add_child(actors)
+	_build_props()
+	var pool: Dictionary = limits["high"]
+	traffic.setup(actors, int(pool["cars"]), seed_value)
+	crowd.setup(actors, int(pool["pedestrians"]), traffic, seed_value)
+	actors.add_child(hero)
+	marker = DrawNode.make(world, _draw_marker)
 	night.color = AMBIENT
 	add_child(night)
 	environment.environment = _glow_environment()
 	add_child(environment)
+	_build_vignette()
 	Effects.changed.connect(apply)
 	apply()
+	traffic.fill(street.camera)
+	crowd.fill(street.camera)
+	for i in WARM_UP:
+		traffic.step(0.1, street.camera)
+		crowd.step(0.1, street.camera)
+	update(0.0)
+
+
+func _build_scenery() -> void:
+	var x := -GROUND_CHUNK
+	while x < Map.WIDTH + GROUND_CHUNK:
+		DrawNode.make(world, _draw_ground.bind(x))
+		x += GROUND_CHUNK
+	for i in Map.BUILDINGS.size():
+		var house: Dictionary = Map.BUILDINGS[i]
+		var id: String = house.get("id", "")
+		var open: bool = id == "" or id == "office" or street.is_open(id)
+		DrawNode.make(world, Facades.house.bind(house, i, open))
+	DrawNode.make(world, Facades.alley)
+	for place in Map.PLACES:
+		var id: String = place[0]
+		if id != "alley" and street.is_open(id):
+			reflections.append(DrawNode.make(world, _draw_reflection.bind(place[1], place[2])))
+	for place in Map.PLACES:
+		_sign(DrawNode.make(world, _draw_place_sign.bind(place[0], place[1], place[2])), place[1])
+		if place[0] != "alley" and street.is_open(place[0]):
+			_light(Vector2(place[1], Map.GROUND - 24), place[2], 0.9, 1.15, true)
+	for house in Map.BUILDINGS:
+		if house.has("sign"):
+			var middle := float(house["x"]) + float(house["w"]) / 2.0
+			_sign(DrawNode.make(world, _draw_neon.bind(middle, Texts.t("street.decor." + str(house["sign"])),
+				Color(str(house["neon"])), float(house["w"]) - 6.0)), middle)
+	var office := Map.OFFICE_DOOR
+	_sign(DrawNode.make(world, _draw_neon.bind(office, Texts.t("street.office"), Color("8fb4ff"), 150.0)), office)
+	_light(Vector2(office, Map.GROUND - 20), Color("cfe0ff"), 0.8, 1.1, false)
+	# the alley has one weak lamp
+	_light(Vector2(Map.ALLEY.position.x + 30, 44), Color("ffb060"), 1.2, 0.55, true)
+	steam = DrawNode.make(world, _draw_steam)
+
+
+func _sign(node: Node2D, x: float) -> void:
+	signs.append({"node": node, "x": x})
+
+
+func _build_props() -> void:
+	for x: float in Map.LAMPS:
+		var lamp := DrawNode.make(actors, Facades.lamp)
+		lamp.position = Vector2(x, Map.ROAD_TOP - 0.5)
+		_light(Vector2(x, Map.ROAD_TOP - 26), Color("ffd9a0"), 0.7, 0.9, false)
+	for item in PROPS:
+		var prop := DrawNode.make(actors, Facades.prop.bind(item[0]))
+		prop.position = Vector2(item[1], Map.FAR_WALK.x + 2.0)
+	for i in Map.CROSSINGS.size():
+		for side in 2:
+			var node := DrawNode.make(actors, Callable())
+			node.painter = _draw_signal.bind(node)
+			node.position = Vector2(Map.CROSSINGS[i] + (Map.CROSS_HALF + 4.0) * (1 if side else -1),
+				Map.ROAD_BOTTOM + 3.0 if side else Map.ROAD_TOP - 0.5)
+			signals.append({"node": node, "index": i, "state": -1})
+
+
+func _build_vignette() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	add_child(layer)
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.3, 0.95])
+	gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.0, 0.0, 0.02, 0.05), Color(0.0, 0.0, 0.02, 0.8)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 160
+	texture.height = 84
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.35)
+	texture.fill_to = Vector2(1.0, 0.35)
+	vignette = TextureRect.new()
+	vignette.texture = texture
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.position = Vector2(0, Map.TOP)
+	vignette.size = Map.SEEN * Map.ZOOM
+	vignette.modulate.a = 0.0
+	layer.add_child(vignette)
 
 
 func _glow_environment() -> Environment:
@@ -69,12 +161,12 @@ func _glow_environment() -> Environment:
 	result.background_mode = Environment.BG_CANVAS
 	result.background_canvas_max_layer = 0  # the interface does not glow
 	result.glow_enabled = true
-	result.glow_intensity = 1.1
-	result.glow_strength = 1.05
-	result.glow_hdr_threshold = 0.5
-	result.glow_bloom = 0.12
+	result.glow_intensity = 0.9
+	result.glow_strength = 1.0
+	result.glow_hdr_threshold = 0.62
+	result.glow_bloom = 0.08
 	result.set_glow_level(3, 1.0)
-	result.set_glow_level(5, 0.6)
+	result.set_glow_level(5, 0.5)
 	result.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	return result
 
@@ -86,230 +178,195 @@ func _light(at: Vector2, color: Color, energy: float, scale_factor: float, flick
 	light.color = color
 	light.energy = energy
 	light.texture_scale = scale_factor
-	light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
-	light.shadow_filter_smooth = 3.0
-	light.shadow_color = Lighting.SHADOW_COLOR
 	world.add_child(light)
 	lights.append({"node": light, "energy": energy, "phase": randf() * TAU, "flicker": flicker})
 
 
-func _occluder(area: Rect2) -> void:
-	var occluder := LightOccluder2D.new()
-	var shape := OccluderPolygon2D.new()
-	shape.polygon = PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end,
-		Vector2(area.position.x, area.end.y)])
-	occluder.occluder = shape
-	world.add_child(occluder)
-	occluders.append(occluder)
-
-
+## Follows the quality settings, the sizes of the crowd and the traffic included.
 func apply() -> void:
 	var lit := Effects.on("lights")
 	night.visible = lit
 	for item in lights:
 		item["node"].visible = lit
-		item["node"].shadow_enabled = lit and Effects.on("shadows")
 		item["node"].energy = item["energy"]
-	for occluder in occluders:
-		occluder.visible = lit and Effects.on("shadows")
-	for item in glow_items:
-		item.modulate = Color(1.7, 1.7, 1.85) if lit else Color.WHITE
+	for item in signs:
+		item["node"].modulate = Color(1.35, 1.35, 1.45) if lit else Color.WHITE
+		item["node"].queue_redraw()
 	for item in reflections:
 		item.visible = Effects.on("glow")
 	environment.environment.glow_enabled = Effects.on("glow")
+	steam.visible = Effects.on("particles")
+	var wanted: Dictionary = limits.get(Effects.quality, limits["high"])
+	traffic.limit = int(wanted["cars"])
+	crowd.limit = int(wanted["pedestrians"])
+	crowd.near_limit = int(wanted["near"])
 
 
 func update(delta: float) -> void:
 	time += delta
-	world.position = Vector2(-roundf(street.camera), 0)
+	var camera := roundf(street.camera)
+	world.position = Vector2(-camera * Map.ZOOM, Map.TOP)
+	crowd.avoid = street.pos if hero.visible else Vector2(-1000, -1000)
+	if delta > 0.0:
+		var slice := minf(delta, 0.05)
+		traffic.step(slice, camera)
+		crowd.step(slice, camera)
 	var way: String = ["down", "left", "right", "up"][street.dir]
 	hero.pose(Art.hero_look(), ("walk_" if street.anim > 0.0 else "idle_") + way, street.pos)
-	car.position = Vector2(roundf(street.camera + fposmod(time * 170.0, 1500.0) - 300.0), 359.0)
-	var kind := int(time * 170.0 / 1500.0) % CARS.size()
-	if kind != car_kind:
-		car_kind = kind
-		car.queue_redraw()
-	lights.back()["node"].position = car.position + Vector2(104, -18)  # headlights
+	# the deeper in the alley, the darker
+	var depth := clampf((Map.HERO_WALK.x - street.pos.y) / (Map.HERO_WALK.x - Map.ALLEY_DEPTH), 0.0, 1.0)
+	hero.modulate = Color.WHITE.lerp(Color(0.72, 0.66, 0.82), depth)
+	vignette.modulate.a = depth
+	marker.position = hero.position + Vector2(0, -33 - (1 if fmod(time, 0.8) < 0.4 else 0))
+	marker.visible = hero.visible
 	if Effects.on("lights") and Effects.on("flicker"):
 		for item in lights:
 			if item["flicker"]:
-				var buzz: float = 0.9 + 0.1 * sin(time * 5.0 + item["phase"])
+				var buzz: float = 0.92 + 0.08 * sin(time * 5.0 + item["phase"])
 				if sin(time * 0.9 + item["phase"] * 3.0) > 0.985:
-					buzz = 0.4
+					buzz = 0.45
 				item["node"].energy = item["energy"] * buzz
-	sky.queue_redraw()
-	for item in glow_items:
-		item.queue_redraw()
+	for item in signals:
+		var state: int = traffic.light(item["index"])
+		if state != item["state"]:
+			item["state"] = state
+			item["node"].queue_redraw()
+	_sign_wait -= delta
+	if _sign_wait <= 0.0:
+		_sign_wait = SIGN_REDRAW
+		for item in signs:
+			if item["x"] > camera - 90.0 and item["x"] < camera + Map.SEEN.x + 90.0:
+				item["node"].queue_redraw()
+		if steam.visible:
+			steam.queue_redraw()
+	var sky_state := Vector2(camera, floorf(time * 5.0) if Effects.on("flicker") else 0.0)
+	if sky_state != _sky_state:
+		_sky_state = sky_state
+		sky.queue_redraw()
 
 
 # ---------------------------------------------------------------- scenery
 
-func _draw_car(ci: CanvasItem) -> void:
-	Art.draw_car(ci, Vector2.ZERO, CARS[car_kind][0], CARS[car_kind][1])
-
-
 func _draw_sky(ci: CanvasItem) -> void:
-	for i in 18:
-		ci.draw_rect(Rect2(0, i * 15, 640, 15), Color("0a0422").lerp(Color("7a1f6e"), i / 17.0))
-	ci.draw_circle(Vector2(540, 74), 30, Color(1.0, 0.7, 0.9, 0.18))
-	ci.draw_circle(Vector2(540, 74), 22, Color("ffe6f4"))
-	ci.draw_circle(Vector2(532, 68), 4, Color("f0c8e4"))
-	for i in 60:
-		var star := Vector2((i * 167) % 640, 26 + (i * 71) % 130)
+	var camera := roundf(street.camera)
+	for i in 12:
+		ci.draw_rect(Rect2(0, i * 7, 320, 7), Color("0a0422").lerp(Color("8a2470"), i / 11.0))
+	ci.draw_circle(Vector2(262, 22), 14, Color(1.0, 0.7, 0.9, 0.18))
+	ci.draw_circle(Vector2(262, 22), 10, Color("ffe6f4"))
+	ci.draw_circle(Vector2(258, 19), 2, Color("f0c8e4"))
+	for i in 45:
+		var star := Vector2((i * 83) % 320, (i * 37) % 50)
 		var twinkle := 0.5 + 0.5 * sin(time * 2.0 + i) if Effects.on("flicker") else 0.7
-		ci.draw_rect(Rect2(star, Vector2(1, 1) if i % 3 else Vector2(2, 2)), Color(1, 1, 1, twinkle))
-	# a retro sun grid on the horizon and two layers of towers
-	for i in 7:
-		ci.draw_rect(Rect2(0, 226 + i * 6, 640, 1), Color(1.0, 0.25, 0.7, 0.25))
+		ci.draw_rect(Rect2(star, Vector2(1, 1)), Color(1, 1, 1, twinkle))
 	for layer in 2:
-		var speed := 0.18 + layer * 0.2
-		var colour := Color("2a1152") if layer == 0 else Color("170a34")
-		for i in 40:
-			var x := i * 52.0 - fmod(street.camera * speed, 52.0 * 40) + layer * 23
-			if x < -60 or x > 660:
-				continue
-			var height := 40 + layer * 20 + (i * (47 + layer * 13)) % 90
-			ci.draw_rect(Rect2(roundf(x), DOOR_Y - height, 44, height), colour)
-			ci.draw_rect(Rect2(roundf(x) + 20, DOOR_Y - height - 8, 3, 8), colour)
-			for w in 12:
-				if (i * 3 + w * 5 + layer) % 7 < 2:
-					ci.draw_rect(Rect2(roundf(x) + 6 + (w % 3) * 12, DOOR_Y - height + 8 + (w / 3) * 12, 4, 5),
+		var shift := camera * (0.15 + layer * 0.2)
+		var colour := Color("3a1660") if layer == 0 else Color("1e0c40")
+		var first := int(shift / 27.0) - 1
+		for i in range(first, first + 15):
+			var x := roundf(i * 27.0 - shift + layer * 11)
+			var height := 22 + layer * 8 + posmod(i * (29 + layer * 11), 44)
+			ci.draw_rect(Rect2(x, Map.GROUND - height, 22, height), colour)
+			ci.draw_rect(Rect2(x + 10, Map.GROUND - height - 5, 1, 5), colour)
+			for w in 8:
+				if posmod(i * 3 + w * 5 + layer, 7) < 2:
+					ci.draw_rect(Rect2(x + 4 + (w % 3) * 6, Map.GROUND - height + 4 + (w / 3) * 8, 2, 3),
 						Color("ffb454", 0.45 + layer * 0.25))
 
 
 func _draw_ground(ci: CanvasItem, from: float) -> void:
-	ci.draw_rect(Rect2(from, DOOR_Y, GROUND_CHUNK, 70), Color("4a3d66"))
+	var pave := Color("57477a")
+	var seam := Color("3f335c")
+	# the far pavement
+	ci.draw_rect(Rect2(from, Map.GROUND, GROUND_CHUNK, Map.ROAD_TOP - Map.GROUND), pave)
+	for i in int(GROUND_CHUNK / 20):
+		var x := from + i * 20.0
+		ci.draw_rect(Rect2(x, Map.GROUND + 8, 1, 10), seam)
+		ci.draw_rect(Rect2(x + 10, Map.GROUND + 18, 1, 10), seam)
+		if (i * 7 + int(from / 20.0)) % 5 == 0:
+			ci.draw_rect(Rect2(x + 4, Map.GROUND + 22, 9, 1), Color("71609a"))
+	for row: float in [8.0, 18.0]:
+		ci.draw_rect(Rect2(from, Map.GROUND + row, GROUND_CHUNK, 1), seam)
+	ci.draw_rect(Rect2(from, Map.GROUND, GROUND_CHUNK, 2), Color("2c2046"))
+	ci.draw_rect(Rect2(from, Map.ROAD_TOP - 2, GROUND_CHUNK, 2), Color("a08cc8"))
+	# the roadway
+	ci.draw_rect(Rect2(from, Map.ROAD_TOP, GROUND_CHUNK, Map.ROAD_BOTTOM - Map.ROAD_TOP), Color("1d1832"))
+	ci.draw_rect(Rect2(from, Map.ROAD_TOP, GROUND_CHUNK, 2), Color("0e0b1c"))
 	for i in int(GROUND_CHUNK / 32):
-		var x := from + i * 32.0
-		ci.draw_rect(Rect2(x, DOOR_Y, 1, 68), Color("352a4e"))
-		for row in 4:
-			ci.draw_rect(Rect2(x + (row % 2) * 16, DOOR_Y + row * 17 + 8, 32, 1), Color("352a4e"))
-		if (i * 7 + int(from)) % 5 == 0:
-			ci.draw_rect(Rect2(x + 6, DOOR_Y + 40, 14, 3), Color("5e5088"))
-	ci.draw_rect(Rect2(from, DOOR_Y, GROUND_CHUNK, 3), Color("6d5b94"))
-	ci.draw_rect(Rect2(from, 330, GROUND_CHUNK, 3), Color("ff3ea5"))
-	ci.draw_rect(Rect2(from, 333, GROUND_CHUNK, 27), Color("1b1730"))
-	for i in int(GROUND_CHUNK / 60):
-		ci.draw_rect(Rect2(from + i * 60 + 8, 346, 30, 2), Color("d8d0ff", 0.7))
+		var x := from + i * 32.0 + 6.0
+		if Map.crossing_at(x) < 0 and Map.crossing_at(x + 16.0) < 0:
+			ci.draw_rect(Rect2(x, 135, 16, 1), Color("e8d060", 0.8))
+	for i in Map.CROSSINGS.size():
+		var middle: float = Map.CROSSINGS[i]
+		if middle < from or middle >= from + GROUND_CHUNK:
+			continue
+		for stripe in 7:
+			ci.draw_rect(Rect2(middle - Map.CROSS_HALF + 3, Map.ROAD_TOP + 3 + stripe * 6, Map.CROSS_HALF * 2.0 - 6, 3),
+				Color("d8d4ee", 0.85))
+		for lane in 2:
+			var line: float = middle - Map.LANE_DIRS[lane] * (Map.CROSS_HALF + 2.0)
+			ci.draw_rect(Rect2(line - 1, Map.ROAD_TOP + 2 + lane * 22, 2, 19), Color("d8d4ee", 0.7))
+	# the near pavement
+	ci.draw_rect(Rect2(from, Map.ROAD_BOTTOM, GROUND_CHUNK, 28), Color("493c68"))
+	ci.draw_rect(Rect2(from, Map.ROAD_BOTTOM, GROUND_CHUNK, 2), Color("ff3ea5", 0.85))
+	for i in int(GROUND_CHUNK / 20):
+		ci.draw_rect(Rect2(from + i * 20.0 + 5, Map.ROAD_BOTTOM + 2, 1, 26), seam)
 
 
 ## Neon mirrored in the wet pavement.
-func _draw_reflection(ci: CanvasItem, x: float, neon: Color, id: String) -> void:
-	if not street.is_open(id):
-		return
-	for i in 11:
-		var width := 70.0 - i * 4 + (i % 3) * 8
-		ci.draw_rect(Rect2(x - width / 2.0, 266 + i * 6, width, 2), Color(neon, 0.30 - i * 0.022))
+func _draw_reflection(ci: CanvasItem, x: float, neon: Color) -> void:
+	for i in 7:
+		var width := 52.0 - i * 5 + (i % 3) * 6
+		ci.draw_rect(Rect2(x - width / 2.0, Map.GROUND + 3 + i * 4, width, 1), Color(neon, 0.32 - i * 0.035))
 
 
-func _draw_building(ci: CanvasItem, id: String, x: float, neon: Color) -> void:
+func _draw_neon(ci: CanvasItem, x: float, text: String, color: Color, widest: float) -> void:
+	var glow := 0.86 + 0.14 * sin(time * 4.0 + x) if Effects.on("flicker") else 1.0
+	var width := minf(widest, Art.text_width(text) + 16.0)
+	var box := Rect2(roundf(x - width / 2.0), Facades.SIGN_Y, width, 14)
+	ci.draw_rect(box, Color("0a0716", 0.92))
+	ci.draw_rect(box.grow(-0.5), Color(color, glow), false, 1.0)
+	ci.draw_string(Art.font(), Vector2(box.position.x, box.position.y + 11), text, HORIZONTAL_ALIGNMENT_CENTER,
+		width, Art.FONT_SIZE, Color(color, glow).lightened(0.2))
+
+
+func _draw_place_sign(ci: CanvasItem, id: String, x: float, neon: Color) -> void:
 	var open: bool = street.is_open(id)
-	var sprite := Art.texture("street/" + id)
-	if sprite:
-		ci.draw_texture(sprite, Vector2(x - sprite.get_width() / 2.0, DOOR_Y - sprite.get_height()))
-		return
-	if id == "alley":
-		ci.draw_rect(Rect2(x - 62, 82, 124, 180), Color("0a0614"))
-		for side in [-74.0, 48.0]:
-			ci.draw_rect(Rect2(x + side, 72, 26, 190), Color("3a2a48"))
-			for row in 11:
-				ci.draw_rect(Rect2(x + side, 80 + row * 17, 26, 2), Color("241a32"))
-				ci.draw_rect(Rect2(x + side + (row % 2) * 12 + 4, 80 + row * 17, 2, 15), Color("241a32"))
-		ci.draw_rect(Rect2(x - 28, 228, 26, 34), Color("2c2244"))
-		ci.draw_rect(Rect2(x - 30, 224, 30, 5), Color("443468"))
-		for rung in 6:
-			ci.draw_rect(Rect2(x + 22, 120 + rung * 16, 24, 2), Color("2c2244"))
-		return
-	var wall := Color("4a3570") if open else Color("34304c")
-	if id == "home":
-		wall = Color("3d4a74")
-	ci.draw_rect(Rect2(x - 76, 90, 152, 172), Color("120a22"))
-	ci.draw_rect(Rect2(x - 74, 92, 148, 170), wall)
-	for row in 12:
-		ci.draw_rect(Rect2(x - 74, 100 + row * 13, 148, 1), wall.darkened(0.22))
-		for brick in 6:
-			ci.draw_rect(Rect2(x - 74 + brick * 26 + (row % 2) * 13, 100 + row * 13, 1, 13), wall.darkened(0.22))
-	ci.draw_rect(Rect2(x - 80, 86, 160, 8), wall.lightened(0.18))
-	for upper in 3:  # windows of the floor above
-		var at := Vector2(x - 58 + upper * 44, 98)
-		ci.draw_rect(Rect2(at, Vector2(28, 22)), Color("1a1030"))
-		ci.draw_rect(Rect2(at + Vector2(2, 2), Vector2(24, 18)),
-			Color("ffd27a") if open and (upper + int(x)) % 3 else Color("3c3468"))
-		ci.draw_rect(Rect2(at + Vector2(13, 2), Vector2(2, 18)), Color("1a1030"))
-	for stripe in 10:  # awning
-		var colour: Color = (neon if open else Color("6a6684")) if stripe % 2 == 0 else Color("efe8ff")
-		ci.draw_rect(Rect2(x - 70 + stripe * 14, 164, 14, 12), colour.darkened(0.12))
-		ci.draw_rect(Rect2(x - 68 + stripe * 14, 176, 10, 4), colour.darkened(0.25))
-	for side in [-64.0, 18.0]:  # shop windows with something inside
-		var glass := Color(neon, 0.45) if open else Color("1e1a34")
-		ci.draw_rect(Rect2(x + side - 2, 184, 50, 62), Color("160d28"))
-		ci.draw_rect(Rect2(x + side, 186, 46, 58), Color("241642"))
-		ci.draw_rect(Rect2(x + side, 186, 46, 58), glass)
-		if open:
-			_draw_goods(ci, id, Vector2(x + side, 186))
-		ci.draw_rect(Rect2(x + side + 5, 190, 3, 40), Color(1, 1, 1, 0.16))
-	ci.draw_rect(Rect2(x - 16, 200, 32, 62), Color("160d28"))
-	ci.draw_rect(Rect2(x - 13, 203, 26, 59), Color("2b1b4e"))
-	ci.draw_rect(Rect2(x - 10, 208, 20, 24), Color(neon, 0.5) if open else Color("1e1a34"))
-	ci.draw_rect(Rect2(x + 6, 238, 4, 3), Color("ffd23f"))
-
-
-## Little silhouettes in the windows that tell the shops apart.
-func _draw_goods(ci: CanvasItem, id: String, at: Vector2) -> void:
-	var dark := Color("120a24")
-	match id:
-		"bar":
-			for i in 4:
-				ci.draw_rect(Rect2(at + Vector2(6 + i * 10, 30), Vector2(5, 18)), [Color("4fe0b0"), Color("ffb454")][i % 2])
-				ci.draw_rect(Rect2(at + Vector2(7 + i * 10, 24), Vector2(3, 6)), dark)
-			ci.draw_rect(Rect2(at + Vector2(2, 48), Vector2(42, 5)), dark)
-		"watch":
-			for i in 3:
-				ci.draw_circle(at + Vector2(10 + i * 14, 34), 6, Color("ffe9a8"))
-				ci.draw_rect(Rect2(at + Vector2(9 + i * 14, 30), Vector2(1, 5)), dark)
-				ci.draw_rect(Rect2(at + Vector2(8 + i * 14, 40), Vector2(4, 10)), dark)
-		"cards":
-			for i in 3:
-				ci.draw_rect(Rect2(at + Vector2(6 + i * 5, 14 + i * 13), Vector2(24, 12)), Color("fdf8e8"))
-				ci.draw_rect(Rect2(at + Vector2(10 + i * 5, 19 + i * 13), Vector2(14, 2)), dark)
-		"atelier":
-			ci.draw_rect(Rect2(at + Vector2(14, 14), Vector2(18, 10)), Color("e8c8a8"))
-			ci.draw_rect(Rect2(at + Vector2(8, 24), Vector2(30, 28)), Color("22243c"))
-			ci.draw_rect(Rect2(at + Vector2(20, 24), Vector2(6, 22)), Color("e01e37"))
-		"barber":
-			for stripe in 7:
-				ci.draw_rect(Rect2(at + Vector2(18, 10 + stripe * 6), Vector2(9, 6)),
-					[Color("ff4060"), Color("ffffff"), Color("3a86ff")][stripe % 3])
-		"cars":
-			Art.draw_car(ci, at + Vector2(1, 50), 3, "ferrari" if at.x < 1200.0 else "lambo", 0.46)
-		"home":
-			ci.draw_rect(Rect2(at + Vector2(10, 30), Vector2(26, 16)), Color("ffe0a0"))
-			ci.draw_rect(Rect2(at + Vector2(22, 30), Vector2(2, 16)), dark)
-
-
-func _draw_sign(ci: CanvasItem, id: String, x: float, neon: Color) -> void:
-	var open: bool = street.is_open(id)
-	var color := neon if open else Color("6a6684")
-	var glow := 0.85 + 0.15 * sin(time * 4.0 + x) if open and Effects.on("flicker") else 1.0
-	ci.draw_rect(Rect2(x - 60, 128, 120, 30), Color("0a0716", 0.92))
-	ci.draw_rect(Rect2(x - 60, 128, 120, 30), Color(color, glow), false, 2.0)
-	ci.draw_rect(Rect2(x - 56, 132, 112, 22), Color(color, 0.25 * glow), false, 1.0)
-	ci.draw_string(Art.font(), Vector2(x - 60, 151), Texts.t("street.places." + id), HORIZONTAL_ALIGNMENT_CENTER,
-		120, 22, Color(color, glow).lightened(0.15))
+	var text := Texts.t("street.places." + id)
+	if id == "alley":   # no neon here, only an old plate
+		var width := Art.text_width(text) + 4.0
+		ci.draw_rect(Rect2(x - width / 2.0, ALLEY_PLATE_Y, width, 13), Color("1a1018", 0.9))
+		ci.draw_string(Art.font(), Vector2(x - width / 2.0, ALLEY_PLATE_Y + 10), text, HORIZONTAL_ALIGNMENT_CENTER,
+			width, Art.FONT_SIZE, Color("c8606a") if open else Color("6a6684"))
+	else:
+		_draw_neon(ci, x, text, neon if open else Color("77738e"), 112.0)
 	var note := ""
 	if not open:
 		note = Texts.t("street.locked", {"s": GameState.position_name(Balance.UNLOCK_LEVEL[id])})
 	elif street.visited.has(id):
 		note = Texts.t("street.visited")
 	if note != "":
-		ci.draw_rect(Rect2(x - 70, 164, 140, 13), Color("0a0716", 0.85))
-		Art.draw_text(ci, Vector2(x - 80, 174), note, 160, Color("d8d4ee"))
+		var width := Art.text_width(note) + 6.0
+		ci.draw_rect(Rect2(roundf(x - width / 2.0), Map.GROUND - 28, width, 13), Color("0a0716", 0.9))
+		ci.draw_string(Art.font(), Vector2(roundf(x - width / 2.0), Map.GROUND - 18), note,
+			HORIZONTAL_ALIGNMENT_CENTER, width, Art.FONT_SIZE, Color("e8e4ff"))
 
 
-func _draw_lamp(ci: CanvasItem, x: float) -> void:
-	ci.draw_texture_rect(Art.shadow_texture(), Rect2(x - 12, 270, 24, 8), false)
-	ci.draw_rect(Rect2(x - 2, 186, 4, 88), Color("140d26"))
-	ci.draw_rect(Rect2(x - 1, 186, 1, 88), Color("5a4a86"))
-	ci.draw_rect(Rect2(x - 5, 270, 10, 6), Color("140d26"))
-	ci.draw_rect(Rect2(x - 9, 182, 18, 6), Color("140d26"))
-	ci.draw_rect(Rect2(x - 6, 188, 12, 4), Color("fff0c0"))
+## Steam from a grating at the mouth of the alley.
+func _draw_steam(ci: CanvasItem) -> void:
+	var at := Vector2(Map.ALLEY.position.x + 45, 78)
+	for i in 5:
+		var rise := fposmod(time * 9.0 + i * 5.0, 25.0)
+		var drift := sin(time * 1.5 + i * 2.0) * 3.0
+		ci.draw_circle(at + Vector2(drift, -rise), 2.0 + rise * 0.18, Color(0.75, 0.72, 0.85, 0.16 * (1.0 - rise / 25.0)))
+
+
+func _draw_signal(ci: CanvasItem, node: Node2D) -> void:
+	for item in signals:
+		if item["node"] == node:
+			Facades.traffic_light(ci, maxi(0, item["state"]))
+
+
+## A little arrow over the hero, so that he is not lost in the crowd.
+func _draw_marker(ci: CanvasItem) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-5, -4), Vector2(5, -4), Vector2(0, 2)]), Color("17121f"))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-3, -3), Vector2(3, -3), Vector2(0, 0)]), Color("ffd23f"))

@@ -3,13 +3,19 @@ extends Node2D
 ## monitors. Everything here is switched off by the "lights" effect.
 
 const CEILING_STEP := Vector2i(6, 5)   # a ceiling lamp every so many cells
+# furniture that shines a little: colour of the palette, strength, size
+const GLOWING := {"vending": ["light_screen", 0.5, 0.55], "aquarium": ["light_window", 0.55, 0.6],
+	"server": ["light_screen", 0.3, 0.35], "copier": ["light_screen", 0.3, 0.35], "side_table": ["light_lamp", 0.45, 0.6]}
 const SHADOW_COLOR := Color(0.02, 0.0, 0.08, 0.55)
 # furniture that casts a shadow: rectangle inside its cell (the footprint)
 const OCCLUDERS := {
 	"shelf": Rect2(3, 18, 26, 12), "cabinet": Rect2(6, 18, 20, 11), "printer": Rect2(7, 20, 18, 9),
 	"boxes": Rect2(5, 20, 22, 9), "boss_desk": Rect2(2, 18, 28, 12), "sofa": Rect2(3, 16, 26, 11),
 	"cooler": Rect2(11, 20, 10, 9), "coffee": Rect2(7, 20, 18, 9), "desk": Rect2(4, 19, 24, 9),
-	"cafeteria": Rect2(2, 18, 28, 11),
+	"cafeteria": Rect2(2, 18, 28, 11), "copier": Rect2(5, 20, 22, 9), "fridge": Rect2(7, 20, 18, 9),
+	"vending": Rect2(5, 20, 22, 9), "stationery": Rect2(4, 20, 24, 9), "server": Rect2(6, 20, 20, 9),
+	"safe": Rect2(6, 20, 20, 9), "boiler": Rect2(7, 20, 18, 9), "reception": Rect2(2, 20, 28, 9),
+	"sink": Rect2(2, 20, 28, 9),
 }
 
 static var _texture: GradientTexture2D
@@ -69,6 +75,9 @@ func setup(map: RefCounted, at_level: int) -> void:
 					add_light(at + Vector2(16, 16), "window_neon", 0.8, 1.1, "neon", false)
 			"red_chair":
 				add_light(at + Vector2(16, 0), "light_lamp", 0.6, 1.0, "lamp", false)
+		if GLOWING.has(object):
+			var glow: Array = GLOWING[object]
+			add_light(at + Vector2(16, 6), glow[0], glow[1], glow[2], "screen", false)
 		if map.is_wall(cell):
 			# a wall that shows its face only blocks light at its top edge, so the face stays lit
 			var face: bool = not map.is_wall(cell + Vector2i.DOWN)

@@ -30,6 +30,7 @@ func _draw() -> void:
 	if not _busy:
 		_draw_waiting()
 		_draw_target()
+		_draw_machines()
 	for employee in office.people:
 		var at: Vector2 = _on_screen(employee.pos)
 		if not VIEW.grow(-6).has_point(at):
@@ -85,7 +86,7 @@ func _draw_waiting() -> void:
 	var wanted: Dictionary = {}
 	for task in office.tasks.active:
 		var step: Dictionary = office.tasks.step_of(task)
-		if step.has("object") and not task.get("with_assistant", false):
+		if step.has("object") and not task.get("with_assistant", false) 				and office.tasks.copier_phase(task) != "wait":
 			wanted[step["object"]] = true
 	if office.chair_ready():
 		wanted["red_chair"] = true
@@ -101,6 +102,44 @@ func _draw_waiting() -> void:
 			if VIEW.intersects(on_screen):
 				draw_rect(on_screen, Color(UI.ACCENT, 0.08 + 0.14 * glow))
 				draw_rect(on_screen.grow(-0.5), Color(UI.ACCENT, 0.45 + 0.45 * glow), false, 1.0)
+
+
+## The copier shows how far it is; a ringing phone is seen as well as heard.
+func _draw_machines() -> void:
+	for task in office.tasks.active:
+		var step: Dictionary = office.tasks.step_of(task)
+		var phase: String = office.tasks.copier_phase(task)
+		if phase == "wait" or phase == "take":
+			var done := 1.0 if phase == "take" else 1.0 - clampf(float(task["copier"]["wait"])
+				/ float(Balance.COPIER_SECONDS[office.level]), 0.0, 1.0)
+			for rect in _pieces("copier"):
+				var at: Vector2 = (rect.position + Vector2(rect.size.x / 2.0 - 17.0, -9.0)).round()
+				if not VIEW.encloses(Rect2(at, Vector2(34, 7))):
+					continue
+				draw_rect(Rect2(at - Vector2.ONE, Vector2(34, 7)), OUTLINE)
+				draw_rect(Rect2(at, Vector2(roundf(32.0 * done), 5)), UI.ACCENT if phase == "wait" else Color("7dff9a"))
+		elif step.get("game", "") == "phone":
+			var shake := roundf(sin(office.time * 40.0) * 2.0) if Effects.on("ui_animations") 				and int(office.time * 2.0) % 2 == 0 else 0.0
+			for rect in _pieces("phone"):
+				var at: Vector2 = (rect.position + Vector2(rect.size.x / 2.0 + shake, 6.0)).round()
+				if not VIEW.grow(-16).has_point(at):
+					continue
+				for side in [-1.0, 1.0]:
+					for i in 3:
+						var line := Rect2(at + Vector2(side * (14.0 + i * 5.0) - 1.0, -6.0 + i * 2.0),
+							Vector2(3, 14 - i * 4))
+						draw_rect(line.grow(1), OUTLINE)
+						draw_rect(line, UI.ACCENT)
+
+
+## Screen rectangles of every piece of furniture of one kind.
+func _pieces(object: String) -> Array:
+	var result: Array = []
+	for cell in office.map.cells_of(object):
+		var rect := _screen_rect(_group(cell))
+		if not result.has(rect):
+			result.append(rect)
+	return result
 
 
 ## Corners round the one thing the action button would use.
@@ -128,7 +167,7 @@ func _draw_target() -> void:
 				if distance < best:
 					best = distance
 					rect = _group(cell)
-			if not office.tasks.task_for_object(target["object"]).is_empty():
+			if office.tasks.object_wanted(target["object"]):
 				color = UI.ACCENT
 	var grow := 1.0
 	if Effects.on("ui_animations") and int(office.time * 3.0) % 2 == 0:

@@ -1,0 +1,219 @@
+extends RefCounted
+## The pictures in the windows of the night street: drawn from code into the given area.
+
+const UITheme := preload("res://scripts/ui_theme.gd")
+const Staff := preload("res://scripts/staff.gd")
+
+
+static func _r(ci: CanvasItem, o: Vector2, x: float, y: float, w: float, h: float, color: Color) -> void:
+	ci.draw_rect(Rect2(o.x + x, o.y + y, w, h), color)
+
+
+## One frame of a character, "scale_by" times bigger; at is the top-left of the 32x32 cell.
+static func person(ci: CanvasItem, at: Vector2, look: Dictionary, anim: String, time: float, scale_by: int,
+		fps: float = 3.0, tint: Color = Color.WHITE) -> void:
+	var all := Art.frames(look)
+	ci.draw_texture_rect(Art.shadow_texture(), Rect2(at + Vector2(5, 27) * scale_by, Vector2(22, 8) * scale_by), false)
+	ci.draw_texture_rect(all.get_frame_texture(anim, int(time * fps) % all.get_frame_count(anim)),
+		Rect2(at, Vector2(32, 32) * scale_by), false, tint)
+
+
+## A counter, shelves of bottles, a neon sign, the hero and somebody to talk to.
+static func bar(ci: CanvasItem, area: Rect2, time: float, sign: String) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("2a0f2e"))
+	for shelf: int in [52, 78]:
+		for i in int((w - 20) / 14):
+			var color: Color = [Color("4fd0a0"), Color("ffb347"), Color("e8486a"), Color("7aa8ff")][(i * 3 + shelf) % 4]
+			var tall := 12 + (i * 7 + shelf) % 7
+			_r(ci, o, 12 + i * 14, shelf - tall, 7, tall, color.darkened(0.25))
+			_r(ci, o, 14 + i * 14, shelf - tall - 4, 3, 4, color.darkened(0.25))
+			_r(ci, o, 13 + i * 14, shelf - tall + 2, 1, tall - 4, color.lightened(0.5))
+		_r(ci, o, 6, shelf, w - 12, 3, Color("7a4a2e"))
+	var glow := 0.75 + 0.25 * sin(time * 5.0)
+	Art.draw_text(ci, o + Vector2(0, 22), sign, w, Color("ff3ea5").lerp(Color.WHITE, 0.25 * glow), 22)
+	var list := Staff.alive(GameState.level())
+	if not list.is_empty():
+		person(ci, o + Vector2(w - 106, h - 106), Art.person_look(list[list.size() - 1]), "talk", time, 3, 5.0)
+	person(ci, o + Vector2(14, h - 106), Art.hero_look(), "drink", time, 3)
+	_r(ci, o, 0, h - 36, w, 36, Color("5a2c1c"))
+	_r(ci, o, 0, h - 36, w, 4, Color("b46a3a"))
+	for x in range(8, int(w), 30):
+		_r(ci, o, x, h - 26, 2, 22, Color("40190f"))
+	for x in [w / 2.0 - 18, w / 2.0 + 8]:  # beer mugs on the counter
+		_r(ci, o, x, h - 50, 10, 14, Color("f2b134"))
+		_r(ci, o, x - 1, h - 53, 12, 4, Color("fff8e0"))
+		_r(ci, o, x + 10, h - 46, 3, 7, Color("d8d8e8"))
+
+
+## The hero's business card as it would look with the shown paper, font and embossing.
+static func card(ci: CanvasItem, area: Rect2, values: Dictionary, name_text: String, position_text: String,
+		time: float) -> void:
+	var o := area.position
+	_r(ci, o, 0, 0, area.size.x, area.size.y, Color("1d3a34"))
+	for y in range(6, int(area.size.y), 12):
+		_r(ci, o, 0, y, area.size.x, 1, Color("25463e"))
+	var paper: int = values["paper"]
+	var font: int = values["font"]
+	var emboss: int = values["emboss"]
+	var size := Vector2(area.size.x - 24, 108)
+	var at := o + ((area.size - size) / 2.0).round()
+	ci.draw_rect(Rect2(at + Vector2(5, 6), size), Color(0, 0, 0, 0.4))
+	var stock: Color = [Color("dfe0e4"), Color("f4e6c2"), Color("fffaf0")][paper]
+	ci.draw_rect(Rect2(at, size), stock)
+	if paper == 0:  # thin office paper with a bent corner
+		for i in 9:
+			_r(ci, at, size.x - 9 + i, i, 9 - i, 1, Color("1d3a34"))
+			_r(ci, at, size.x - 9, i, i, 1, Color("b9bac4"))
+	elif paper == 1:
+		for i in 60:
+			_r(ci, at, (i * 47) % int(size.x - 4) + 2, (i * 29) % int(size.y - 4) + 2, 1, 1, stock.darkened(0.1))
+	else:
+		_r(ci, at, 0, 0, size.x, 1, Color.WHITE)
+		_r(ci, at, 0, size.y - 2, size.x, 2, Color("d8cfb4"))
+	var ink: Color = [Color("33333c"), Color("2a2018"), Color("141a3a")][font]
+	var gold := Color("c89018")
+	if emboss >= 1:
+		var line: Color = Color("a0a4b8") if emboss == 1 else gold
+		for inset in ([6] if emboss == 1 else [5, 8]):
+			ci.draw_rect(Rect2(at + Vector2(inset, inset), size - Vector2(inset, inset) * 2), line, false, 1.0)
+	var align := HORIZONTAL_ALIGNMENT_LEFT if font == 0 else HORIZONTAL_ALIGNMENT_CENTER
+	var big := Art.text_width(name_text, 22) <= size.x - 28
+	var type := Art.font()
+	var name_size := Art.text_size(22 if big and font > 0 else 11)
+	if emboss == 2:
+		ci.draw_string(type, at + Vector2(15, 47), name_text, align, size.x - 28, name_size, Color("f4d060"))
+		ink = Color("6a4a08")
+	ci.draw_string(type, at + Vector2(14, 46), name_text, align, size.x - 28, name_size, ink)
+	if font >= 1:
+		_r(ci, at, size.x / 2.0 - 30, 56, 60, 1, gold if font == 2 else ink)
+	if font == 2:
+		for x in [-36, 33]:
+			_r(ci, at, size.x / 2.0 + x, 55, 3, 3, gold)
+	ci.draw_string(type, at + Vector2(14, 74), position_text, align, size.x - 28, Art.FONT_SIZE, ink.lightened(0.2))
+	if emboss == 2 and fmod(time, 1.4) < 0.4:
+		var spark := at + Vector2(10 + int(time / 1.4) * 67 % int(size.x - 20), 8)
+		ci.draw_rect(Rect2(spark - Vector2(3, 0), Vector2(7, 1)), Color.WHITE)
+		ci.draw_rect(Rect2(spark - Vector2(0, 3), Vector2(1, 7)), Color.WHITE)
+
+
+## The barber's mirror: the hero with the look under the cursor.
+static func mirror(ci: CanvasItem, area: Rect2, look: Dictionary, time: float) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("123a3c"))
+	for x in range(0, int(w), 16):
+		_r(ci, o, x, 0, 1, h, Color("1b4c4c"))
+	var glass := Rect2(o + Vector2(24, 8), Vector2(w - 48, h - 30))
+	UITheme.chamfer(ci, glass.grow(4), Color("d6a448"), 10)
+	UITheme.chamfer(ci, glass, Color("9fd4e0"), 8)
+	for i in 3:
+		ci.draw_line(glass.position + Vector2(8 + i * 8, 60 - i * 4), glass.position + Vector2(36 + i * 8, 12 - i * 4),
+			Color(1, 1, 1, 0.35), 3.0)
+	for i in 5:  # lamps round the mirror
+		for x in [12.0, w - 12.0]:
+			var lamp := o + Vector2(x, 20 + i * 28)
+			ci.draw_rect(Rect2(lamp - Vector2(3, 3), Vector2(7, 7)), Color("fff2b0", 0.35))
+			ci.draw_rect(Rect2(lamp - Vector2(2, 2), Vector2(5, 5)), Color("fff6cc"))
+	var turns := ["idle_down", "idle_down", "idle_left", "idle_down", "idle_right"]
+	person(ci, o + Vector2(w / 2.0 - 80, h - 172), look, turns[int(time / 1.5) % turns.size()], time, 5, 2.5)
+	_r(ci, o, 0, h - 16, w, 16, Color("7a3a52"))
+	for bottle in [[20, 18], [30, 12], [w - 38, 15], [w - 26, 10]]:
+		_r(ci, o, bottle[0], h - 16 - bottle[1], 7, bottle[1], Color("ff8fb4"))
+		_r(ci, o, bottle[0] + 2, h - 19 - bottle[1], 3, 3, Color("e8e8f0"))
+
+
+## A car on a lit podium; tier 0 is going on foot.
+static func showroom(ci: CanvasItem, area: Rect2, tier: int, model: String, time: float) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("1c1030"))
+	for x in range(10, int(w), 34):
+		_r(ci, o, x, 0, 2, h - 44, Color("33204c"))
+	for lamp in [w * 0.28, w * 0.72]:
+		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(lamp - 6, 0), o + Vector2(lamp + 6, 0),
+			o + Vector2(lamp + 44, h - 34), o + Vector2(lamp - 44, h - 34)]), Color(1.0, 0.92, 0.7, 0.07))
+		_r(ci, o, lamp - 8, 0, 16, 5, Color("fff2b0"))
+	_r(ci, o, 0, h - 40, w, 40, Color("4a2a56"))
+	_r(ci, o, 6, h - 38, w - 12, 10, Color("8a5a96"))
+	_r(ci, o, 6, h - 28, w - 12, 3, Color("ff7a2f"))
+	if tier <= 0:
+		person(ci, o + Vector2(w / 2.0 - 48, h - 124), Art.hero_look(), "walk_right", time, 3, 7.0)
+		return
+	var corner := o + Vector2(w / 2.0 - 96, h - 32)
+	ci.draw_set_transform(corner, 0.0, Vector2(2, 2))
+	Art.draw_car(ci, Vector2.ZERO, tier, model)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## The dark passage: bricks, a pipe, bins and one weak lamp. With a person: his snapshot
+## pinned under the lamp, name and role below.
+static func alley(ci: CanvasItem, area: Rect2, target: Dictionary, time: float) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("120a14"))
+	for row in int(h / 9):
+		for x in range(-(row % 2) * 10, int(w), 21):
+			var from := maxi(0, x + 1)
+			_r(ci, o, from, row * 9, minf(w, x + 20) - from, 8, Color("2a141c") if (x + row) % 3 else Color("32181f"))
+	_r(ci, o, 12, 0, 6, h - 20, Color("3a3a46"))
+	for y in [30, 90, 140]:
+		_r(ci, o, 10, y, 10, 4, Color("55556a"))
+	var weak := 0.10 + (0.05 if fmod(time, 3.1) > 0.18 else 0.0)
+	for i in 3:
+		var half := 34.0 + i * 20.0
+		ci.draw_colored_polygon(PackedVector2Array([o + Vector2(w / 2.0 - 5, 8), o + Vector2(w / 2.0 + 5, 8),
+			o + Vector2(w / 2.0 + half, h - 12), o + Vector2(w / 2.0 - half, h - 12)]),
+			Color(1.0, 0.75, 0.4, weak * 0.5))
+	_r(ci, o, w / 2.0 - 7, 3, 14, 6, Color("ffd890"))
+	_r(ci, o, 0, h - 18, w, 18, Color("17101c"))
+	for bin in [[w - 40, 34], [w - 66, 26]]:
+		_r(ci, o, bin[0], h - 14 - bin[1], 22, bin[1], Color("2f4a42"))
+		_r(ci, o, bin[0] - 2, h - 18 - bin[1], 26, 5, Color("476a5c"))
+		_r(ci, o, bin[0] + 6, h - 9 - bin[1], 2, bin[1] - 8, Color("203830"))
+	if target.is_empty():
+		for eye in [0, 7]:  # a cat watches from behind a bin
+			if fmod(time, 4.0) > 0.2:
+				_r(ci, o, 36 + eye, h - 30, 3, 2, Color("d8ff6a"))
+		return
+	var photo := Rect2(o + Vector2(w / 2.0 - 50, 20), Vector2(100, 108))
+	ci.draw_rect(Rect2(photo.position + Vector2(4, 5), photo.size), Color(0, 0, 0, 0.5))
+	ci.draw_rect(photo, Color("d8d0bc"))
+	ci.draw_rect(photo.grow(-5), Color("4a3a4e"))
+	person(ci, photo.position + Vector2(2, 6), Art.person_look(target), "idle_down", 0.0, 3, 0.0,
+		Color(0.92, 0.84, 0.86))
+	ci.draw_rect(Rect2(photo.position + Vector2(44, -4), Vector2(12, 9)), Color("d3182c"))
+	Art.draw_text(ci, o + Vector2(0, h - 31), str(target["name"]), w, Color("ffe6d8"))
+	Art.draw_text(ci, o + Vector2(0, h - 17), str(target["role"]), w, Color("c8a0a8"))
+
+
+## Home: the window over the sleeping city and the bed.
+static func home(ci: CanvasItem, area: Rect2, time: float) -> void:
+	var o := area.position
+	var w := area.size.x
+	var h := area.size.y
+	_r(ci, o, 0, 0, w, h, Color("2c2450"))
+	_r(ci, o, 18, 16, 96, 76, Color("cfd6ff"))
+	_r(ci, o, 21, 19, 90, 70, Color("10143a"))
+	for i in 14:
+		_r(ci, o, 24 + (i * 37) % 82, 22 + (i * 17) % 30, 1, 1, Color(1, 1, 1, 0.4 + 0.5 * absf(sin(time + i))))
+	ci.draw_circle(o + Vector2(92, 36), 9, Color("ffeec0"))
+	ci.draw_circle(o + Vector2(88, 33), 8, Color("10143a"))
+	for i in 6:
+		var tall := 14 + (i * 23) % 24
+		_r(ci, o, 21 + i * 15, 89 - tall, 13, tall, Color("070a20"))
+		_r(ci, o, 24 + i * 15, 93 - tall, 2, 2, Color("ffd166"))
+	_r(ci, o, 65, 19, 2, 70, Color("cfd6ff"))
+	_r(ci, o, 0, h - 30, w, 30, Color("4a2c3e"))
+	person(ci, o + Vector2(w - 98, h - 112), Art.hero_look(), "idle_down", time, 3, 2.0)
+	_r(ci, o, 8, h - 54, 10, 40, Color("7a4a2e"))
+	_r(ci, o, 14, h - 42, 92, 24, Color("d85a6a"))
+	_r(ci, o, 14, h - 42, 92, 4, Color("f2909c"))
+	_r(ci, o, 18, h - 50, 24, 10, Color("f6f3e6"))
+	var lift := fmod(time, 2.0) * 8.0
+	Art.draw_text(ci, o + Vector2(44, h - 58 - lift), "z", 14, Color(1, 1, 1, 0.8 - lift / 24.0))

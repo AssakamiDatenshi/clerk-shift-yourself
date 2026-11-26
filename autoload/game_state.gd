@@ -4,6 +4,7 @@ extends Node
 const SCENES := "res://scenes/%s.tscn"
 const Suspicion := preload("res://scripts/suspicion.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
+const BossLetter := preload("res://scripts/boss_letter.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
 const TOP_CARS := ["ferrari", "lambo"]
 
@@ -64,11 +65,15 @@ func new_run(hero_name: String) -> void:
 func fresh_run(hero_name: String) -> Dictionary:
 	return {
 		"name": hero_name, "level": 0, "rep": Balance.START_REP, "money": Balance.START_MONEY, "suspicion": 0, "day": 1,
-		"relations": {}, "dead": [], "talked": [], "watch": "", "watches": [], "letter": {},
+		"relations": {}, "dead": [], "talked": [], "watch": "", "watches": [],
+		# the letter from the boss: {} or {"reason"}, the day of the last one and the counters then
+		"letter": {}, "letter_day": 0, "letter_mark": {"late": 0, "failed": 0, "missed_lunch": 0, "kills": 0},
+		"welcome": false,                      # promoted by the wheel: the welcome is still to be shown
+		"seed": randi(), "known_thieves": [],  # who the thieves are, and which the hero has seen
 		"card": {"paper": 0, "font": 0, "emboss": 0},
 		"suit": "suit_start", "suits": ["suit_start"], "look": {"hair": 0, "glasses": 0, "care": 0},
 		"car": 0, "car_model": "",
-		"pending_kill": "", "roulette": false, "news": [], "warnings": 0,
+		"pending_kill": "", "news": [], "warnings": 0,
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
 	}
@@ -112,7 +117,11 @@ func repaired(saved: Dictionary) -> Dictionary:
 		result["car_model"] = ""
 	for counter in result["counters"]:
 		result["counters"][counter] = maxi(0, int(result["counters"][counter]))
-	for key in ["dead", "talked", "news"]:
+	if not result["letter"].is_empty() and not result["letter"].get("reason") in BossLetter.REASONS:
+		result["letter"] = {}
+	for counter in result["letter_mark"]:
+		result["letter_mark"][counter] = maxi(0, int(result["letter_mark"][counter]))
+	for key in ["dead", "talked", "news", "known_thieves"]:
 		result[key] = result[key].filter(func(item): return item is String)
 	var relations: Dictionary = result["relations"]
 	for id in relations.keys():
@@ -121,7 +130,8 @@ func repaired(saved: Dictionary) -> Dictionary:
 	return result
 
 
-## Saves of earlier versions kept a flag for the watch and a number for the suit.
+## Saves of earlier versions kept a flag for the watch, a number for the suit and a flag for
+## a pending roulette of fate.
 func _modern(saved: Dictionary) -> Dictionary:
 	var result: Dictionary = saved.duplicate(true)
 	if result.get("watch") is bool:
@@ -131,6 +141,11 @@ func _modern(saved: Dictionary) -> Dictionary:
 		var old: String = ["suit_start", "suit_navy", "suit_black"][clampi(int(result["suit"]), 0, 2)]
 		result["suits"] = ["suit_start", old]
 		result["suit"] = old
+	var roulette: Variant = result.get("roulette")
+	var letter: Variant = result.get("letter")
+	if roulette is bool and roulette and (not letter is Dictionary or letter.is_empty()):
+		result["letter"] = {"reason": "rumors"}
+	result.erase("roulette")
 	return result
 
 
@@ -196,9 +211,6 @@ func add_money(amount: int) -> void:
 
 func add_suspicion(amount: int) -> void:
 	run["suspicion"] = clampi(int(run["suspicion"]) + amount, 0, Balance.SUSPICION_MAX)
-	if int(run["suspicion"]) >= Balance.SUSPICION_MAX and not run["roulette"]:
-		run["roulette"] = true
-		SaveManager.record_roulette()
 
 
 func count(counter: String, amount: int = 1) -> void:
@@ -280,6 +292,9 @@ func start_new_day() -> void:
 	news.append_array(Suspicion.resolve())
 	if warnings() > 0:
 		news.append(["morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}])
+	BossLetter.deliver(run)  # kept in the morning save: quitting cannot reroll it
+	if not Wardrobe.missing().is_empty():
+		news.append(["morning.need", {"kinds": Wardrobe.missing(), "level": level()}])
 	run["news_data"] = news
 	write_news()
 
@@ -298,6 +313,14 @@ func write_news() -> void:
 			if info.is_empty():
 				continue
 			values["name"] = info["name"]
+		if values.get("kinds") is Array:  # what the position asks for, in the current language
+			var wanted: Array = []
+			for kind in values["kinds"]:
+				if kind in Wardrobe.KINDS:
+					var id := Wardrobe.cheapest(kind, Wardrobe.required(kind, int(values.get("level", level()))))
+					var key := "wardrobe.wear_" if Wardrobe.owns(kind, id) else "wardrobe.buy_"
+					wanted.append(Texts.t(key + kind, {"item": Wardrobe.title(kind, id)}))
+			values["list"] = ", ".join(wanted)
 		var line := Texts.t(item[0], values)
 		if str(item[0]).begins_with("morning.murder"):
 			alarm = line
@@ -325,18 +348,25 @@ func give_warning() -> bool:
 
 ## Scene that follows the morning news.
 func after_morning() -> String:
-	if run["roulette"]:
+	if not run["letter"].is_empty():
 		return "roulette"
-	if can_promote():
+	if run["welcome"] or can_promote():
 		return "promotion"
 	return "office"
 
 
+## Enough reputation, and the suit and watch the position asks for.
 func can_promote() -> bool:
-	return not is_top() and int(run["rep"]) >= threshold(level() + 1)
+	return not is_top() and int(run["rep"]) >= threshold(level() + 1) and Wardrobe.missing().is_empty()
 
 
+## Called by the promotion screen: moves one position up, unless the wheel of fate has
+## already done it and only the welcome is left to show.
 func promote() -> void:
+	if run["welcome"]:
+		run["welcome"] = false
+		SaveManager.save_run()
+		return
 	if not can_promote():
 		return
 	run["level"] = level() + 1
@@ -345,18 +375,29 @@ func promote() -> void:
 	SaveManager.save_run()
 
 
-## Applies the result of the roulette of fate: "nothing", "demote" or "fire".
+## Applies the sector of the wheel of fate ("nothing", "demote", "fire" or "promote"),
+## consumes the letter and saves.
 func apply_fate(outcome: String) -> void:
-	run["roulette"] = false
+	BossLetter.close(run)
 	run["fate_floor"] = level() == 0  # demoted while already at the bottom
 	match outcome:
 		"nothing":
-			run["suspicion"] = Balance.SUSPICION_AFTER_NOTHING
+			run["suspicion"] = mini(int(run["suspicion"]), Balance.SUSPICION_AFTER_NOTHING)
 		"demote":
-			run["suspicion"] = Balance.SUSPICION_AFTER_DEMOTE
+			run["suspicion"] = mini(int(run["suspicion"]), Balance.SUSPICION_AFTER_DEMOTE)
 			run["level"] = maxi(0, level() - 1)
 			run["rep"] = threshold(level())
+			run["talked"] = []
+			run["welcome"] = false
 			Stats.demoted()
+		"promote":
+			run["suspicion"] = mini(int(run["suspicion"]), Balance.SUSPICION_AFTER_NOTHING)
+			if not is_top():  # the boss decides: neither reputation nor clothes are asked about
+				run["level"] = level() + 1
+				run["rep"] = maxi(int(run["rep"]), threshold(level()))
+				run["talked"] = []
+				run["welcome"] = true
+				Stats.reached_level(level())
 		"fire":
 			Stats.run_ended(run, "fired")
 			SaveManager.delete_run()

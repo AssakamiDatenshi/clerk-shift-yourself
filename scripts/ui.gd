@@ -1,9 +1,14 @@
 extends RefCounted
-## Small helpers for building the interface from code.
+## Small helpers for building the interface from code. The shapes and colours come from
+## ui_theme.gd (they follow the floor), the pictures from icons.gd.
 
+const UITheme := preload("res://scripts/ui_theme.gd")
+const Icons := preload("res://scripts/icons.gd")
+const DrawNode := preload("res://scripts/draw_node.gd")
+const KeyHints := preload("res://scripts/key_hints.gd")
 const ACCENT := Color(1.0, 0.82, 0.3)
 const TEXT := Color(0.92, 0.92, 0.95)
-const DIM := Color(0.6, 0.6, 0.68)
+const DIM := Color(0.66, 0.65, 0.74)
 const PANEL := Color(0.07, 0.07, 0.11)
 
 
@@ -44,10 +49,46 @@ static func outline(label_node: Label) -> void:
 	label_node.add_theme_constant_override("outline_size", 2)
 
 
-## A dark box with a two-pixel frame; pos and size are the inside of the frame.
+## A framed window; pos and size are the inside of the frame. Returns the inside.
 static func panel(parent: Node, pos: Vector2, size: Vector2, frame: Color = ACCENT.darkened(0.35)) -> ColorRect:
-	rect(parent, pos - Vector2(2, 2), size + Vector2(4, 4), frame)
-	return rect(parent, pos, size, PANEL)
+	var line := Color.TRANSPARENT if frame == ACCENT.darkened(0.35) else frame
+	window(parent, pos - Vector2(3, 3), size + Vector2(6, 6), line)
+	return rect(parent, pos, size, Color.TRANSPARENT)
+
+
+## A framed window drawn as one node; pos and size include the frame.
+static func window(parent: Node, pos: Vector2, size: Vector2, frame: Color = Color.TRANSPARENT) -> Node2D:
+	var node: Node2D = DrawNode.make(parent, func(ci: CanvasItem):
+		UITheme.window(ci, Rect2(Vector2.ZERO, size), frame))
+	node.position = pos
+	return node
+
+
+## A dark plate behind something that has to stay readable.
+static func plate(parent: Node, pos: Vector2, size: Vector2, edge: Color = Color.TRANSPARENT) -> Node2D:
+	var node: Node2D = DrawNode.make(parent, func(ci: CanvasItem):
+		UITheme.plate(ci, Rect2(Vector2.ZERO, size), edge))
+	node.position = pos
+	return node
+
+
+## A 9x9 icon of icons.gd, "scale_by" times bigger.
+static func icon(parent: Node, name_of_icon: String, pos: Vector2, color: Color, scale_by: int = 1) -> Node2D:
+	var node: Node2D = DrawNode.make(parent, func(ci: CanvasItem):
+		Icons.draw(ci, name_of_icon, Vector2.ZERO, color, scale_by))
+	node.position = pos
+	return node
+
+
+## A line of key hints centred between pos.x and pos.x + width; see key_hints.gd.
+static func keys(parent: Node, pos: Vector2, width: float, pairs: Array) -> Control:
+	var node: Control = KeyHints.new()
+	node.pairs = pairs
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	node.position = pos
+	node.size = Vector2(width, 13)
+	return node
 
 
 ## Height a wrapped label of the game font needs for this text.

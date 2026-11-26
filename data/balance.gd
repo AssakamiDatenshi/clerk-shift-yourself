@@ -24,43 +24,106 @@ const START_REP := 0              # репутация в начале забе�
 const PROMOTION_REP := [0, 180, 460, 840, 1300]  # сколько репутации нужно для каждой должности
 
 # --- Задачи: pay деньги, rep репутация, time срок в секундах ---
+# Оплата и срок примерно пропорциональны работе (ходьба плюс мини-игры). objects — какие предметы
+# должны быть на этаже, чтобы такое поручение вообще выдавалось; без них его не предлагают.
 const TASKS := {
-	"deliver":  {"pay": 10,  "rep": 9,  "time": 26.0},  # отнести бумаги
-	"sort":     {"pay": 15,  "rep": 13, "time": 32.0},  # сортировка в архиве
-	"report":   {"pay": 22,  "rep": 15, "time": 30.0},  # отчёт за компьютером
-	"sign":     {"pay": 28,  "rep": 17, "time": 44.0},  # собрать подписи
-	"meeting":  {"pay": 32,  "rep": 19, "time": 36.0},  # провести встречу
-	"decision": {"pay": 38,  "rep": 21, "time": 34.0},  # принять решение
+	"deliver":  {"pay": 10, "rep": 9,  "time": 26.0, "objects": []},  # отнести бумаги
+	"sort":     {"pay": 24, "rep": 17, "time": 50.0, "objects": ["shelf"]},  # разложить, в архив, отнести
+	"archive":  {"pay": 15, "rep": 12, "time": 32.0, "objects": ["shelf"]},  # подшить в архив
+	"copier":   {"pay": 22, "rep": 15, "time": 46.0, "objects": ["copier"]},  # отксерокопировать и отнести
+	"report":   {"pay": 24, "rep": 16, "time": 46.0, "objects": ["my_desk"]},  # набрать отчёт и отнести
+	"phone":    {"pay": 16, "rep": 12, "time": 30.0, "objects": ["phone"]},  # ответить на звонок
+	"coffee":   {"pay": 17, "rep": 13, "time": 38.0, "objects": ["coffee"]},  # сварить и принести кофе
+	"printer":  {"pay": 18, "rep": 13, "time": 40.0, "objects": ["printer"]},  # принтер: бумага или замятие
+	"sign":     {"pay": 30, "rep": 18, "time": 52.0, "objects": ["stamp_desk"]},  # подпись и печати
+	"meeting":  {"pay": 30, "rep": 18, "time": 44.0, "objects": ["meeting_table"]},  # позвать и провести встречу
+	"contract": {"pay": 46, "rep": 24, "time": 48.0, "objects": ["meeting_table"]},  # контракт
+	"decision": {"pay": 38, "rep": 21, "time": 34.0, "objects": ["my_desk"]},  # принять решение
 }
 const LEVEL_TIME_MULT := [1.0, 0.94, 0.88, 0.83, 0.78]  # на сколько умножается срок на каждом этаже
 const LEVEL_TASKS := [            # какие задачи выдаются на уровне (повтор повышает шанс)
-	["deliver", "deliver", "sort"],
-	["deliver", "report"],
-	["deliver", "sign", "meeting"],
-	["deliver", "decision", "sign"],
-	["decision", "meeting", "deliver"],
+	["deliver", "deliver", "sort", "archive", "copier"],
+	["deliver", "deliver", "sort", "archive", "copier", "report", "report", "phone", "coffee", "printer"],
+	["deliver", "deliver", "copier", "archive", "report", "phone", "coffee", "printer", "sign", "sign",
+		"meeting", "meeting"],
+	["deliver", "decision", "decision", "contract", "contract", "sign", "meeting", "report", "phone", "coffee"],
+	["deliver", "decision", "decision", "contract", "contract", "meeting", "meeting", "sign", "phone", "coffee"],
 ]
-const LEVEL_PAY_MULT := [1.0, 1.3, 1.7, 2.3, 3.0]  # множитель зарплаты по уровням
+const LEVEL_PAY_MULT := [0.9, 1.4, 1.9, 2.5, 3.6]  # множитель зарплаты по уровням
+const LEVEL_REP_MULT := [1.0, 1.15, 1.1, 1.1, 1.2]  # множитель репутации за задачу по уровням
 const LATE_REP := -8              # репутация за просроченную задачу (денег за неё не платят)
 const UNFINISHED_REP := -3        # репутация за задачу, не сданную к концу дня
 const FIRST_OFFERS := 3           # сколько поручений ждёт героя в начале дня
-const OFFER_INTERVAL := [8.5, 8.5, 8.5, 8.5, 8.5]  # раз в столько секунд новое поручение (по этажам)
+const OFFER_INTERVAL := [12.5, 11.5, 11.5, 11.5, 11.5]  # раз в столько секунд новое поручение (по этажам)
 const MAX_OFFERS := 8             # сколько поручений может ждать одновременно
 const MAX_ACTIVE := 4             # сколько задач можно держать в работе
 
 # --- Норма и увольнение ---
-const DAY_QUOTA := [7, 6, 8, 7, 4]  # сколько задач надо сдать за день (по этажам); стажёру без нормы не платят
+const DAY_QUOTA := [6, 4, 7, 5, 3]  # сколько задач надо сдать за день (по этажам); стажёру без нормы не платят
 const MAX_WARNINGS := 3           # столько выговоров за забег (за невыполненную норму) — и увольнение
 
 # --- Мини-игры ---
-const SORT_DOCUMENTS := [8, 9, 10, 11, 12]  # сколько документов разложить в архиве
+# Качество работы от 0 до 1: каждая ошибка отнимает свою долю (числа *_COST). По среднему качеству
+# всех мини-игр задачи выбирается оценка: [не ниже такого качества, имя, множитель денег и репутации].
+# Задачи без мини-игр (доставка, решения) всегда оплачиваются как обычно.
+const QUALITY_GRADES := [[0.85, "great", 1.2], [0.5, "good", 1.0], [0.0, "poor", 0.6]]
+# сортировка по папкам
+const SORT_DOCUMENTS := [6, 6, 7, 7, 8]     # сколько документов разложить
 const SORT_MISTAKE_PENALTY := 0   # на сколько откатывает ошибка в сортировке
-const REPORT_KEYS := [10, 10, 12, 14, 16]   # длина отчёта в нажатиях стрелок
-const REPORT_MISTAKE_PENALTY := 2 # на сколько откатывает ошибка в отчёте
+const SORT_MISTAKE_COST := 0.3
+# подшивка в архив
+const FILE_DOCUMENTS := [3, 3, 3, 4, 4]     # сколько документов подшить
+const FILE_FOLDERS := [4, 4, 5, 5, 5]       # сколько папок уже стоит в ящике
+const FILE_MISTAKE_COST := 0.3
+# ксерокс
+const COPIER_SKEW := 2            # на сколько делений криво лежит оригинал (по каждой оси)
+const COPIER_SKEW_COST := 0.2     # за каждое деление, оставшееся при копировании
+const COPIER_COPIES := [2, 8]     # сколько копий просят: от и до
+const COPIER_COUNT_COST := 0.3    # за каждую лишнюю или недостающую копию (не больше двух)
+const COPIER_SECONDS := [3.0, 3.0, 3.5, 3.5, 4.0]  # сколько секунд копирует машина
+# отчёт
+const REPORT_KEYS := [7, 8, 9, 10, 11]      # длина отчёта в нажатиях стрелок
+const REPORT_DIGITS := [3, 3, 3, 3, 4]      # сколько цифр ввести после текста
+const REPORT_MISTAKE_PENALTY := 1 # на сколько откатывает ошибка в отчёте
+const REPORT_MISTAKE_COST := 0.15
+const REPORT_DIGIT_COST := 0.35   # за каждую неверную цифру в отправленном отчёте
+# печати
+const STAMP_DOCUMENTS := [2, 2, 2, 3, 3]    # сколько оттисков поставить
+const STAMP_MISS_COST := 0.25     # за каждое деление мимо рамки (не больше двух на оттиск)
+# телефон
+const PHONE_CALLS := [2, 2, 2, 3, 3]        # скольких звонящих соединить за один звонок
+const PHONE_MISTAKE_COST := 0.4
+# кофе
+const COFFEE_ZONE := [0.14, 0.14, 0.13, 0.12, 0.11]    # ширина зелёной полосы (доля чашки)
+const COFFEE_POUR_SPEED := [0.45, 0.45, 0.48, 0.52, 0.55]  # долей чашки в секунду
+const COFFEE_SUGAR_MAX := 3       # сколько ложек сахара просят самое большее
+const COFFEE_MISS_COST := 0.6
+const COFFEE_SUGAR_COST := 0.35
+const COFFEE_KEY_CHANCE := 0.4    # как часто кофе просят для начальства (ключевых персонажей)
+# принтер: бумага
+const PAPER_PACKETS := [7, 12]    # сколько пачек нужно в лотке: от и до
+const PAPER_BUNDLE := 3           # сколько пачек кладёт стрелка вверх
+const PAPER_MISS_COST := 0.3      # за каждую лишнюю или недостающую пачку
+# принтер: замятие
+const JAM_PULLS := [5, 5, 5, 6, 6]          # сколько раз потянуть лист
+const JAM_TENSION := 0.42         # насколько натягивает лист один рывок (1 — порвётся)
+const JAM_RELAX := [0.95, 0.95, 0.9, 0.85, 0.8]        # как быстро натяжение спадает (в секунду)
+const JAM_TEAR_PENALTY := 1       # на сколько откатывает порванный лист
+const JAM_TEAR_COST := 0.3
+# встреча
 const MEETING_HITS := [3, 3, 3, 4, 4]       # сколько попаданий нужно на встрече
 const MEETING_MISS_PENALTY := 1   # на сколько откатывает промах на встрече
+const MEETING_MISS_COST := 0.2
 const MEETING_ZONE := [0.24, 0.24, 0.22, 0.20, 0.18]    # ширина зелёной зоны (доля полосы)
 const MEETING_SPEED := [0.75, 0.75, 0.82, 0.90, 1.0]    # скорость маркера (полос в секунду)
+# контракт
+const CONTRACT_CLAUSES := [2, 2, 2, 2, 3]   # сколько пунктов проверить
+const CONTRACT_STROKES := [5, 5, 5, 5, 6]   # сколько росчерков в подписи
+const CONTRACT_LIMITS := {        # пункты: [шаг числа, наименьший и наибольший предел в шагах]
+	"price": [100, 4, 12], "term": [5, 4, 12], "share": [5, 4, 10],
+}
+const CONTRACT_CLAUSE_COST := 0.3
+const CONTRACT_BLOT_COST := 0.12
 
 # --- Решения директора (три варианта) ---
 const DECISIONS := {
@@ -109,18 +172,19 @@ const STAFF_CARD_SPREAD := 1      # разброс вокруг средней (
 const CARD_MAX := 6               # больше этого очков у визитки не бывает
 
 # --- Обеды ---
+# Окно одно: пришёл, пока столовая открыта, значит вовремя. Закрылась — пропустил или опоздал.
 const LUNCH_FROM_LEVEL := 1       # с какого уровня есть обеды
 const LUNCH_START := 780          # начало обеда (780 = 13:00)
-const LUNCH_END := 900            # конец обеда (900 = 15:00), позже — пропуск
-const LUNCH_PUNCTUAL := 45        # столько минут от начала считается «вовремя» для бонуса часов
-const LUNCH_MISS_REP := -15       # репутация за пропущенный обед
-const LUNCH_REP := 4              # репутация за любой обед без опоздания (даже чай)
+const LUNCH_END := 870            # конец обеда (870 = 14:30), позже — пропуск
+const LUNCH_LAST_CALL := 30       # за сколько игровых минут до конца часы напоминают ещё раз
+const LUNCH_HUNGER_AFTER := 30    # без часов: через сколько минут от начала заурчит в животе
+const LUNCH_MISS_REP := -30       # репутация за пропуск или опоздание
+const LUNCH_REP := 10             # репутация за любой обед вовремя (даже чай)
 const LUNCH_SUSPICION := -5       # обед с коллегами снижает подозрения
-const LUNCH_CHEAP_COST := 25      # цена простого обеда
-const LUNCH_CHEAP_REP := 3        # добавка за простой обед
-const LUNCH_GOOD_COST := 90       # цена нормального обеда (только с часами и вовремя)
-const LUNCH_GOOD_REP := 12        # добавка за нормальный обед
-const LUNCH_WATCH_REP := 5        # бонус статуса за обед вовремя с часами
+const LUNCH_CHEAP_COST := 20      # цена простого обеда
+const LUNCH_CHEAP_REP := 8        # добавка за простой обед
+const LUNCH_GOOD_COST := 70       # цена хорошего обеда (только с часами)
+const LUNCH_GOOD_REP := 25        # добавка за хороший обед
 
 # --- Магазины: цена каждой ступени (первая бесплатна, она есть со старта) ---
 # Часы: модели и цена по ступени (ступень 0 — без часов)
@@ -129,7 +193,7 @@ const WATCHES := [
 	{"id": "watch_digital", "tier": 2}, {"id": "watch_calculator", "tier": 2},
 	{"id": "watch_steel", "tier": 3}, {"id": "watch_gold", "tier": 4}, {"id": "watch_chrono", "tier": 5},
 ]
-const WATCH_PRICES := [0, 80, 180, 320, 560, 900]
+const WATCH_PRICES := [0, 50, 150, 280, 500, 850]
 const CARD_PRICES := {            # визитки
 	"paper":  [0, 250, 700],      # бумага
 	"font":   [0, 220, 600],      # шрифт
@@ -141,11 +205,12 @@ const SUITS := [
 	{"id": "suit_navy", "tier": 2}, {"id": "suit_pinstripe", "tier": 2}, {"id": "suit_charcoal", "tier": 3},
 	{"id": "suit_burgundy", "tier": 3}, {"id": "suit_black", "tier": 4}, {"id": "suit_white", "tier": 4},
 ]
-const SUIT_PRICES := [0, 150, 300, 550, 900]
+const SUIT_PRICES := [0, 120, 260, 450, 800]
 # С какой ступенью костюма и часов можно получить повышение с каждой должности. Пока чего-то не
 # хватает, репутация не доходит до порога повышения.
-const REQUIRED_SUIT := [0, 0, 0, 0, 0]
-const REQUIRED_WATCH := [0, 0, 0, 0, 0]
+# Минимум для всей покупки по пути наверх: 50 + 120 + 410 + 730 = 1310 $.
+const REQUIRED_SUIT := [0, 1, 2, 3, 3]
+const REQUIRED_WATCH := [1, 1, 2, 3, 3]
 const LOOK_PRICES := {            # внешность
 	"hair":    [0, 200, 450],     # причёска
 	"glasses": [0, 260, 600],     # очки
@@ -163,16 +228,16 @@ const LOOK_REP_BONUS := 0.03      # +3% за ступень причёски, о
 
 # --- Ночная улица ---
 const UNLOCK_LEVEL := {           # с какого уровня открыто место
-	"bar": 0, "watch": 1, "cards": 1, "atelier": 1, "barber": 1, "alley": 1, "cars": 2,
+	"bar": 0, "watch": 0, "cards": 1, "atelier": 1, "barber": 1, "alley": 1, "cars": 2,
 }
 const BAR_COST := 15              # цена вечера в баре
 const BAR_REP := 6                # репутация за бар
 const BAR_SUSPICION := -12        # насколько бар снижает подозрения
 
 # --- Подозрения и расправа ---
-const SUSPICION_MAX := 100        # на этом значении крутится рулетка
+const SUSPICION_MAX := 100        # предел шкалы подозрений
 const SUSPICION_DAILY_DECAY := 8  # на сколько спадают подозрения каждое утро
-const ALLEY_OTHER_TARGETS := 4    # сколько обычных сотрудников предлагают кроме ключевых
+const ALLEY_OTHER_TARGETS := 4    # сколько обычных сотрудников предлагают кроме ключевых и воров
 const KILL_BASE := 35             # базовый рост подозрений за расправу
 const KILL_PER_PREVIOUS := 6      # добавка за каждую прошлую расправу
 const KILL_PER_BAD_REL := 6       # добавка за каждое очко плохих отношений с целью
@@ -180,27 +245,73 @@ const KILL_PER_GOOD_REL := 2      # скидка за каждое очко хо
 const KILL_KEY_EXTRA := 8         # ключевого персонажа ищут активнее
 const KILL_REP_SHIELD := 15       # наибольшая скидка за репутацию (полная полоса)
 const KILL_MIN := 10              # расправа не добавляет меньше этого
-const KILL_REWARD_REP := 15       # репутация за исчезновение обычного соперника
+# Репутация растёт только за вора или за соперника, занимающего место (ключевые персонажи).
+# За случайного сотрудника репутации нет.
+const KILL_REWARD_REP_THIEF := 25 # за исчезновение вора
 const KILL_REWARD_REP_KEY := 35   # за исчезновение ключевого соперника
 const MIN_STAFF_ALIVE := 6        # меньше этого числа людей на этаже убрать нельзя
 const ASSISTANT_FROM_LEVEL := 2   # с какого уровня появляется помощник
 
-# --- Рулетка судьбы: веса секторов (чем больше вес, тем больше сектор) ---
-const ROULETTE_BASE := {"nothing": 30.0, "demote": 35.0, "fire": 20.0}
+# --- Воры работы (по этажам: чем выше, тем их больше и тем они хитрее) ---
+const THIEF_COUNT := [1, 1, 2, 2, 3]                  # воров на этаже; каждый пробует раз в день
+const THIEF_FIRST_TRY := [30.0, 24.0, 20.0, 17.0, 14.0]  # секунда дня, когда выходит первый вор
+const THIEF_PAUSE := [30.0, 30.0, 26.0, 24.0, 20.0]   # секунд между попытками разных воров
+const THIEF_RANDOM_DELAY := 8.0                       # случайная добавка к этим секундам
+const THIEF_STEAL_TIME := [7.0, 6.0, 5.5, 5.0, 4.5]   # сколько секунд есть, чтобы его остановить
+const THIEF_SPEED := [60.0, 65.0, 75.0, 85.0, 95.0]   # скорость вора (пикселей в секунду)
+const THIEF_SAFE_DISTANCE := [0.0, 0.0, 60.0, 90.0, 120.0]  # хитрый вор ждёт, пока герой дальше этого
+const THIEF_PATIENCE := 12.0                          # дольше этого не ждёт и всё равно берётся за дело
+const THIEF_RETRY := 8.0                              # через сколько пробует снова, если нечего было взять
+const THIEF_REP_LOSS := [10, 12, 16, 20, 25]          # репутация, если вор успел
+const THIEF_PAPERS_MONEY := 1.0   # украл бумаги: герой теряет такую долю оплаты этой задачи
+                                  # (присвоив заслугу, вор забирает всю её оплату)
+const THIEF_CAUGHT_RELATION := -1 # отношения с пойманным вором (растят подозрения, если он пропадёт)
+
+# --- Письмо от босса (решается каждое утро) ---
+# Каждая причина добавляет свою долю к шансу письма; из них же выбирается содержание письма.
+const LETTER_FIRST_DAY := 3       # раньше этого дня писем нет
+const LETTER_PAUSE_DAYS := 2      # после письма следующее не раньше чем через столько дней
+const LETTER_MAX_CHANCE := 0.80   # письмо не гарантировано даже при полных подозрениях
+const LETTER_ROUTINE := 0.02      # плановое письмо: может прийти всегда
+const LETTER_SUSPICION := 0.55    # слухи: шанс при полных подозрениях (растёт квадратично)
+const LETTER_REP_SHIELD := 0.3    # насколько репутация гасит слухи (при полной полосе)
+const LETTER_PER_KILL := 0.02     # пропавшие коллеги: за каждую расправу за забег
+const LETTER_PER_NEW_KILL := 0.10 # и ещё за каждую после прошлого письма
+const LETTER_KILLS_MAX := 0.25
+const LETTER_PER_LATE := 0.008    # сроки: за каждую просроченную или несданную задачу после письма
+const LETTER_LATE_MAX := 0.12
+const LETTER_PER_MISSED_LUNCH := 0.05  # обеды: за каждый пропущенный обед после письма
+const LETTER_LUNCH_MAX := 0.15
+const LETTER_PRAISE := 0.05       # похвала: растёт с репутацией, гаснет с подозрениями
+
+# --- Колесо судьбы после письма: веса секторов (чем больше вес, тем больше сектор) ---
+const ROULETTE_BASE := {"nothing": 60.0, "demote": 14.0, "fire": 4.0, "promote": 1.5}
+const ROULETTE_SUSPICION := {"demote": 20.0, "fire": 35.0}  # добавка при полных подозрениях (увольнение квадратично)
+const ROULETTE_SUSPICION_CUT := 0.5  # на какую долю полные подозрения урезают «ничего»
 const ROULETTE_PER := {
 	# счётчик забега: [какой сектор растёт, на сколько за единицу]
 	"kills":        ["fire", 8.0],
-	"late":         ["fire", 1.0],
+	"late":         ["demote", 0.5],
+	"failed":       ["demote", 0.5],
 	"missed_lunch": ["demote", 3.0],
-	"failed":       ["demote", 2.0],
 	"lunches":      ["nothing", 2.0],
-	"bars":         ["nothing", 3.0],
+	"bars":         ["nothing", 2.0],
 	"ontime":       ["nothing", 0.3],
 }
+const ROULETTE_PER_CAP := 20.0    # один счётчик не добавляет больше этого (кроме расправ)
 const ROULETTE_PER_CARD := 2.0    # «ничего» растёт за очко визитки
 const ROULETTE_PER_SUIT := 4.0    # и за ступень костюма
-const SUSPICION_AFTER_NOTHING := 60  # подозрения после исхода «ничего»
-const SUSPICION_AFTER_DEMOTE := 40   # подозрения после понижения
+const ROULETTE_PROGRESS := {"nothing": 15.0, "promote": 2.0}  # добавка при полной полосе репутации
+const ROULETTE_REASON := {        # добавка по содержанию письма
+	"praise":    {"nothing": 20.0, "promote": 3.0},
+	"routine":   {"nothing": 15.0},
+	"rumors":    {"fire": 6.0},
+	"missing":   {"fire": 8.0},
+	"deadlines": {"demote": 8.0},
+	"lunches":   {"demote": 6.0},
+}
+const SUSPICION_AFTER_NOTHING := 60  # после «ничего» и повышения подозрения не выше этого
+const SUSPICION_AFTER_DEMOTE := 40   # после понижения — не выше этого
 
 # --- Финал ---
 const BOSS_TASKS := 4             # после стольких задач за день боссу открывается красное кресло
@@ -208,4 +319,4 @@ const BOSS_TASKS := 4             # после стольких задач за 
 # --- Отладочная панель (только при "debug_panel": true в настройках) ---
 const DEBUG_REP := 100            # сколько репутации добавляет одно нажатие (без бонусов статуса)
 const DEBUG_MONEY := 1000         # сколько денег добавляет одно нажатие
-const DEBUG_SUSPICION := 50       # сколько подозрений добавляет одно нажатие (два — и будет рулетка)
+const DEBUG_SUSPICION := 50       # сколько подозрений добавляет одно нажатие

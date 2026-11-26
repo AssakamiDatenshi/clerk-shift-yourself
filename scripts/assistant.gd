@@ -24,6 +24,7 @@ func is_busy() -> bool:
 func carry(new_task: Dictionary, person_id: String, goal: Vector2, map: FloorMap) -> void:
 	task = new_task
 	task["with_assistant"] = true
+	task["carry"] = false   # the papers are in his hands now
 	target_id = person_id
 	path = map.path_to(map.cell_of(pos), map.cell_of(goal))
 

@@ -4,6 +4,7 @@ extends CanvasLayer
 ## so without it the panel does not exist for the player. F12 or ` opens and closes it.
 
 const Dialog := preload("res://scripts/dialog.gd")
+const Wardrobe := preload("res://scripts/wardrobe.gd")
 ## Screens of a running day cycle; everywhere else the keys do nothing.
 const SCREENS := ["office", "night_street", "morning"]
 const LAYER := 110  # above the windows of the game and the fade between screens
@@ -146,6 +147,14 @@ func go_to_floor(level: int) -> void:
 	var run: Dictionary = GameState.run
 	run["level"] = level
 	run["rep"] = GameState.threshold(level)
+	run["welcome"] = false
+	# whoever reached this floor had what the floor below asks for
+	for kind in Wardrobe.KINDS:
+		if level > 0 and Wardrobe.tier(kind) < Wardrobe.required(kind, level - 1):
+			var id := Wardrobe.cheapest(kind, Wardrobe.required(kind, level - 1))
+			if not Wardrobe.owns(kind, id):
+				run[Wardrobe.OWNED[kind]].append(id)
+			run[kind] = id
 	run["talked"] = []
 	run["news_data"] = []
 	GameState.write_news()  # yesterday's news belong to another floor

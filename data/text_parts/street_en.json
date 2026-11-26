@@ -1,0 +1,11 @@
+{
+  "street": {
+    "hint": "Arrows: walk the street, E: enter. You can step up into the alley.",
+    "office": "THE FIRM",
+    "honk": "BEEP-BEEP!",
+    "decor": {"video": "VIDEO", "pizza": "PIZZA", "photo": "PHOTO", "pharmacy": "DRUGS", "post": "POST", "cinema": "CINEMA"},
+    "commute_walk": "The working day is over. On foot through the evening block.",
+    "commute_drive": "The working day is over. At the wheel: {car}.",
+    "commute_skip": "E: skip"
+  }
+}

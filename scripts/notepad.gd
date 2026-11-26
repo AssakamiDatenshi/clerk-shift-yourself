@@ -1,0 +1,214 @@
+extends Control
+## The list of assignments as a clipboard: title, reward and a bar of the deadline for every
+## task. Urgent ones are lit red; a finished or failed one gets its stamp and slides away,
+## the others move up. The header counts the daily quota.
+
+const UITheme := preload("res://scripts/ui_theme.gd")
+const Icons := preload("res://scripts/icons.gd")
+const URGENT := 0.35       # share of a deadline left when a line turns red and blinks
+const SIZE := Vector2(156, 184)
+const HEADER := 20.0
+const TEXT_WIDTH := 138.0
+const LINE := 11.0
+const STAMP_SECONDS := 0.55   # a leaving task shows its stamp, then slides away
+const LEAVE_SECONDS := 0.9
+const LIGHT_SECONDS := 0.7
+const INK := Color("2b2238")
+const PENCIL := Color("6a5f7a")
+
+var office: Node
+var cards: Array = []     # {"task", "title", "y", "age", "light", "step", "state", "gone", "part"}
+var time := 0.0
+var _done := 0
+var _hop := 0.0           # the quota jumps when a task is counted
+var _lines := 3           # lines a title may take now
+
+
+func setup(owner_office: Node) -> void:
+	office = owner_office
+	size = SIZE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_done = office.tasks.done
+
+
+func _process(delta: float) -> void:
+	if not office:
+		return
+	time += delta
+	var animated := Effects.on("ui_animations")
+	_hop = maxf(0.0, _hop - delta)
+	var tasks: RefCounted = office.tasks
+	if tasks.done > _done:
+		_hop = 0.5
+	_done = tasks.done
+	# cards whose task is no longer in work start to leave: finished, late or taken away
+	for card in cards:
+		var old: Dictionary = card["task"]
+		if card["state"] != "live" or tasks.active.any(func(task): return is_same(task, old)):
+			continue
+		if is_same(tasks.last_done, old):
+			card["state"] = "done"
+		else:
+			card["state"] = "late" if old["time_left"] <= 0.0 else "gone"
+	for task in tasks.active:
+		var card := _card_of(task)
+		if card.is_empty():
+			card = {"task": task, "title": "", "y": -1.0, "age": 0.0, "light": LIGHT_SECONDS, "step": task["step"],
+				"state": "live", "gone": 0.0, "part": 1.0}
+			cards.append(card)
+		card["title"] = tasks.title(task)
+		card["part"] = clampf(float(task["time_left"]) / float(task["time"]), 0.0, 1.0)
+		if card["step"] != task["step"]:
+			card["step"] = task["step"]
+			card["light"] = LIGHT_SECONDS
+	for card in cards:
+		card["age"] += delta
+		card["light"] = maxf(0.0, card["light"] - delta)
+		if card["state"] != "live":
+			card["gone"] += delta
+	cards = cards.filter(func(card): return card["state"] == "live" or animated and card["gone"] < LEAVE_SECONDS)
+	# never more lines of tasks than the board holds
+	while cards.size() > Balance.MAX_ACTIVE:
+		var leaving := cards.filter(func(card): return card["state"] != "live")
+		if leaving.is_empty():
+			break
+		cards.erase(leaving[0])
+	_lines = 3
+	var total := HEADER
+	for card in cards:
+		total += _height(card) + 1.0
+	if total > SIZE.y - 2.0:
+		_lines = 2
+	var y := HEADER
+	for card in cards:
+		if card["y"] < 0.0 or not animated:
+			card["y"] = y
+		else:
+			card["y"] = lerpf(card["y"], y, 1.0 - exp(-delta * 12.0))
+		y += _height(card) + 1.0
+	queue_redraw()
+
+
+func _card_of(task: Dictionary) -> Dictionary:
+	for card in cards:
+		if card["state"] == "live" and is_same(card["task"], task):
+			return card
+	return {}
+
+
+func _title_lines(card: Dictionary) -> int:
+	var measured := Art.font().get_multiline_string_size(card["title"], HORIZONTAL_ALIGNMENT_LEFT, TEXT_WIDTH,
+		Art.FONT_SIZE)
+	return clampi(roundi(measured.y / LINE), 1, _lines)
+
+
+func _height(card: Dictionary) -> float:
+	return _title_lines(card) * LINE + 17.0
+
+
+func _blink() -> bool:
+	return Effects.on("ui_animations") and int(time * 5.0) % 2 == 0
+
+
+func _write(at: Vector2, text: String, color: Color, width: float = -1.0,
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	draw_string(Art.font(), at + Vector2(0, 9), text, align, width, Art.FONT_SIZE, color)
+
+
+func _draw() -> void:
+	if not office:
+		return
+	var colors := UITheme.colors()
+	# the board and the sheet on it
+	UITheme.chamfer(self, Rect2(Vector2(2, 3), size), Color(0, 0, 0, 0.4), 3)
+	UITheme.chamfer(self, Rect2(Vector2.ZERO, size), UITheme.OUTLINE, 3)
+	UITheme.chamfer(self, Rect2(Vector2.ONE, size - Vector2(2, 2)), colors["accent"].darkened(0.55), 2)
+	draw_rect(Rect2(3, 3, size.x - 6, size.y - 6), UITheme.PAPER)
+	draw_rect(Rect2(3, 3, size.x - 6, HEADER - 5), colors["accent"].lerp(Color.WHITE, 0.35))
+	draw_rect(Rect2(3, HEADER - 2, size.x - 6, 1), INK)
+	var y := HEADER + 12.0
+	while y < size.y - 5.0:
+		draw_rect(Rect2(5, y, size.x - 10, 1), Color(0.3, 0.45, 0.7, 0.14))
+		y += 13.0
+	# the metal clip
+	draw_rect(Rect2(size.x / 2.0 - 17, -3, 34, 6), UITheme.OUTLINE)
+	draw_rect(Rect2(size.x / 2.0 - 16, -2, 32, 4), Color("b9bccb"))
+	draw_rect(Rect2(size.x / 2.0 - 16, -2, 32, 1), Color("eef0fa"))
+	_write(Vector2(7, 5), Texts.t("hud.tasks"), INK)
+	var met: bool = office.tasks.done >= office.quota()
+	var quota := Texts.t("hud.quota", {"a": office.tasks.done, "b": office.quota()})
+	var lift := roundf(absf(sin(_hop * TAU * 2.0)) * 3.0) if Effects.on("ui_animations") else 0.0
+	var width := Art.text_width(quota) + (13.0 if met else 4.0)
+	var at := Vector2(size.x - 5.0 - width, 5.0 - lift)
+	if met:
+		draw_rect(Rect2(at - Vector2(2, 1), Vector2(width + 2, 13)), Color("1f6b45"))
+		Icons.draw(self, "check", at + Vector2(0, 1), UITheme.GOOD, 1, false)
+	_write(at + Vector2(11 if met else 0, 0), quota, Color.WHITE if met else INK)
+	if cards.is_empty():
+		draw_multiline_string(Art.font(), Vector2(12, HEADER + 30), Texts.t("hud.no_tasks"),
+			HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, Art.FONT_SIZE, 4, PENCIL)
+	for card in cards:
+		_draw_card(card)
+
+
+func _draw_card(card: Dictionary) -> void:
+	var task: Dictionary = card["task"]
+	var animated := Effects.on("ui_animations")
+	var state: String = card["state"]
+	var gone: float = card["gone"]
+	var x := 0.0
+	var alpha := 1.0
+	if animated and state != "live":
+		var away := clampf((gone - STAMP_SECONDS) / (LEAVE_SECONDS - STAMP_SECONDS), 0.0, 1.0)
+		x = roundf(away * away * size.x)
+		alpha = 1.0 - away
+	elif animated and card["age"] < 0.25:  # a new line comes in from the right
+		x = roundf(30.0 * pow(1.0 - card["age"] / 0.25, 2.0))
+		alpha = card["age"] / 0.25
+	var top := roundf(card["y"])
+	var height := _height(card)
+	var carried: bool = task.get("with_assistant", false)
+	var part: float = card["part"]
+	var urgent := state == "live" and part <= URGENT and not carried
+	var box := Rect2(4 + x, top, size.x - 8, height)
+	if state == "done":
+		draw_rect(box, Color(0.45, 0.85, 0.5, 0.75 * alpha))
+	elif state != "live":
+		draw_rect(box, Color(0.95, 0.5, 0.5, 0.75 * alpha))
+	elif urgent:
+		draw_rect(box, Color(1.0, 0.45, 0.4, 0.5 if _blink() else 0.3))
+		draw_rect(Rect2(box.position, Vector2(3, height)), Color("c8102e"))
+	elif animated and card["light"] > 0.0:
+		draw_rect(box, Color(1.0, 0.83, 0.2, 0.55 * card["light"] / LIGHT_SECONDS))
+	draw_multiline_string(Art.font(), Vector2(9 + x, top + 10), card["title"], HORIZONTAL_ALIGNMENT_LEFT,
+		TEXT_WIDTH, Art.FONT_SIZE, _title_lines(card), Color(INK, alpha))
+	var foot := top + _title_lines(card) * LINE + 2.0
+	var line_x := 9.0 + x
+	if carried and state == "live":
+		Icons.draw(self, "person", Vector2(line_x, foot + 1), Color("2b6ab0", alpha), 1, false)
+		_write(Vector2(line_x + 12, foot), Texts.t("hud.carried"), Color("2b6ab0", alpha))
+	else:
+		# what the task pays; once it is finished these are the earned amounts
+		var rep := "+%d" % int(task["rep"])
+		var pay := Texts.t("hud.money", {"n": int(task["pay"])})
+		Icons.draw(self, "star", Vector2(line_x, foot + 1), Color("c77f00", alpha), 1, false)
+		_write(Vector2(line_x + 11, foot), rep, Color(INK, alpha))
+		line_x += 15.0 + Art.text_width(rep)
+		Icons.draw(self, "coin", Vector2(line_x, foot + 1), Color("23824d", alpha), 1, false)
+		_write(Vector2(line_x + 11, foot), pay, Color(INK, alpha))
+		line_x += 15.0 + Art.text_width(pay)
+	if state == "live":
+		var from := maxf(line_x + 2.0, 100.0 + x)
+		var color := Color("2f8fd0") if carried else Color("35a35a")
+		if urgent:
+			color = Color("ffb020") if _blink() else Color("d8203c")
+		elif part < 0.6 and not carried:
+			color = Color("d89a18")
+		var bar := Rect2(from, foot + 3, maxf(8.0, size.x - 9.0 + x - from), 5)
+		UITheme.bar(self, bar, part, color)
+	else:
+		var good := state == "done"
+		var grow := 3 if not animated or gone > 0.12 else 4
+		Icons.draw(self, "check" if good else "cross", Vector2(size.x - 40.0 + x, top + height / 2.0 - grow * 4.5),
+			Color(Color("1f8a48") if good else Color("c8102e"), alpha), grow, false)
+	draw_rect(Rect2(8 + x, top + height, size.x - 16, 1), Color(INK, 0.22 * alpha))

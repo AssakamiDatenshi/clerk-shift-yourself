@@ -24,7 +24,14 @@ const Thieves := preload("res://scripts/thieves.gd")
 const Canteen := preload("res://scripts/canteen.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
-	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair"}
+	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
+	"copier": "prompt_copier", "phone": "prompt_phone", "printer": "prompt_printer", "coffee": "prompt_coffee",
+	"stamp_desk": "prompt_stamp"}
+# things that only matter with a task: without one a colleague nearby comes first
+const WORK_OBJECTS := ["shelf", "sort_table", "my_desk", "meeting_table", "copier", "phone", "printer", "coffee",
+	"stamp_desk"]
+const IDLE_OBJECT_PENALTY := 40.0
+const RING_EVERY := 2.5   # seconds between the rings of a call nobody answers
 
 var level := 0
 var map := FloorMap.new()
@@ -45,6 +52,7 @@ var camera := Vector2.ZERO
 var modal: Control          # dialog window: the day clock stops
 var minigame: Control       # work mini-game: the clock keeps running
 var minigame_task: Dictionary = {}
+var _ring := 0.0
 var prompt: Label
 var time := 0.0
 var elapsed := 0.0          # seconds of the working day
@@ -195,9 +203,13 @@ func advance_time(delta: float) -> void:
 	if chair_ready() and not chair_announced:
 		chair_announced = true
 		hud.toast(Texts.t("office.chair_ready"))
-	# the task behind an open mini-game may have expired
+	# the task behind an open mini-game may have expired or been stolen
 	if _alive(minigame) and not tasks.active.has(minigame_task):
 		minigame.close(false)
+	_ring -= delta
+	if _ring <= 0.0 and tasks.ringing() and not _alive(minigame):
+		_ring = RING_EVERY
+		Sound.play("phone")
 	if elapsed >= Balance.DAY_SECONDS:
 		end_day()
 
@@ -344,7 +356,11 @@ func nearest() -> Dictionary:
 		var distance := _object_distance(cell)
 		if distance > Balance.INTERACT_RADIUS:
 			continue
-		var score := distance - (1000.0 if not tasks.task_for_object(object).is_empty() else 0.0)
+		var score := distance
+		if tasks.object_wanted(object):
+			score -= 1000.0
+		elif object in WORK_OBJECTS:
+			score += IDLE_OBJECT_PENALTY
 		if object == "cafeteria" and lunch.is_open(clock()) and not lunch.eaten:
 			score = distance - 700.0
 		if score < best_score:
@@ -399,9 +415,8 @@ func use_object(object: String) -> void:
 		return
 	var task := tasks.task_for_object(object)
 	if task.is_empty():
-		var nothing := {"shelf": "shelf_nothing", "sort_table": "shelf_nothing",
-			"my_desk": "desk_nothing", "meeting_table": "meeting_nothing"}
-		hud.toast(Texts.t("office." + nothing.get(object, "desk_nothing")), false)
+		var nothing := {"my_desk": "desk_nothing", "meeting_table": "meeting_nothing"}
+		hud.toast(Texts.t("office." + nothing.get(object, object + "_nothing")), false)
 		return
 	match tasks.step_of(task).get("game", ""):
 		"":
@@ -418,12 +433,15 @@ func _canteen() -> void:
 
 func start_minigame(task: Dictionary, game: String) -> void:
 	minigame_task = task
-	minigame = Minigame.new()
-	ui.add_child(minigame)
-	minigame.setup(game)
-	minigame.finished.connect(func(success: bool):
+	var window := Minigame.new()
+	minigame = window
+	ui.add_child(window)
+	window.setup(game, task)
+	window.finished.connect(func(success: bool):
 		if success:
-			tasks.advance(task))
+			tasks.advance(task, window.quality())
+		else:
+			tasks.hold(task))
 
 
 func _decide(task: Dictionary) -> void:
@@ -481,6 +499,8 @@ func target_points() -> Array:
 		if task.get("with_assistant", false):
 			continue
 		var step := tasks.step_of(task)
+		if tasks.copier_phase(task) == "wait":
+			continue  # nothing to do there until the copies are ready
 		if step.has("person"):
 			for employee in people:
 				if employee.info["id"] == step["person"]:

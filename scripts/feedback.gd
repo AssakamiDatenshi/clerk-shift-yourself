@@ -123,7 +123,7 @@ func _watch() -> void:
 		burst(_hero_on_screen(), 14)
 	if promotion_reached:
 		react("promotion")
-		burst(Vector2(285, 40), 20, [GOLD, PAPER, UI.ACCENT])
+		burst(Vector2(125, 30), 20, [GOLD, PAPER, UI.ACCENT])
 
 
 func _process(delta: float) -> void:

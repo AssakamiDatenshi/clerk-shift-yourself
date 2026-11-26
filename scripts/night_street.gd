@@ -1,50 +1,52 @@
 extends Node2D
-## The evening: a slow walk down a neon street.
+## The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
 
 const UI := preload("res://scripts/ui.gd")
 const Dialog := preload("res://scripts/dialog.gd")
 const Shops := preload("res://scripts/shops.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const StreetView := preload("res://scripts/street_view.gd")
+const Map := preload("res://scripts/street_map.gd")
 
-const WIDTH := 1800.0
-const REACH := 56.0
-const PLACES := [  # id, x, neon colour
-	["bar", 220.0, Color("ff3ea5")], ["watch", 420.0, Color("33e1ff")], ["cards", 620.0, Color("ffd23f")],
-	["atelier", 820.0, Color("b56bff")], ["barber", 1020.0, Color("5dffb0")], ["cars", 1220.0, Color("ff7a2f")],
-	["alley", 1440.0, Color("ff2b3a")], ["home", 1660.0, Color("c8d6ff")]]
+const WIDTH := Map.WIDTH
+const REACH := Map.REACH
+const PLACES := Map.PLACES      # id, x of the door, neon colour
 
-var pos := Vector2(60, 300)
+var pos := Map.START            # the hero's feet, world pixels
 var dir := 2
 var anim := 0.0
-var time := 0.0
 var camera := 0.0
 var visited: Array = []
 var modal: Control
 var dim := 0.0
 var prompt: Label
+var hint: Label
 var money: Label
 var toast: Label
+var toast_plate: ColorRect
 var toast_time := 0.0
 var view := StreetView.new()
 var ui := CanvasLayer.new()
-var shade: ColorRect     # darkness of the alley
+var shade: ColorRect     # the screen goes dark
 
 
 func _ready() -> void:
+	camera = _camera_at(pos.x)
 	add_child(view)
 	view.setup(self)
 	ui.layer = 2
 	add_child(ui)
-	shade = UI.rect(ui, Vector2(0, 24), Vector2(640, 336), Color(0, 0, 0, 0))
-	UI.rect(ui, Vector2.ZERO, Vector2(640, 24), Color(0.04, 0.02, 0.1, 0.85))
-	money = UI.label(ui, "", Vector2(8, 6), Vector2(200, 14), 11, Color("7dff9a"))
-	UI.label(ui, Texts.t("street.hint"), Vector2(180, 6), Vector2(452, 14), 9, UI.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-	prompt = UI.label(ui, "", Vector2(0, 336), Vector2(640, 16), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-	toast = UI.label(ui, "", Vector2(0, 30), Vector2(640, 18), 11, Color("9dffb0"), HORIZONTAL_ALIGNMENT_CENTER)
-	for label in [prompt, toast]:
-		UI.outline(label)
+	shade = UI.rect(ui, Vector2(0, Map.TOP), Vector2(640, 360 - Map.TOP), Color(0, 0, 0, 0))
+	UI.rect(ui, Vector2.ZERO, Vector2(640, Map.TOP), Color(0.04, 0.02, 0.1, 1.0))
+	UI.rect(ui, Vector2(0, Map.TOP - 1), Vector2(640, 1), Color("ff3ea5"))
+	money = UI.label(ui, "", Vector2(8, 6), Vector2(120, 14), 11, Color("7dff9a"))
+	hint = UI.label(ui, Texts.t("street.hint"), Vector2(130, 6), Vector2(502, 14), 9, UI.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	# the prompt takes the place of the hint, so that nothing covers the street
+	prompt = UI.label(ui, "", Vector2(130, 6), Vector2(380, 14), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	toast_plate = UI.rect(ui, Vector2(0, Map.TOP + 3), Vector2(640, 18), Color(0.04, 0.02, 0.1, 0.85))
+	toast = UI.label(ui, "", Vector2(0, Map.TOP + 6), Vector2(640, 14), 11, Color("9dffb0"), HORIZONTAL_ALIGNMENT_CENTER)
 	Sound.ambience("street")
+	_refresh()
 
 
 func busy() -> bool:
@@ -76,10 +78,8 @@ func go_home() -> void:
 
 
 func _process(delta: float) -> void:
-	time += delta
 	dim = maxf(0.0, dim - delta)
 	toast_time -= delta
-	toast.visible = toast_time > 0.0
 	if busy() or dim > 0.0:
 		anim = 0.0  # the hero stands while a window is open
 	else:
@@ -94,16 +94,42 @@ func _process(delta: float) -> void:
 			else:
 				input = Vector2(0, signf(input.y))
 				dir = Art.DIR_UP if input.y < 0 else Art.DIR_DOWN
-			pos += input * Balance.STREET_SPEED * delta
-			pos = pos.clamp(Vector2(24, 282), Vector2(WIDTH - 24, 322))
-	camera = clampf(pos.x - 320.0, 0.0, WIDTH - 640.0)
+			_walk(input * Balance.STREET_SPEED * delta)
+	camera = _camera_at(pos.x)
+	_refresh()
+	view.update(delta)
+
+
+## The hero keeps to the pavement; in front of the alley he can also step up into it.
+func _walk(way: Vector2) -> void:
+	var next := pos + way
+	var left := Map.ALLEY.position.x + Map.ALLEY_MARGIN
+	var right := Map.ALLEY.end.x - Map.ALLEY_MARGIN
+	if next.y < Map.HERO_WALK.x and next.x >= left and next.x <= right:
+		next.y = maxf(next.y, Map.ALLEY_DEPTH)
+	elif pos.y < Map.HERO_WALK.x and pos.x >= left and pos.x <= right:
+		next.x = clampf(next.x, left, right)    # the walls of the passage
+		next.y = clampf(next.y, Map.ALLEY_DEPTH, Map.HERO_WALK.y)
+	else:
+		next.y = clampf(next.y, Map.HERO_WALK.x, Map.HERO_WALK.y)
+	next.x = clampf(next.x, 16.0, WIDTH - 16.0)
+	pos = next
+
+
+func _camera_at(x: float) -> float:
+	return clampf(roundf(x) - Map.SEEN.x / 2.0, 0.0, Map.WIDTH - Map.SEEN.x)
+
+
+func _refresh() -> void:
 	money.text = Texts.t("common.money", {"n": GameState.run["money"]})
 	var place := nearby()
 	prompt.text = ""
 	if place != "" and not busy():
 		prompt.text = Texts.t("office.prompt", {"what": Texts.t("street.places." + place)})
+	hint.visible = prompt.text.is_empty()
+	toast.visible = toast_time > 0.0
+	toast_plate.visible = toast.visible
 	shade.color.a = clampf(dim, 0.0, 1.0)
-	view.update(delta)
 
 
 func nearby() -> String:

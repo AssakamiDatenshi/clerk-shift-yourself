@@ -1,0 +1,11 @@
+{
+  "_comment": "Цвета интерфейса: menu для экранов главного меню, floors по этажам снизу вверх. bg фон окон, bg2 тёмные плашки, accent рамки и выделение, accent2 второй цвет полос.",
+  "menu": {"bg": "#1b1136", "bg2": "#0d0820", "accent": "#ff5fb4", "accent2": "#35dcff"},
+  "floors": [
+    {"bg": "#1b261f", "bg2": "#0f1713", "accent": "#b6d089", "accent2": "#6fa88c"},
+    {"bg": "#162a24", "bg2": "#0b1915", "accent": "#86e0b2", "accent2": "#e3d37a"},
+    {"bg": "#142636", "bg2": "#0a1521", "accent": "#5fd4ea", "accent2": "#ffd166"},
+    {"bg": "#2d1822", "bg2": "#1a0d14", "accent": "#f2b45c", "accent2": "#ee6d8a"},
+    {"bg": "#281234", "bg2": "#17091f", "accent": "#ffd23f", "accent2": "#ff4fd8"}
+  ]
+}

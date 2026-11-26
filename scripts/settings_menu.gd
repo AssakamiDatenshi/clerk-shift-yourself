@@ -15,6 +15,8 @@ static func open(owner: Node, back: Callable, with_language: bool = false, selec
 		[Sound.volume_text(), Sound.cycle_volume],
 		[Texts.t("settings.fullscreen_on" if Config.get_value("fullscreen") else "settings.fullscreen_off"),
 			func(): Config.set_value("fullscreen", not Config.get_value("fullscreen"))],
+		[Texts.t("settings.debug_on" if Config.get_value("debug_panel") else "settings.debug_off"),
+			func(): Config.set_value("debug_panel", not Config.get_value("debug_panel"))],
 	]
 	if with_language:
 		rows.append([Texts.t("settings.language", {"name": Texts.t("settings.language_name")}),

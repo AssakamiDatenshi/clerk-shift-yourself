@@ -1,0 +1,106 @@
+{
+  "wardrobe": {
+    "need": "For a promotion you need: {list}.",
+    "need_suit": "the suit \"{item}\" or better, ${n}",
+    "need_watch": "the watch \"{item}\" or better, ${n}",
+    "buy_suit": "the suit \"{item}\"",
+    "buy_watch": "the watch \"{item}\"",
+    "wear_suit": "wearing your suit \"{item}\"",
+    "wear_watch": "wearing your watch \"{item}\""
+  },
+  "lunch": {
+    "closed": "Not open yet. Lunch is from {a} to {b}. Be on time.",
+    "late": "The canteen is closed: lunch was from {a} to {b}. Being late costs reputation.",
+    "open": "You are on time. Reputation: good +{good}, simple +{cheap}, tea +{tea}. Missing it: {miss}.",
+    "good": "A good lunch — ${n} (needs a watch)",
+    "result": "Lunch with colleagues, on time: reputation {rep}, suspicion {susp}.",
+    "open_now": "Lunch! The canteen is open until {t}.",
+    "last_call": "Lunch is ending: be there by {t}."
+  },
+  "summary": {"lunch_missed": "Lunch missed: reputation {n}"},
+  "thief": {
+    "prompt": "Catch in the act: {name}",
+    "alarm_papers": "Somebody is going through your desk!",
+    "alarm_credit": "Somebody is claiming your work!",
+    "caught": "{name}: theft stopped. The work stays yours.",
+    "stole_papers": "{name}: papers stolen (\"{title}\"). Reputation {rep}, money −${money}.",
+    "stole_credit": "{name}: your credit taken. Reputation {rep}, money −${money}."
+  },
+  "alley": {
+    "note_rival": "holds a place",
+    "note_thief": "work thief"
+  },
+  "morning": {
+    "kill_result": "Suspicion +{n}. A place is free: reputation +{rep}.",
+    "need": "For a promotion you need: {list}.",
+    "roulette_soon": "A letter from the boss has come."
+  },
+  "letter": {
+    "title": "A LETTER FROM THE BOSS",
+    "reasons": {
+      "rumors": "{name}, there are bad rumours about you.\nCome and hear the decision, {position}.",
+      "deadlines": "{name}, you miss deadlines too often.\nCome and hear the decision, {position}.",
+      "lunches": "{name}, you are not seen at lunch.\nCome and hear the decision, {position}.",
+      "missing": "{name}, people go missing on your floor.\nCome and hear the decision, {position}.",
+      "praise": "{name}, your work is talked about upstairs.\nCome and hear the decision, {position}.",
+      "routine": "{name}, a routine staff review.\nCome and hear the decision, {position}."
+    }
+  },
+  "roulette": {
+    "title": "WHEEL OF FATE",
+    "letter": "Employee!\nCome and hear the decision.\n{name}, {position}",
+    "intro": "The boss has written to you. The wheel of fate decides what comes next.",
+    "why": "Odds come from the letter, suspicion, reputation and your actions:",
+    "spin": "Spin the wheel",
+    "sectors": {
+      "nothing": "NOTHING",
+      "demote": "DEMOTION",
+      "fire": "DISMISSAL",
+      "promote": "PROMOTION"
+    },
+    "legend": {
+      "nothing": "{p}%  NOTHING: you keep your position",
+      "demote": "{p}%  DEMOTION: one floor down",
+      "demote_intern": "{p}%  DEMOTION: all reputation is lost",
+      "fire": "{p}%  DISMISSAL: the run is over",
+      "promote": "{p}%  PROMOTION: one floor up",
+      "promote_top": "{p}%  PROMOTION: nowhere higher"
+    },
+    "reasons": {
+      "nothing": "Grows with: reputation, tasks on time ({ontime}), lunches ({lunches}), bar ({bars}), card, suit.",
+      "demote": "Grows with: suspicion, missed lunches ({missed_lunch}), late tasks ({late}).",
+      "fire": "Grows with: suspicion and vanished colleagues ({kills}).",
+      "promote": "Very rare. Reputation and praise help, suspicion hurts."
+    },
+    "result_nothing": "That was close. You stay where you are. Suspicion: {n}.",
+    "result_demote": "Demoted. You move one floor down. Suspicion: {n}.",
+    "result_demote_intern": "No way further down: your reputation is gone. Suspicion: {n}.",
+    "result_fire": "Dismissed. The run is over.",
+    "result_promote": "Unbelievable: the boss promotes you! Suspicion: {n}."
+  },
+  "promotion": {
+    "news": [
+      [],
+      [
+        "Reports are typed at your own computer.",
+        "You are now paid after every finished task.",
+        "Lunch from {from} to {to}: on time earns reputation, missing it costs.",
+        "Cards, tailor and salon open at night: without the right suit and watch reputation stops.",
+        "In the alley you can settle matters. Only a rival or a thief brings reputation."
+      ],
+      [
+        "Meetings and signatures in the glass rooms.",
+        "The assistant carries one paper errand at a time. Its deadline stops.",
+        "The car dealer opens at night."
+      ],
+      [
+        "Decisions about other employees are made at your computer.",
+        "Higher rates and pay."
+      ],
+      [
+        "The rooftop and the office with the red chair.",
+        "Finish this many tasks in a day: {boss_tasks} — and take the chair."
+      ]
+    ]
+  }
+}

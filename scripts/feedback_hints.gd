@@ -6,12 +6,17 @@ extends Control
 
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const UI := preload("res://scripts/ui.gd")
+const UITheme := preload("res://scripts/ui_theme.gd")
+const Icons := preload("res://scripts/icons.gd")
 const MEMORY := "hints_done"
-const BOX := Rect2(483, 255, 154, 39)
+const BOX := Rect2(483, 253, 154, 44)
 const MIN_SHOWN := 1.2        # a hint stays at least this long, so that it does not flicker
 const REMINDER := 8.0         # a hint with nothing to press goes away after this long
 const MOVE_PIXELS := 64.0     # walking this far means the keys are understood
 const URGENT := 0.35          # share of a deadline left when it presses (as on the task bars)
+
+const GAMES := ["sort", "report", "meeting", "file", "copier", "phone", "coffee", "paper", "jam", "stamp",
+	"contract"]
 
 var office: Node
 var learned: Dictionary = {}
@@ -31,7 +36,7 @@ func setup(owner_office: Node) -> void:
 		if saved is Array:
 			for name_of_hint in saved:
 				learned[str(name_of_hint)] = true
-	label = UI.label(self, "", BOX.position + Vector2(6, 1), Vector2(BOX.size.x - 8, BOX.size.y - 2), 9)
+	label = UI.label(self, "", BOX.position + Vector2(17, 4), Vector2(BOX.size.x - 21, BOX.size.y - 6), 11)
 	label.max_lines_visible = 3
 	label.modulate.a = 0.0
 
@@ -49,7 +54,7 @@ func _step_hint(step: Dictionary) -> String:
 	if step.has("person"):
 		return "deliver"
 	var game: String = step.get("game", "")
-	return game if game in ["sort", "report", "meeting"] else "object"
+	return game if game in GAMES else "object"
 
 
 ## Is the hero within reach of something a task points at?
@@ -191,8 +196,12 @@ func _input(event: InputEvent) -> void:
 func _draw() -> void:
 	if alpha <= 0.0:
 		return
-	draw_rect(BOX, Color(0.15, 0.12, 0.24, alpha))
-	draw_rect(Rect2(BOX.position, Vector2(3, BOX.size.y)), Color(UI.ACCENT, alpha))
+	var accent := UITheme.accent()
 	# a new line blinks its frame to be noticed
-	if Effects.on("ui_animations") and shown_for < 1.6 and int(shown_for * 5.0) % 2 == 0:
-		draw_rect(BOX.grow(-0.5), Color(UI.ACCENT, alpha), false, 1.0)
+	var fresh := Effects.on("ui_animations") and shown_for < 1.6 and int(shown_for * 5.0) % 2 == 0
+	var height := clampf(UI.text_height(label.text, BOX.size.x - 21) + 8.0, 22.0, BOX.size.y)
+	draw_rect(Rect2(BOX.position, Vector2(BOX.size.x, height)), Color(UITheme.OUTLINE, alpha))
+	draw_rect(Rect2(BOX.position + Vector2.ONE, Vector2(BOX.size.x - 2, height - 2)),
+		Color(Color.WHITE if fresh else accent, alpha))
+	draw_rect(Rect2(BOX.position + Vector2(2, 2), Vector2(BOX.size.x - 4, height - 4)), Color(0.16, 0.12, 0.27, alpha))
+	Icons.draw(self, "arrow", BOX.position + Vector2(4, 5), Color(accent, alpha), 1, false)

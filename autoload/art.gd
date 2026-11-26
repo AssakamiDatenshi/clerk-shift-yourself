@@ -87,78 +87,17 @@ func _first_texture(names: Array) -> Texture2D:
 # ---------------------------------------------------------------- characters
 
 var _frames: Dictionary = {}   # look signature -> SpriteFrames
+const Looks := preload("res://scripts/looks.gd")
 
 
-func hero_look() -> Dictionary:
-	var run: Dictionary = GameState.run
-	# three placeholder cuts for now: cheap, decent, expensive
-	var worn: String = run.get("suit", "suit_start")
-	var suit := 0
-	for model in Balance.SUITS:
-		if model["id"] == worn:
-			suit = ceili(int(model["tier"]) / 2.0)
-	var look: Dictionary = run.get("look", {"hair": 0, "glasses": 0, "care": 0})
-	var boss := GameState.level() >= 4
-	return {
-		"skin": SKINS[3] if int(look["care"]) == 0 else SKINS[0],
-		"hair": HAIRS[1] if int(look["hair"]) < 2 else HAIRS[2],
-		"style": [Painter.BOWL, Painter.NEAT, Painter.SLICK][int(look["hair"])],
-		"shirt": [Color("9a8a5e"), Color("3d5a80"), Color("1f1f2e")][suit],
-		"pants": [Color("5f5640"), Color("2c3e58"), Color("15151f")][suit],
-		"shoes": [Color("4a3728"), Color("2b2018"), Color("0d0b10")][suit],
-		"tie": [Color("5f7a3a"), Color("a23244"), Color("e01e37")][suit],
-		# the boss always wears black shades
-		"glasses": 3 if boss else [1, 2, 3][int(look["glasses"])],
-		"mood": "smile" if int(look["care"]) >= 2 else "neutral",
-		"face_always": true, "female": false, "car": int(run.get("car", 0)),
-		"sprites": ["hero_suit%d" % suit, "hero"],
-	}
+## See scripts/looks.gd; preview shows a suit, watch or style the hero does not wear yet.
+func hero_look(preview: Dictionary = {}) -> Dictionary:
+	return Looks.hero(preview)
 
 
-## Stable look of a staff member: type decides clothes and expression, the id the rest.
+## Stable look of a staff member (scripts/looks.gd).
 func person_look(info: Dictionary) -> Dictionary:
-	var id: String = info["id"]
-	var type: String = info["type"]
-	var female: bool = info.get("female", false)
-	var h: int = absi(hash(id))
-	var styles: Array = [Painter.LONG, Painter.BUN, Painter.CURLY] if female \
-		else [Painter.NEAT, Painter.SLICK, Painter.BALD, Painter.NEAT, Painter.MESSY]
-	var look := {
-		"skin": SKINS[h % SKINS.size()],
-		"hair": HAIRS[(h / 7) % HAIRS.size()],
-		"style": styles[(h / 11) % styles.size()],
-		"shirt": SHIRTS[(h / 13) % SHIRTS.size()],
-		"pants": [Color("35364a"), Color("4a3b46"), Color("2f4446")][(h / 17) % 3],
-		"shoes": Color("231b24"),
-		"tie": Color(0, 0, 0, 0),
-		"glasses": 2 if (h / 19) % 4 == 0 else 0,
-		"mood": "neutral", "female": female,
-		"sprites": [id, "staff_" + type, "staff"],
-	}
-	match type:
-		"sycophant":  # bright clothes, wide smile, bow-bright tie
-			look["shirt"] = [Color("e2739f"), Color("ef955a"), Color("c873dc")][h % 3]
-			look["tie"] = Color(0, 0, 0, 0) if female else Color("ffd23f")
-			look["mood"] = "smile"
-		"workaholic":  # rolled sleeves, loose tie, tired eyes
-			look["shirt"] = [Color("e4e7ef"), Color("bccbe0"), Color("d2dcc8")][h % 3]
-			look["tie"] = Color("3d4f7a")
-			look["rolled"] = true
-			look["mood"] = "tired"
-			if not female:
-				look["style"] = Painter.MESSY
-		"gossip":  # a bright scarf and an open mouth
-			look["shirt"] = [Color("4fae9f"), Color("9072da"), Color("d9a93c")][h % 3]
-			look["scarf"] = [Color("ff5d73"), Color("ffd23f"), Color("45d0ff")][(h / 3) % 3]
-			look["mood"] = "chatty"
-			if not female:
-				look["style"] = Painter.CURLY
-		"key":  # dark jackets, stern faces, each one different
-			look["shirt"] = [Color("33406a"), Color("5a2f4c"), Color("2f5544"), Color("6a3b2a"), Color("2d2c3c")][h % 5]
-			look["tie"] = Color(0, 0, 0, 0) if female else [Color("d63a3a"), Color("e8b83a"), Color("3ac4d6")][(h / 5) % 3]
-			look["mood"] = "stern"
-			look["glasses"] = [0, 2, 1][(h / 23) % 3]
-	return look
+	return Looks.person(info)
 
 
 func assistant_look() -> Dictionary:
@@ -256,8 +195,9 @@ func shadow_texture() -> Texture2D:
 		for y in 8:
 			for x in 22:
 				var d := Vector2((x - 10.5) / 11.0, (y - 3.5) / 4.0).length()
-				if d < 1.0:
-					image.set_pixel(x, y, Color(0.03, 0.01, 0.08, 0.42 if d < 0.65 else 0.22))
+				if d < 1.0:  # darkest under the feet, fading out at the edge
+					image.set_pixel(x, y, Color(0.03, 0.01, 0.08,
+						0.46 if d < 0.55 else 0.32 if d < 0.78 else 0.16))
 		_shadow = ImageTexture.create_from_image(image)
 	return _shadow
 
@@ -279,6 +219,72 @@ func draw_car(ci: CanvasItem, pos: Vector2, tier: int, model: String, size: floa
 	var kind := "lada" if tier <= 1 else "german" if tier == 2 else "lambo" if model == "lambo" else "ferrari"
 	var image := _car_texture(kind, size)
 	ci.draw_texture(image, pos - Vector2(0, image.get_height()))
+
+
+## The other cars of the evening traffic: body shape and colour.
+## Files (facing right, wheels on the bottom row): street/traffic_<name>.png.
+const TRAFFIC := {
+	"taxi": ["sedan", "f2c522"], "red": ["hatch", "c0343e"], "van": ["van", "7a5ab0"], "green": ["sedan", "3f8a6a"],
+	"white": ["hatch", "d4d6e6"], "black": ["sedan", "322e48"], "blue": ["van", "3a7ac0"], "orange": ["hatch", "e07a2c"],
+}
+
+
+## The hero's current car as a texture facing right (the same pictures as draw_car).
+func hero_car(tier: int, model: String) -> Texture2D:
+	var sprite := texture("street/car_" + (model if model != "" else str(tier)))
+	if sprite:
+		return sprite
+	return _car_texture("lada" if tier <= 1 else "german" if tier == 2 else "lambo" if model == "lambo" else "ferrari", 1.0)
+
+
+## An ordinary car of the traffic (placeholder 80x40), facing right.
+func traffic_car(id: String) -> Texture2D:
+	var sprite := texture("street/traffic_" + id)
+	if sprite:
+		return sprite
+	var key := "traffic " + id
+	if not _cars.has(key):
+		_cars[key] = ImageTexture.create_from_image(_paint_traffic(TRAFFIC[id][0], Color(str(TRAFFIC[id][1])), id == "taxi"))
+	return _cars[key]
+
+
+func _paint_traffic(shape: String, body: Color, taxi: bool) -> Image:
+	var image := Image.create_empty(80, 40, false, Image.FORMAT_RGBA8)
+	var glass := Color("8fd8ee")
+	var dark := Color("2a2634")
+	match shape:
+		"sedan":
+			_poly(image, 1.0, [2, 22, 5, 19, 18, 18, 27, 8, 50, 8, 62, 18, 75, 20, 78, 24, 78, 34, 2, 34], body)
+			_poly(image, 1.0, [28, 11, 37, 11, 37, 18, 21, 18], glass)
+			_poly(image, 1.0, [40, 11, 49, 11, 58, 18, 40, 18], glass)
+		"hatch":
+			_poly(image, 1.0, [5, 21, 11, 18, 17, 7, 49, 7, 61, 18, 73, 21, 75, 24, 75, 34, 5, 34], body)
+			_poly(image, 1.0, [19, 10, 32, 10, 32, 18, 15, 18], glass)
+			_poly(image, 1.0, [35, 10, 48, 10, 57, 18, 35, 18], glass)
+		_:  # a delivery van
+			_poly(image, 1.0, [3, 4, 54, 4, 64, 7, 70, 18, 77, 21, 77, 34, 3, 34], body)
+			_poly(image, 1.0, [54, 8, 62, 9, 68, 18, 54, 18], glass)
+			_bar(image, 1.0, 8, 11, 38, 9, body.lightened(0.45))
+			_bar(image, 1.0, 11, 14, 24, 2, dark)
+			_bar(image, 1.0, 50, 6, 1, 26, body.darkened(0.35))
+	_bar(image, 1.0, 6, 22, 68, 1, body.lightened(0.35))
+	_bar(image, 1.0, 38, 22, 1, 10, body.darkened(0.4))
+	_bar(image, 1.0, 42, 24, 4, 1, Color("d5dbe6"))
+	_bar(image, 1.0, 3, 30, 74, 4, body.darkened(0.35))
+	_bar(image, 1.0, 3, 23, 4, 5, Color("e23b34"))
+	_bar(image, 1.0, 73, 24, 5, 4, Color("fff6c0"))
+	if taxi:
+		_bar(image, 1.0, 33, 4, 12, 4, Color("fff6d8"))
+		for i in 8:
+			_bar(image, 1.0, 14 + i * 6, 26, 3, 2, dark)
+	_outline(image, Color("120c1a"))
+	for x: int in [18, 61]:
+		var center := Vector2(x, 32.5)
+		_disc(image, 1.0, center, 9.0, Color("120c1a"), 33.0)
+		_disc(image, 1.0, center, 7.0, Color("17141f"))
+		_disc(image, 1.0, center, 3.5, Color("9a9eac"))
+		_disc(image, 1.0, center, 1.2, dark)
+	return image
 
 
 var _cars: Dictionary = {}   # "kind size" -> ImageTexture

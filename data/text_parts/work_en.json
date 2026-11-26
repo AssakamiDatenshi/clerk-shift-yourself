@@ -1,0 +1,151 @@
+{
+	"office": {
+		"prompt_copier": "Copier",
+		"prompt_phone": "Telephone",
+		"prompt_printer": "Printer",
+		"prompt_coffee": "Coffee machine",
+		"prompt_stamp": "Stamp desk",
+		"copier_nothing": "Nothing to copy right now.",
+		"phone_nothing": "The phone is silent.",
+		"printer_nothing": "The printer is fine.",
+		"coffee_nothing": "Nobody asked for coffee.",
+		"stamp_desk_nothing": "No stamps needed yet.",
+		"sort_table_nothing": "Nothing to sort right now."
+	},
+	"work": {
+		"offer": {
+			"deliver": "Take these papers over. To: {target}.",
+			"sort": "Sort the pile into folders: one to the archive, one to hand over. To: {target}.",
+			"archive": "File the documents in the archive shelves.",
+			"copier": "Make copies and take them over. To: {target}.",
+			"report": "Type a report at your computer and bring it to me.",
+			"phone": "The phone will not stop. Answer the call.",
+			"coffee": "Make coffee and take it over. For: {target}.",
+			"printer": "The printer has stopped. Fix it and bring me the printout.",
+			"sign": "Get a signature ({target}), stamp the papers and bring them back.",
+			"meeting": "Call in the other party ({target}) and run a meeting.",
+			"contract": "Sign the contract in the meeting room and bring it to me.",
+			"decision": "Decide what to do about: {target}."
+		},
+		"terms_graded": "Deadline {time} s. Pay ${pay} — more or less for quality.",
+		"step": {
+			"deliver": "Take papers to {target}",
+			"sort_table": "Sort the papers at the sorting table",
+			"my_desk": "Sort the papers at your desk",
+			"sort_archive": "Take a folder to the archive",
+			"sort_deliver": "Hand a folder to {target}",
+			"archive": "File in the archive (shelves)",
+			"copier": "Put the original in the copier",
+			"copier_wait": "The copier is printing",
+			"copier_take": "Take the copies from the copier",
+			"copies": "Take the copies to {target}",
+			"report": "Type the report at your computer",
+			"report_back": "Hand the report to {target}",
+			"phone": "Answer the phone",
+			"coffee": "Make coffee: {target}",
+			"coffee_to": "Take the coffee to {target}",
+			"paper": "Printer: load paper",
+			"jam": "Printer: clear the jam",
+			"printout": "Hand the printout to {target}",
+			"sign": "Get a signature: {target}",
+			"stamp": "Stamp the documents",
+			"sign_back": "Return the papers to {target}",
+			"invite": "Invite to the meeting: {target}",
+			"meeting": "Run the meeting",
+			"contract": "Sign the contract in the meeting room",
+			"contract_back": "Hand the contract to {target}",
+			"decision": "Decide at your desk: {target}"
+		},
+		"grade": {
+			"great": "Excellent",
+			"good": "Good",
+			"poor": "Sloppy"
+		},
+		"done": "{grade}! Reputation +{rep}",
+		"done_pay": "{grade}! Reputation +{rep}, money +${pay}",
+		"step_graded": "{grade}! Next: {title}",
+		"copies_ready": "Copies are ready: take them from the copier",
+		"phone": [
+			{"need": "Hello! I have a question about my salary.", "to": "Accounting"},
+			{"need": "I am calling about my holiday.", "to": "Personnel"},
+			{"need": "We have boxes of paper for you.", "to": "Storeroom"},
+			{"need": "Our monitor has gone dark.", "to": "Tech support"},
+			{"need": "I need a pass to get in.", "to": "Security"},
+			{"need": "I have a question about a contract.", "to": "Legal"},
+			{"need": "Where do I leave a parcel for the boss?", "to": "Front office"},
+			{"need": "We would like to order your products.", "to": "Sales"}
+		],
+		"game": {
+			"sort": {
+				"title": "Sorting: {a}/{b}",
+				"note": "Match the colour: ← red, ↑ blue, → yellow"
+			},
+			"file": {
+				"title": "Archive: {a}/{b}",
+				"note": "← → find the place by number, E — file it"
+			},
+			"copier": {
+				"title_place": "Copier: the original",
+				"title_count": "Copies wanted: {n}",
+				"title_wait": "Copying",
+				"title_take": "Copies ready",
+				"note_place": "Line the sheet up with the arrows, E — close the lid",
+				"note_count": "↑ ↓ — number of copies, E — start",
+				"note_wait": "Wait. You may walk away: the machine goes on",
+				"note_take": "E — take the copies"
+			},
+			"report": {
+				"title_type": "Report: {a}/{b}",
+				"title_data": "Report: figures",
+				"note_type": "Press the arrows in order",
+				"note_data": "↑ ↓ — digit, ← → — place, E — send the report",
+				"source": "from the ledger:",
+				"entry": "into the report:"
+			},
+			"stamp": {
+				"title": "Stamps: {a}/{b}",
+				"note": "Move the stamp over the box with the arrows, E — stamp"
+			},
+			"phone": {
+				"title_ring": "The phone is ringing!",
+				"title_talk": "Call: {a}/{b}",
+				"note_ring": "E — pick up",
+				"note_talk": "Put them through. Pick with an arrow: ← ↑ →"
+			},
+			"coffee": {
+				"title_pour": "Coffee: pour to the line",
+				"title_sugar": "Sugar: {n}",
+				"note_pour": "E — start pouring, E again — stop",
+				"note_sugar": "↑ ↓ — spoons of sugar, E — done",
+				"sugar": "Sugar"
+			},
+			"paper": {
+				"title": "Paper: {a} of {b}",
+				"note": "Fill the tray up to the mark, E — close it"
+			},
+			"jam": {
+				"title": "Jam: {a}/{b}",
+				"note": "↓ — pull the sheet. Do not tear it: let it slacken",
+				"tension": "tension"
+			},
+			"meeting": {
+				"title": "Meeting: {a}/{b}",
+				"note": "Press E or Space while the marker is in the green zone"
+			},
+			"contract": {
+				"title_clause": "Contract: clause {a}/{b}",
+				"title_sign": "Signature: {a}/{b}",
+				"note_clause": "Within our limit — → accept, over it — ← refuse",
+				"note_sign": "Sign: press the arrows in order",
+				"price": "Price: ${n}",
+				"term": "Term: {n} days",
+				"share": "Penalty: {n}%",
+				"limit_price": "our limit: no more than ${n}",
+				"limit_term": "our limit: no longer than {n} days",
+				"limit_share": "our limit: no more than {n}%",
+				"accept": "accept",
+				"refuse": "refuse"
+			}
+		}
+	}
+}
