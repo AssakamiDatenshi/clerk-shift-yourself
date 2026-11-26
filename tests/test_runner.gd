@@ -40,7 +40,7 @@ func _run() -> void:
 	_check_scripts()
 	_check_texts()
 	_check_palettes()
-	_check_font()
+	await _check_font()
 	_check_floors()
 	_check_sound()
 	_check_tasks()
@@ -525,6 +525,7 @@ func _check_font() -> void:
 четыре
 пять",
 		[{"text": "ok"}])
+	await frames(2)  # a wrapped label measures itself after its width is known
 	var labels := window.find_children("*", "Label", false, false)
 	var body: Label = labels[1]
 	var menu := window.find_children("*", "VBoxContainer", false, false)[0] as Control
