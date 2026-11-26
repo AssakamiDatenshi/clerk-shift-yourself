@@ -17,7 +17,8 @@
     "hint": "Move: WASD or arrows. Action: E or Space. Sound: M.",
     "quality": "Graphics: {q}",
     "quality_high": "high",
-    "quality_low": "low"
+    "quality_low": "low",
+    "settings": "Settings"
   },
   "name": {
     "title": "What is your name?",
@@ -537,5 +538,40 @@
     "helper": "{assistant} walks in, as usual.",
     "end": "THE END",
     "summary": "{name} went from intern to boss in {days} days."
+  },
+  "settings": {
+    "title": "Settings",
+    "sound_on": "Sound: on",
+    "sound_off": "Sound: off",
+    "volume": "Volume: {n}%",
+    "language": "Language: {name}",
+    "language_name": "English"
+  },
+  "debug": {
+    "title": "Debug panel",
+    "open_hint": "F12 - debug panel",
+    "skip_day": "Skip to the next morning",
+    "add_rep": "Reputation +{n}",
+    "add_money": "Money +${n}",
+    "floor": "Go to floor: {s}",
+    "suspicion": "Suspicion +{n}",
+    "close": "Close"
+  },
+  "hints": {
+    "move": "Move: WASD or arrows",
+    "action": "Action: E or Space",
+    "pause": "Esc: pause and end the day",
+    "find_task": "Talk to a colleague with \"!\" to take a task",
+    "follow_arrow": "Follow the yellow arrow",
+    "deliver": "Walk up to the person and press E",
+    "object": "Walk up to it and press E",
+    "sort": "Sort at the table: left, up, right",
+    "report": "Sit at your computer and type",
+    "meeting": "Run the meeting at the table",
+    "lunch": "Lunch time: head to the canteen",
+    "assistant": "Your assistant can carry papers for you",
+    "quota_met": "Quota met. Esc lets you end the day",
+    "deadline": "A deadline is running out!",
+    "full_hands": "Hands full: finish a task first"
   }
 }

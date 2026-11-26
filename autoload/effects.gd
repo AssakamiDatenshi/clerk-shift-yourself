@@ -1,12 +1,10 @@
 extends Node
-## Visual effects settings. Presets live in data/effects.json, the player's choice in
-## user://settings.json. Every effect in the game asks Effects.on("name") before running.
+## Visual effects settings. Presets live in data/effects.json, the chosen quality in Config. Every effect in the game asks Effects.on("name") before running.
 
 signal changed
 
 const PRESETS := "res://data/effects.json"
 
-var path := "user://settings.json"
 var presets: Dictionary = {}
 var quality := "high"
 var _fade: ColorRect
@@ -15,15 +13,13 @@ var _fade: ColorRect
 func _ready() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PRESETS))
 	presets = data["presets"]
-	quality = data["default"]
 	load_choice()
 
 
 func load_choice() -> void:
-	if FileAccess.file_exists(path):
-		var saved = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if saved is Dictionary and presets.has(saved.get("quality", "")):
-			quality = saved["quality"]
+	var saved := str(Config.get_value("quality"))
+	if presets.has(saved):
+		quality = saved
 
 
 func on(effect: String) -> bool:
@@ -35,9 +31,7 @@ func on(effect: String) -> bool:
 
 func set_quality(value: String) -> void:
 	quality = value
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify({"quality": quality}))
+	Config.set_value("quality", quality)
 	changed.emit()
 
 

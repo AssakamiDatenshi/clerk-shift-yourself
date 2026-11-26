@@ -1,0 +1,8 @@
+{
+  "_comment": "Настройки игры по умолчанию. То, что игрок меняет в меню, запоминается в user://settings.json и перекрывает эти значения. debug_panel: true включает скрытую отладочную панель.",
+  "language": "en",
+  "quality": "high",
+  "volume": 80,
+  "muted": false,
+  "debug_panel": false
+}

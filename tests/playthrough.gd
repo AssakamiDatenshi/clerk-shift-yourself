@@ -17,7 +17,7 @@ func _ready() -> void:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
 	Stats.load_stats()
-	Effects.path = "user://test_settings.json"
+	Config.path = "user://test_settings.json"
 	_start.call_deferred()
 
 

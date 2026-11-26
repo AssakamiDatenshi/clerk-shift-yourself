@@ -4,6 +4,7 @@ extends Node2D
 const UI := preload("res://scripts/ui.gd")
 const Dialog := preload("res://scripts/dialog.gd")
 const Shops := preload("res://scripts/shops.gd")
+const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const StreetView := preload("res://scripts/street_view.gd")
 
 const WIDTH := 1800.0
@@ -118,7 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action("pause"):
 		modal = Dialog.open(self, Texts.t("office.pause_title"), "", [
 			{"text": Texts.t("common.continue")},
-			{"text": Effects.menu_text(), "call": Effects.toggle},
+			{"text": Texts.t("menu.settings"), "call": func(): SettingsMenu.open(self, Callable())},
 			{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")}])
 
 

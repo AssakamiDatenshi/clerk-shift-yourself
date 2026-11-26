@@ -15,7 +15,7 @@ func _ready() -> void:
 	Stats.path = "user://test_stats.json"
 	SaveManager.path = "user://test_run.json"
 	Stats.load_stats()
-	Effects.path = "user://test_settings.json"
+	Config.path = "user://test_settings.json"
 	await _run()
 	SaveManager.delete_run()
 	if FileAccess.file_exists(Stats.path):

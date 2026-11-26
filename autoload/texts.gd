@@ -1,17 +1,27 @@
 extends Node
 ## All game texts come from data/texts_<language>.json.
 
-const LANGUAGE := "ru"  # "ru" or "en"
-
+var language := "en"     # "en" or "ru", chosen in the settings (data/settings.json)
 var data: Dictionary = {}
 
 
 func _ready() -> void:
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_%s.json" % LANGUAGE))
+	load_language(str(Config.get_value("language")))
+
+
+func load_language(code: String) -> void:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/texts_%s.json" % code))
 	if parsed is Dictionary:
 		data = parsed
+		language = code
 	else:
-		push_error("data/texts_%s.json is broken" % LANGUAGE)
+		push_error("data/texts_%s.json is broken" % code)
+
+
+## Switches the language and remembers it.
+func set_language(code: String) -> void:
+	load_language(code)
+	Config.set_value("language", code)
 
 
 ## Raw value by dotted key ("menu.title"). Returns the key itself if it is missing.

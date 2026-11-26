@@ -11,6 +11,8 @@ const VOLUME := {"click": -16.0, "type": -17.0, "paper": -14.0, "phone": -20.0, 
 const LOOPS := ["crowd", "city", "music"]
 
 var current := ""
+var volume := 80          # master volume, percent
+var muted := false
 var _cache: Dictionary = {}
 var _players: Array = []
 var _loops: Array = []
@@ -20,6 +22,10 @@ var _timers: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	volume = int(Config.get_value("volume"))
+	muted = bool(Config.get_value("muted"))
+	AudioServer.set_bus_volume_db(0, linear_to_db(volume / 100.0))
+	AudioServer.set_bus_mute(0, muted)
 	for _i in 8:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
@@ -28,6 +34,31 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_loops.append(player)
+
+
+func set_volume(percent: int) -> void:
+	volume = clampi(percent, 0, 100)
+	AudioServer.set_bus_volume_db(0, linear_to_db(volume / 100.0))
+	Config.set_value("volume", volume)
+
+
+## 100 -> 80 -> 60 -> 40 -> 20 -> 100
+func cycle_volume() -> void:
+	set_volume(100 if volume <= 20 else volume - 20)
+
+
+func toggle_mute() -> void:
+	muted = not muted
+	AudioServer.set_bus_mute(0, muted)
+	Config.set_value("muted", muted)
+
+
+func mute_text() -> String:
+	return Texts.t("settings.sound_off" if muted else "settings.sound_on")
+
+
+func volume_text() -> String:
+	return Texts.t("settings.volume", {"n": volume})
 
 
 func play(sound: String) -> void:
@@ -76,7 +107,7 @@ func _every(sound: String, delta: float, from: float, to: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and not event.echo and event.physical_keycode == KEY_M:
-		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+		toggle_mute()
 
 
 func stream(sound: String) -> AudioStream:

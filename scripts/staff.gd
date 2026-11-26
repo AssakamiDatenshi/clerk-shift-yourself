@@ -32,12 +32,13 @@ static func list(level: int) -> Array:
 	for cell in map.walker_spots:
 		spots.append(["walk", cell])
 	for i in spots.size():
-		var person_name: String = names[(level * 19 + i) % names.size()]
+		var name_index: int = (level * 19 + i) % names.size()
+		var person_name: String = names[name_index]
 		var type: String = types[i % types.size()]
 		result.append({"id": "f%d_%d" % [level, i], "name": person_name,
 			"role": Texts.t("roles." + type), "type": type, "key": false,
-			# Russian female surnames end in this letter (needed for grammar)
-			"female": person_name.ends_with("а"), "card": _staff_card(level, i),
+			# every second name in the lists is a woman's (needed for looks and Russian grammar)
+			"female": name_index % 2 == 1, "card": _staff_card(level, i),
 			"spot": spots[i][0], "cell": spots[i][1]})
 	return result
 

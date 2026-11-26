@@ -3,6 +3,7 @@ extends Control
 
 const UI := preload("res://scripts/ui.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
+const SettingsMenu := preload("res://scripts/settings_menu.gd")
 
 var time := 0.0
 
@@ -17,9 +18,8 @@ func _ready() -> void:
 		options.append({"text": Texts.t("menu.continue"), "call": _continue})
 	options.append({"text": Texts.t("menu.new_game"), "call": func(): GameState.go("name_input")})
 	options.append({"text": Texts.t("menu.stats"), "call": func(): GameState.go("stats")})
-	options.append({"text": Effects.menu_text(), "call": func():
-		Effects.toggle()
-		GameState.go("menu")})
+	options.append({"text": Texts.t("menu.settings"), "call": func():
+		SettingsMenu.open(self, func(): GameState.go("menu"), true)})
 	options.append({"text": Texts.t("menu.quit"), "call": func(): get_tree().quit()})
 	var menu := ChoiceMenu.new()
 	add_child(menu)

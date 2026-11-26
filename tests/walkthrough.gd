@@ -27,7 +27,7 @@ func _ready() -> void:
 	Stats.path = "user://walk_stats.json"
 	SaveManager.path = "user://walk_run.json"
 	Stats.load_stats()
-	Effects.path = "user://test_settings.json"
+	Config.path = "user://test_settings.json"
 	_run.call_deferred()
 
 
