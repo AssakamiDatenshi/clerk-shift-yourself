@@ -56,9 +56,11 @@ func _process(delta: float) -> void:
 	rep_label.text = Texts.t("hud.rep", {"n": run["rep"]})
 	if GameState.is_top():
 		next_label.text = Texts.t("hud.top")
+	elif GameState.can_promote():
+		next_label.text = Texts.t("hud.promotion_ready")
 	else:
 		next_label.text = Texts.t("hud.to_next", {"s": GameState.position_name(GameState.level() + 1),
-			"a": run["rep"], "b": GameState.threshold(GameState.level() + 1)})
+			"left": GameState.threshold(GameState.level() + 1) - int(run["rep"])})
 	money_label.text = Texts.t("hud.money", {"n": run["money"]})
 	time_label.text = office.time_text()
 	if GameState.level() == 0:

@@ -65,7 +65,8 @@
   "hud": {
     "rep": "Reputation {n}",
     "money": "${n}",
-    "to_next": "to {s}: {a}/{b}",
+    "to_next": "to {s}: {left} more",
+    "promotion_ready": "enough: promotion in the morning",
     "top": "top of the ladder",
     "boss": "Business: {a}/{b}",
     "day": "Day {n}",

@@ -4,7 +4,7 @@ extends Node
 ## godot --headless --path . res://tests/playthrough.tscn
 
 const TASKS_PER_DAY := 7     # roughly what a person manages in one day
-const MAX_DAYS := 30
+const MAX_DAYS := 60
 
 var failures: Array = []
 var days_per_level := [0, 0, 0, 0, 0]

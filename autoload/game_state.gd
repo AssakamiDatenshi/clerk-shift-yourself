@@ -113,9 +113,9 @@ func is_top() -> bool:
 	return level() >= positions.size() - 1
 
 
-## Reputation needed for a position; a better business card lowers it.
+## Reputation needed for a position. Nothing else affects promotion.
 func threshold(at_level: int) -> int:
-	return roundi(Balance.PROMOTION_REP[at_level] * (1.0 - card_points() * Balance.CARD_PROMOTION_DISCOUNT))
+	return int(Balance.PROMOTION_REP[at_level])
 
 
 ## 0..1 from the current position to the next one.

@@ -272,9 +272,27 @@ func _check_career() -> void:
 		check(GameState.level() == level, "career: level")
 	check(GameState.is_top() and not GameState.can_promote(), "career: above the top")
 	check(int(Stats.data["best_level"]) == 4, "career: best level")
-	var plain := GameState.threshold(2)
-	GameState.run["card"]["paper"] = 2
-	check(GameState.threshold(2) < plain, "career: business card does not help")
+	# promotion depends on reputation only
+	GameState.new_run("Test")
+	GameState.run["money"] = 1000000
+	GameState.run["day"] = 500
+	GameState.run["rep"] = GameState.threshold(1) - 1
+	check(not GameState.can_promote(), "career: promoted below the threshold")
+	GameState.run["card"] = {"paper": 2, "font": 2, "emboss": 2}
+	check(GameState.threshold(1) == int(Balance.PROMOTION_REP[1]), "career: threshold changed by a card")
+	GameState.start_new_day()
+	check(not GameState.can_promote(), "career: promoted by time or money")
+	# but a card and a suit make earned reputation bigger
+	GameState.run["rep"] = 0
+	GameState.run["suit"] = 2
+	check(GameState.add_rep(10) > 10, "career: no bonus for status")
+	GameState.run["rep"] = 100
+	check(GameState.add_rep(Balance.LATE_REP) == int(Balance.LATE_REP), "career: late penalty")
+	GameState.new_run("Test")
+	GameState.run["level"] = 1
+	var meal: RefCounted = load("res://scripts/lunch.gd").new()
+	meal.level = 1
+	check(meal.eat("tea", Balance.LUNCH_END - 1) > 0, "career: no reputation for a lunch on time")
 
 
 ## On every floor: every kind of task is finished by walking the real scene, lunch and

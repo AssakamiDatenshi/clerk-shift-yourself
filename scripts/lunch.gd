@@ -52,7 +52,9 @@ func eat(meal: String, minutes: int) -> int:
 	if not GameState.pay(cost):
 		return 0
 	eaten = true
-	var rep: int = {"tea": 0, "cheap": Balance.LUNCH_CHEAP_REP, "good": Balance.LUNCH_GOOD_REP}[meal]
+	# any lunch inside the window counts as "not late"
+	var rep: int = Balance.LUNCH_REP + int({"tea": 0, "cheap": Balance.LUNCH_CHEAP_REP,
+		"good": Balance.LUNCH_GOOD_REP}[meal])
 	if GameState.run["watch"] and punctual(minutes):
 		rep += Balance.LUNCH_WATCH_REP
 	GameState.count("lunches")

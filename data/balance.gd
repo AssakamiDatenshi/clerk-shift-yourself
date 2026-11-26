@@ -23,8 +23,8 @@ const START_MONEY := 0            # деньги в начале забега
 const START_REP := 0              # репутация в начале забега
 
 # --- Карьера ---
-const PROMOTION_REP := [0, 110, 290, 520, 800]  # сколько репутации нужно для каждой должности
-const CARD_PROMOTION_DISCOUNT := 0.02           # на сколько очко визитки снижает порог (0.02 = 2%)
+# Единственное условие повышения: репутация дошла до порога (проверяется каждое утро).
+const PROMOTION_REP := [0, 180, 460, 840, 1300]  # сколько репутации нужно для каждой должности
 
 # --- Задачи: pay деньги, rep репутация, time срок в секундах ---
 const TASKS := {
@@ -73,29 +73,29 @@ const DECISIONS := {
 const RELATION_LIMIT := 6         # отношения держатся между минус и плюс этим числом
 const TALK := {
 	"key": {  # ключевые персонажи
-		"chat":   {"rep": 2,  "rel": 1,  "suspicion": 0},
-		"praise": {"rep": 3,  "rel": 1,  "suspicion": 0},
+		"chat":   {"rep": 0,  "rel": 1,  "suspicion": 0},
+		"praise": {"rep": 1,  "rel": 1,  "suspicion": 0},
 		"rude":   {"rep": -4, "rel": -3, "suspicion": 3},
 	},
 	"sycophant": {  # подхалим: любит похвалу
-		"chat":   {"rep": 1,  "rel": 1,  "suspicion": 0},
-		"praise": {"rep": 6,  "rel": 2,  "suspicion": 0},
+		"chat":   {"rep": 0,  "rel": 1,  "suspicion": 0},
+		"praise": {"rep": 1,  "rel": 2,  "suspicion": 0},
 		"rude":   {"rep": -6, "rel": -2, "suspicion": 0},
 	},
 	"workaholic": {  # трудоголик: может подсунуть задачу с коротким сроком
 		"chat":   {"rep": 0,  "rel": 1,  "suspicion": 0},
-		"praise": {"rep": 2,  "rel": 1,  "suspicion": 0},
+		"praise": {"rep": 0,  "rel": 1,  "suspicion": 0},
 		"rude":   {"rep": -2, "rel": -2, "suspicion": 0},
 	},
 	"gossip": {  # сплетник: ссориться опасно
-		"chat":   {"rep": 2,  "rel": 1,  "suspicion": -3},
-		"praise": {"rep": 2,  "rel": 1,  "suspicion": 0},
+		"chat":   {"rep": 0,  "rel": 1,  "suspicion": -3},
+		"praise": {"rep": 0,  "rel": 1,  "suspicion": 0},
 		"rude":   {"rep": -8, "rel": -3, "suspicion": 15},
 	},
 }
 const TRAP_CHANCE := 0.6          # шанс, что разговор с трудоголиком даст лишнюю задачу
 const TRAP_TIME_MULT := 0.6       # срок такой задачи как доля обычного
-const CARD_SHOW_REP := 2          # репутация за каждое очко своей визитки сверх чужой
+const CARD_SHOW_REP := 0          # репутация за показ лучшей визитки, за каждое очко разницы
 const CARD_SHOW_REL := 1          # насколько лучшая визитка улучшает отношения
 const CARD_SHOW_FAIL_REP := -3    # репутация, если чужая визитка лучше
 
@@ -114,11 +114,12 @@ const LUNCH_START := 780          # начало обеда (780 = 13:00)
 const LUNCH_END := 900            # конец обеда (900 = 15:00), позже — пропуск
 const LUNCH_PUNCTUAL := 45        # столько минут от начала считается «вовремя» для бонуса часов
 const LUNCH_MISS_REP := -15       # репутация за пропущенный обед
+const LUNCH_REP := 4              # репутация за любой обед без опоздания (даже чай)
 const LUNCH_SUSPICION := -5       # обед с коллегами снижает подозрения
 const LUNCH_CHEAP_COST := 25      # цена простого обеда
-const LUNCH_CHEAP_REP := 3        # репутация за простой обед
+const LUNCH_CHEAP_REP := 3        # добавка за простой обед
 const LUNCH_GOOD_COST := 90       # цена нормального обеда (только с часами и вовремя)
-const LUNCH_GOOD_REP := 12        # репутация за нормальный обед
+const LUNCH_GOOD_REP := 12        # добавка за нормальный обед
 const LUNCH_WATCH_REP := 5        # бонус статуса за обед вовремя с часами
 
 # --- Магазины: цена каждой ступени (первая бесплатна, она есть со старта) ---
@@ -135,7 +136,7 @@ const LOOK_PRICES := {            # внешность
 	"care":    [0, 220, 500],     # уход
 }
 const CAR_PRICES := [0, 700, 2200, 5500]   # пешком, «Лада», немец, «Феррари»/«Ламборгини»
-const CAR_MORNING_REP := [0, 3, 7, 14]     # репутация каждое утро за машину
+const CAR_MORNING_REP := [0, 0, 0, 0]      # репутация каждое утро за машину (0 — машина только для вида)
 const CARD_REP_BONUS := 0.04      # +4% к получаемой репутации за очко визитки
 const SUIT_REP_BONUS := 0.10      # +10% за ступень костюма
 const LOOK_REP_BONUS := 0.03      # +3% за ступень причёски, очков, ухода
