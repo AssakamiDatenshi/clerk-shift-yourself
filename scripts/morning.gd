@@ -9,6 +9,7 @@ const LINE := 22.0
 var time := 0.0
 var alarm_y := -1.0       # where the announcement banner is, -1 if there is none
 var alarm_delay := 0.0
+var plate: Rect2          # behind the button, as wide as its words need
 
 
 func _ready() -> void:
@@ -42,8 +43,10 @@ func _ready() -> void:
 	var menu := ChoiceMenu.new()
 	menu.centered = true
 	add_child(menu)
-	menu.position = Vector2(250, 242)
-	menu.size = Vector2(140, 0)
+	var width := maxf(120.0, 2.0 * ceilf(Art.text_width("> %s <" % Texts.t("morning.go"), 14) / 2.0) + 20.0)
+	plate = Rect2(320.0 - width / 2.0, 239, width, 31)
+	menu.position = Vector2(plate.position.x, 242)
+	menu.size = Vector2(width, 0)
 	menu.setup([{"text": Texts.t("morning.go"), "call": proceed}], 14)
 	if alarm_y >= 0.0:
 		Sound.play("fail")
@@ -71,8 +74,8 @@ func _draw() -> void:
 			if i < 2 or i > 24:
 				draw_rect(Rect2(i * 24 + 4, alarm_y - 2, 8, 18), Color("ff3040", 0.35))
 	# a dark plate keeps the button readable over the city
-	draw_rect(Rect2(260, 237, 120, 23), Color("120c1a", 0.9))
-	draw_rect(Rect2(260, 237, 120, 23), Color(UI.ACCENT, 0.6), false, 1.0)
+	draw_rect(plate, Color("120c1a", 0.9))
+	draw_rect(plate, Color(UI.ACCENT, 0.6), false, 1.0)
 	var arrival := minf(1.0, time / 2.0)
 	var x := lerpf(-110.0, 400.0, arrival)
 	var run: Dictionary = GameState.run

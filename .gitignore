@@ -1,4 +1,5 @@
 .godot/
 *.tmp
+build/
 # local notes in the repository root stay out of git
 /*.txt

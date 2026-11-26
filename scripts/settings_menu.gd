@@ -43,6 +43,12 @@ static func open(owner: Node, back: Callable, with_language: bool = false, selec
 class Escape extends Node:
 	var menu: Node
 
+	## The M key works while the window is open: the line about the sound follows it.
+	func _process(_delta: float) -> void:
+		if menu.options[1]["text"] != Sound.mute_text():
+			menu.options[1]["text"] = Sound.mute_text()
+			menu._refresh()
+
 	func _input(event: InputEvent) -> void:
 		if not (event is InputEventKey) or not event.pressed or event.echo or not event.is_action("pause") \
 				or menu.get_parent().is_queued_for_deletion():

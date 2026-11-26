@@ -1,7 +1,10 @@
 # Ассеты
 
-Всё рисуется кодом, пока не появится файл. Чтобы заменить арт, положи файл с нужным именем в
-папку ниже и запусти игру. Код менять не нужно.
+Всё рисуется и звучит из кода, пока не появится файл. Чтобы заменить арт или звук, положи файл с
+нужным именем в папку ниже и запусти игру. Код менять не нужно.
+
+Файл, только что положенный в папку, виден сразу при запуске из исходников. Для собранной игры
+(`build/Clerk.exe`) нужно собрать заново.
 
 ## Правила
 - PNG из Aseprite, **пиксельная сетка 32×32**, прозрачный фон, полный цвет.
@@ -12,8 +15,10 @@
 По блоку на этаж: `saturation` (насыщенность всей картинки), `brightness` (яркость) и `colors` —
 все цвета пола, стен и мебели заглушек в виде `#rrggbb` или `#rrggbbaa`. Меняй и перезапускай игру.
 Твои PNG берут из этого файла только насыщенность и яркость.
-- Шрифт игры — собственный пиксельный, нарисован текстом в `assets/fonts/pixel_font.txt`
-  (латиница и кириллица). Файл `assets/fonts/main.ttf`, если положить, заменяет его.
+
+## Шрифт: `assets/fonts/`
+Шрифт игры — собственный пиксельный, нарисован текстом в `assets/fonts/pixel_font.txt` (латиница и
+кириллица). Файл `assets/fonts/main.ttf`, если положить, заменяет его.
 
 ## Персонажи: `assets/sprites/characters/`
 Клетка 32×32, ноги на строке 30, по центру. Каждая анимация — отдельная горизонтальная полоса:
@@ -38,11 +43,11 @@ Layout: Horizontal Strip, по тегу на файл.
 | `hero_suit0`, `hero_suit1`, `hero_suit2` | герой в дешёвом, приличном, дорогом костюме |
 | `hero` | герой, если нет папки для костюма |
 | `assistant` | помощник |
-| `grimsby`, `gene` | этаж 1 (Зинаида Павловна, Гена) |
-| `brooks`, `max` | этаж 2 (Брюхов, Макс) |
-| `paula`, `edward` | этаж 3 (Полина, Эдуард) |
-| `sterling`, `inga` | этаж 4 (Артемий, Инга) |
-| `howard`, `roman` | этаж 5 (Борис Аркадьевич, Роман) |
+| `grimsby`, `gene` | этаж 1: Mrs. Grimsby, Dusty Gene |
+| `brooks`, `max` | этаж 2: Victor Brooks, Slick Max |
+| `paula`, `edward` | этаж 3: Paula Ostrow, Edward Cole |
+| `sterling`, `inga` | этаж 4: Gordon Sterling, Inga Steel |
+| `howard`, `roman` | этаж 5: Howard Blackwell, Roman Vale |
 | `staff_sycophant`, `staff_workaholic`, `staff_gossip` | типы сотрудников |
 | `staff` | любой сотрудник без папки типа |
 
@@ -52,21 +57,48 @@ Layout: Horizontal Strip, по тегу на файл.
 Заглушки меняются сами: костюм, причёска, очки и уход героя — по покупкам; с «Ладой» на поясе
 появляются ключи, с немцем — портфель, с суперкаром — золотой зажим.
 
+В финале помощник с твоим спрайтом показывается как есть (`walk_left`, потом `idle_down`), топор
+рисуется рядом с ним. У заглушки в этот момент поднята рука.
+
 ## Тайлы и предметы: `assets/sprites/tiles/`
 По 32×32. Добавь `_1` … `_5` к имени, чтобы сделать вариант только для этажа (`desk_1.png` — стол
 в подвале). Предмет выше 32 px (например 32×64) прижимается к низу своей клетки.
 
-`floor.png`, `carpet.png`, `roof_floor.png`, `roof_edge.png`, `wall.png`, `glass.png`, `desk.png`,
-`my_desk.png`, `shelf.png`, `sort_table.png`, `plant.png`, `elevator.png`, `cafeteria.png`,
-`meeting_table.png`, `boss_desk.png`, `red_chair.png`, `paper.png`, `axe.png`, `wall_top.png`,
-`parquet.png`, `marble.png`, `kitchen.png`, `trim_top.png`, `trim_left.png`, `office_chair.png`,
-`printer.png`, `cooler.png`, `coffee.png`, `boxes.png`, `paper_stack.png`, `lamp.png`, `cabinet.png`,
-`sofa.png`, `window.png`, `board.png`, `clock.png`, `door.png`, `sign.png`
+**Полы и стены:** `floor.png`, `carpet.png`, `parquet.png`, `marble.png`, `kitchen.png`,
+`roof_floor.png`, `roof_edge.png`, `wall.png`, `wall_top.png`, `glass.png`, `window.png`,
+`door.png`, `trim_top.png`, `trim_left.png` (порожки между покрытиями).
+
+**Кайма ковра (с этажа директора):** `rug_top.png`, `rug_bottom.png`, `rug_left.png`,
+`rug_right.png`.
+
+**Мебель и предметы:** `desk.png`, `my_desk.png`, `office_chair.png`, `shelf.png`,
+`sort_table.png`, `meeting_table.png`, `boss_desk.png`, `red_chair.png`, `cafeteria.png`,
+`elevator.png`, `plant.png`, `printer.png`, `cooler.png`, `coffee.png`, `boxes.png`,
+`paper_stack.png`, `lamp.png`, `cabinet.png`, `sofa.png`, `board.png`, `clock.png`, `sign.png`
+
+**Бумага и топор:** `paper.png`, `axe.png`
+
+Один PNG для `glass`, `meeting_table`, `boss_desk` и `roof_edge` заменяет все варианты стыков и
+краёв этого предмета (заглушки рисуют их по-разному).
+
+**Декор (не мешает ходить), файлы необязательные:** `decor_pipe`, `decor_fusebox`, `decor_vent`,
+`decor_cobweb`, `decor_extinguisher`, `decor_poster`, `decor_chart`, `decor_screen`,
+`decor_painting`, `decor_sconce`, `decor_calendar`, `decor_portrait`, `decor_exit`,
+`decor_stain`, `decor_crack`, `decor_drain`, `decor_papers`, `decor_stripe`, `decor_puddle`,
+`decor_mat`, `decor_cables`, `decor_hatch`, `decor_antenna`, `decor_tower` (все `.png`).
+
+**Крупный декор** (прижимается к левому нижнему углу своей клетки, может быть больше неё):
+`decor_skylight.png`, `decor_helipad.png`, `decor_logo.png`, `decor_rug.png`.
 
 ## Улица и машины: `assets/sprites/street/`
-`bar.png`, `watch.png`, `cards.png`, `atelier.png`, `barber.png`, `cars.png`, `alley.png`,
-`home.png` — здания (прижимаются низом к тротуару).
-`car_1.png` («Лада»), `car_2.png` (немец), `car_ferrari.png`, `car_lambo.png` — машины, смотрят вправо.
+- Здания (прижимаются низом к тротуару, по центру двери): `bar.png`, `watch.png`, `cards.png`,
+  `atelier.png`, `barber.png`, `cars.png`, `alley.png`, `home.png`.
+- Машины, смотрят вправо, заглушка 96×48: `car_1.png` («Лада»), `car_2.png` (немец),
+  `car_ferrari.png`, `car_lambo.png`. В витрине автосалона твой PNG уменьшается до 0.46.
+
+## Что нельзя заменить файлом
+Экран загрузки, утро, фон меню и сцена финала собраны кодом. В них подставляются твои персонажи,
+столы, бумага, машины и топор, остальное (небо, дома, кабинет) рисуется кодом.
 
 ## Карты этажей: `data/floors/floor_N.txt`
 Текст 24×17 символов, один символ на клетку.
@@ -92,16 +124,41 @@ Layout: Horizontal Strip, по тегу на файл.
 | `;` | мрамор | `=` | кухонная плитка |
 | `w` | ходящий сотрудник | `a`, `b` | ключевые персонажи |
 
+Декор лежит отдельным слоем в `data/floors/floor_N_decor.txt` (та же сетка). Буквы:
+`p` труба, `f` щиток, `g` решётка, `h` паутина, `x` огнетушитель, `o` плакат, `c` график,
+`t` экран, `a` картина, `l` бра, `k` календарь, `b` портрет, `e` выход, `S` пятно, `X` трещина,
+`D` слив, `Q` бумаги на полу, `Y` разметка, `U` лужа, `M` коврик, `C` провода, `T` люк,
+`A` антенна, `K` водонапорная башня; крупные: `W` световой люк, `H` вертолётная площадка,
+`L` логотип, `R` большой ковёр.
+
 ## Эффекты
-Свет, тени, свечение, мерцание, летающие бумаги и анимации интерфейса рисуются кодом поверх арта и
-работают с твоими спрайтами. Переключатели — `data/effects.json`.
+Свет, тени, свечение, мерцание, летающие бумаги, вспышки, тряска и анимации интерфейса рисуются
+кодом поверх арта и работают с твоими спрайтами. Переключатели — `data/effects.json`.
 
 ## Звуки: `assets/sounds/`
-`<имя>.wav` или `<имя>.ogg` заменяет синтезированную заглушку.
+`<имя>.ogg`, `<имя>.wav` или `<имя>.mp3` заменяет синтезированную заглушку; если есть несколько,
+берётся первый в этом порядке. После замены перезапусти игру. Сломанный файл тихо пропускается, и
+играет заглушка. WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализуй громкость до
+пика около −2 дБ: общий баланс задан в `autoload/sound.gd` (`VOLUME`).
 
-| Имя | Звук |
-|---|---|
-| `type`, `paper`, `phone` | офисные шумы |
-| `crowd`, `city`, `music` | петли вечерней улицы (зацикливаются сами) |
-| `laugh`, `car` | разовые звуки улицы |
-| `click`, `done`, `fail`, `tick`, `axe` | интерфейс, итог задачи, рулетка, финал |
+| Имя | Что звучит | Где |
+|---|---|---|
+| `hum` | гул офиса, петля около 4 с | офис, утро, загрузка |
+| `type` | **один** щелчок клавиши | офис, мини-игра с отчётом |
+| `paper` | шорох бумаги | офис, взятие бумаг, сортировка, загрузка |
+| `phone` | звонок телефона | офис |
+| `crowd` | толпа, петля около 6 с | вечерняя улица |
+| `city` | город, петля около 6 с | вечерняя улица |
+| `music` | музыка из бара, петля около 4 с | вечерняя улица |
+| `laugh`, `cheer`, `glass` | смех, возгласы, бокалы | вечерняя улица |
+| `car`, `horn` | проезжающая машина, гудок | вечерняя улица |
+| `click` | выбор в меню | все экраны |
+| `done` | задача сдана, покупка, удача | офис, магазины, рулетка |
+| `fail` | ошибка, просрочка, тревога | офис, утро, рулетка |
+| `tick` | щелчок колеса | рулетка |
+| `promotion` | фанфары | экран повышения |
+| `steps` | шаги, около 3.4 с | финал |
+| `tension` | нарастание, около 2 с | финал |
+| `axe` | удар за кадром | финал |
+
+Имена петель (`hum`, `crowd`, `city`, `music`) зацикливаются сами.
