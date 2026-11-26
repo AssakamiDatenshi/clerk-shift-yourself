@@ -80,8 +80,8 @@ func _draw() -> void:
 	var walk := clampf((time - WALK_IN) / (RAISE - WALK_IN - 0.5), 0.0, 1.0)
 	var helper_x := lerpf(660.0, 370.0, walk)
 	if time >= WALK_IN:
-		var facing := Art.DIR_LEFT if walk < 1.0 else Art.DIR_DOWN
-		var step := int(time * 5.0) % 2 if walk < 1.0 else 0
+		var facing := "walk_left" if walk < 1.0 else "idle_down"
+		var step := int(time * 7.0) if walk < 1.0 else 0
 		if time >= RAISE:
 			_axe(Vector2(helper_x + 132, 180 - clampf(time - RAISE, 0.0, 1.0) * 120.0))
 		draw_set_transform(Vector2(helper_x, 106), 0.0, Vector2(3, 3))
@@ -94,7 +94,7 @@ func _draw() -> void:
 		for column in 4:
 			draw_rect(Rect2(276 + column * 28, 128 + row * 30, 4, 4), Color("7d0c17"))
 	draw_set_transform(Vector2(256, 130), 0.0, Vector2(4, 4))
-	Art.draw_character(self, Vector2.ZERO, hero, Art.DIR_DOWN, 0)
+	Art.draw_character(self, Vector2.ZERO, hero, "idle_down", 0)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(150, 236, 340, 26), Color("7a3a24"))
 	draw_rect(Rect2(150, 236, 340, 4), Color("b0603c"))

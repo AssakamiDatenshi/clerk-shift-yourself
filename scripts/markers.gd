@@ -1,13 +1,16 @@
 extends Node2D
 ## Names of key people, "!" over people with assignments and arrows to task targets.
-## Child of the office, drawn above the colour filter.
+## Drawn in the interface layer, above the colour filter and the lights.
 
 const UI := preload("res://scripts/ui.gd")
 const VIEW := Rect2(0, 24, 480, 336)
 
+var office: Node
+
 
 func _draw() -> void:
-	var office := get_parent()
+	if not office or not office.view:
+		return
 	var offset: Vector2 = VIEW.position - office.camera
 	for employee in office.people:
 		var at: Vector2 = employee.pos + offset

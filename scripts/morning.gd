@@ -51,7 +51,7 @@ func _draw() -> void:
 		var rattle := Vector2(0, (int(time * 20.0) % 2) * 2) if int(run["car"]) == 1 else Vector2.ZERO
 		Art.draw_car(self, Vector2(x, 316) + rattle, int(run["car"]), run["car_model"])
 		if arrival >= 1.0:
-			Art.draw_character(self, Vector2(500, 286), Art.hero_look(), Art.DIR_RIGHT, 0)
+			Art.draw_character(self, Vector2(500, 286), Art.hero_look(), "idle_right", int(time * 2.0))
 	else:
-		Art.draw_character(self, Vector2(x + 90, 286), Art.hero_look(), Art.DIR_RIGHT,
-			int(time * 6.0) % 2 if arrival < 1.0 else 0)
+		Art.draw_character(self, Vector2(x + 90, 286), Art.hero_look(),
+			"walk_right" if arrival < 1.0 else "idle_right", int(time * 8.0))

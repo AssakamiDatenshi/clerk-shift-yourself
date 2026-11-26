@@ -1,0 +1,102 @@
+extends Node2D
+## Everything visible on the floor: ground, furniture, people. The office holds the rules,
+## this node only shows them.
+
+const TileNode := preload("res://scripts/tile_node.gd")
+const ActorView := preload("res://scripts/actor_view.gd")
+const DIRS := ["down", "left", "right", "up"]
+const PICKUP_SECONDS := 0.45
+
+var office: Node
+var sorted := Node2D.new()      # furniture and people, drawn back to front
+var hero := ActorView.new()
+var actors: Dictionary = {}     # employee id -> ActorView
+var assistant_actor: ActorView
+var _held := 0                  # how many papers the hero held last frame
+var _pickup := 0.0
+
+
+func setup(owner_office: Node) -> void:
+	office = owner_office
+	var map = office.map
+	var level: int = office.level
+	var ground := Node2D.new()
+	add_child(ground)
+	sorted.y_sort_enabled = true
+	add_child(sorted)
+	for y in map.height:
+		for x in map.width:
+			var cell := Vector2i(x, y)
+			var floor_tile := TileNode.new()
+			floor_tile.setup(map.grounds[cell], level, cell, (x * 7 + y * 3) % 8)
+			ground.add_child(floor_tile)
+			if map.objects.has(cell):
+				var object := TileNode.new()
+				object.setup(map.objects[cell], level, cell, (x * 5 + y) % 8)
+				sorted.add_child(object)
+	for employee in office.people:
+		if not employee.walker:
+			var chair := TileNode.new()
+			chair.setup("office_chair", level, map.cell_of(employee.pos), 0, 14)
+			sorted.add_child(chair)
+		var actor := ActorView.new()
+		sorted.add_child(actor)
+		actors[employee.info["id"]] = actor
+	sorted.add_child(hero)
+	if office.assistant:
+		assistant_actor = ActorView.new()
+		sorted.add_child(assistant_actor)
+	update(0.0)
+
+
+## Papers in the hero's hands: deliveries, signature sheets and folders being sorted.
+func _papers() -> int:
+	var count := 0
+	for task in office.tasks.active:
+		if task.get("with_assistant", false):
+			continue
+		if task["type"] in ["deliver", "sign"] or (task["type"] == "sort" and task["step"] > 0):
+			count += 1
+	return count
+
+
+func update(delta: float) -> void:
+	position = (office.VIEW.position - office.camera).round()
+	var player = office.player
+	var papers := _papers()
+	if papers > _held:
+		_pickup = PICKUP_SECONDS
+	_held = papers
+	_pickup = maxf(0.0, _pickup - delta)
+	var moving: bool = player.anim > 0.0
+	var way: String = DIRS[player.dir]
+	var anim: String = ("walk_" if moving else "idle_") + way
+	var playing := true
+	if office.working():
+		anim = "desk"
+	elif _pickup > 0.0 and not moving:
+		anim = "pickup"
+	elif papers > 0:
+		anim = "carry_" + way
+		playing = moving
+	hero.pose(Art.hero_look(), anim, player.pos + Vector2(0, 8), playing)
+	for employee in office.people:
+		var actor: Node2D = actors[employee.info["id"]]
+		if employee.walker:
+			var walking: bool = not employee.path.is_empty()
+			actor.pose(employee.look, ("walk_" if walking else "idle_") + DIRS[employee.dir],
+				employee.pos + Vector2(0, 8))
+			actor.shadow.visible = true
+		else:
+			# seated: lower than standing, hidden behind the desk below the shoulders
+			var below: Vector2i = office.map.cell_of(employee.pos) + Vector2i.DOWN
+			var typing: bool = office.map.objects.get(below, "") == "desk"
+			actor.pose(employee.look, "desk" if typing else "idle_down", employee.pos + Vector2(0, 12))
+			actor.shadow.visible = false
+	if assistant_actor:
+		var assistant = office.assistant
+		var walking: bool = not assistant.path.is_empty()
+		var direction: String = DIRS[assistant.dir]
+		var assistant_anim: String = ("carry_" if assistant.is_busy() else "walk_" if walking else "idle_") + direction
+		assistant_actor.pose(assistant.look, assistant_anim, assistant.pos + Vector2(0, 8),
+			walking or not assistant.is_busy())

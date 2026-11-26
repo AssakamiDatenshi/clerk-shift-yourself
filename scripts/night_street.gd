@@ -159,7 +159,9 @@ func _draw() -> void:
 	var font := Art.font()
 	for place in PLACES:
 		_draw_place(place[0], place[1], place[2], font)
-	Art.draw_character(self, pos - Vector2(16, 30), Art.hero_look(), dir, int(anim * 4.0) % 2)
+	var way: String = ["down", "left", "right", "up"][dir]
+	Art.draw_character(self, pos - Vector2(16, 30), Art.hero_look(), ("walk_" if anim > 0.0 else "idle_") + way,
+		int((anim if anim > 0.0 else time * 0.4) * 7.0))
 	draw_set_transform(Vector2.ZERO)
 	# a car passes by now and then
 	var car_x := fposmod(time * 170.0, 1500.0) - 300.0

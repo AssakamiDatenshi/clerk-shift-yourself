@@ -51,9 +51,10 @@ func _draw() -> void:
 	var shake := Vector2(2, 0) if int(time * 6) % 2 == 0 else Vector2.ZERO
 	# the nerd and the desk, drawn at triple size
 	draw_set_transform(Vector2(260, 150), 0.0, Vector2(3, 3))
-	Art.draw_character(self, Vector2(0, 0) + shake / 2.0, Art.hero_look(), Art.DIR_DOWN, 0)
-	Art.draw_tile(self, "my_desk", Vector2(0, 20))
-	Art.draw_tile(self, "desk", Vector2(-32, 20))
+	# the nerd sits behind the monitor, facing us
+	Art.draw_character(self, Vector2(0, -2) + shake / 2.0, Art.hero_look(), "desk", int(time * 6.0))
+	Art.draw_tile(self, "desk", Vector2(0, 24))
+	Art.draw_tile(self, "desk", Vector2(-40, 24), 0, 1)
 	draw_set_transform(Vector2.ZERO)
 	for paper in papers:
 		var sway := sin(time * 4.0 + paper["x"]) * 8.0 if not paper["landed"] else 0.0

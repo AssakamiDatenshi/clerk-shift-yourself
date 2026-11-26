@@ -15,7 +15,7 @@ var wait := 0.0
 
 func setup(person: Dictionary, map: FloorMap) -> void:
 	info = person
-	look = Art.person_look(person["id"], person["type"])
+	look = Art.person_look(person)
 	pos = map.center(person["cell"])
 	walker = person["spot"] == "walk"
 	wait = randf() * 3.0

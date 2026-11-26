@@ -11,7 +11,11 @@ signal closed
 ## options: see choice_menu.gd. An option without "call" just closes the window.
 static func open(parent: Node, title: String, body: String, options: Array) -> Control:
 	var dialog: Control = load("res://scripts/dialog.gd").new()
-	parent.add_child(dialog)
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	parent.add_child(layer)
+	layer.add_child(dialog)
+	dialog.tree_exited.connect(layer.queue_free)
 	dialog._build(title, body, options)
 	return dialog
 

@@ -12,6 +12,7 @@ const Minigame := preload("res://scripts/minigame.gd")
 const Talk := preload("res://scripts/talk.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Markers := preload("res://scripts/markers.gd")
+const OfficeView := preload("res://scripts/office_view.gd")
 const Assistant := preload("res://scripts/assistant.gd")
 const Lunch := preload("res://scripts/lunch.gd")
 const GradeShader := preload("res://scripts/color_grade.gdshader")
@@ -27,6 +28,9 @@ var tasks := TaskManager.new()
 var lunch := Lunch.new()
 var assistant: Assistant
 var hud: Control
+var view: OfficeView          # the floor itself
+var ui := CanvasLayer.new()   # panels and windows, above the floor and its effects
+var markers: Node2D
 var camera := Vector2.ZERO
 var modal: Control          # dialog window: the day clock stops
 var minigame: Control       # work mini-game: the clock keeps running
@@ -49,16 +53,18 @@ func _ready() -> void:
 		employee.setup(person, map)
 		people.append(employee)
 	_add_grade()
-	var markers := Markers.new()
-	markers.name = "Markers"
-	add_child(markers)
-	prompt = UI.label(self, "", Vector2(0, 342), Vector2(480, 16), 10, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	ui.layer = 2
+	add_child(ui)
+	markers = Markers.new()
+	markers.office = self
+	ui.add_child(markers)
+	prompt = UI.label(ui, "", Vector2(0, 342), Vector2(480, 16), 10, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(prompt)
-	UI.rect(self, Vector2.ZERO, Vector2(640, 24), Color(0.05, 0.05, 0.08))
-	UI.rect(self, Vector2(480, 24), Vector2(160, 336), Color(0.07, 0.07, 0.11))
+	UI.rect(ui, Vector2.ZERO, Vector2(640, 24), Color(0.05, 0.05, 0.08))
+	UI.rect(ui, Vector2(480, 24), Vector2(160, 336), Color(0.07, 0.07, 0.11))
 	tasks.setup(level, present)
 	hud = Hud.new()
-	add_child(hud)
+	ui.add_child(hud)
 	hud.setup(self)
 	tasks.notify.connect(hud.toast)
 	hud.toast(Texts.t("hud.norm_today", {"n": quota(), "max": Balance.MAX_WARNINGS}))
@@ -69,6 +75,10 @@ func _ready() -> void:
 		assistant.create(map.free_neighbours(map.spawn)[0], map)
 	Sound.ambience("office")
 	_update_camera()
+	view = OfficeView.new()
+	add_child(view)
+	move_child(view, 0)
+	view.setup(self)
 
 
 func _add_grade() -> void:
@@ -81,7 +91,10 @@ func _add_grade() -> void:
 	material_grade.set_shader_parameter("saturation", Art.palettes[level]["saturation"])
 	material_grade.set_shader_parameter("brightness", Art.palettes[level]["brightness"])
 	grade.material = material_grade
-	add_child(grade)
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	add_child(layer)
+	layer.add_child(grade)
 
 
 func _alive(node: Variant) -> bool:  # may be a freed object
@@ -135,7 +148,6 @@ func status_text() -> String:
 func _process(delta: float) -> void:
 	time += delta
 	if day_over:
-		queue_redraw()
 		return
 	if not _alive(modal):
 		var input := Vector2.ZERO
@@ -151,7 +163,8 @@ func _process(delta: float) -> void:
 	prompt.text = "" if target.is_empty() or busy() \
 		else Texts.t("office.prompt", {"what": target["label"]})
 	_update_camera()
-	queue_redraw()
+	view.update(delta)
+	markers.queue_redraw()
 
 
 func advance_time(delta: float) -> void:
@@ -396,7 +409,7 @@ func _eat(meal: String) -> void:
 func start_minigame(task: Dictionary, game: String) -> void:
 	minigame_task = task
 	minigame = Minigame.new()
-	add_child(minigame)
+	ui.add_child(minigame)
 	minigame.setup(game)
 	minigame.finished.connect(func(success: bool):
 		if success:
@@ -443,50 +456,7 @@ func confirm_end_day() -> void:
 		{"text": Texts.t("office.end_yes"), "call": end_day}])
 
 
-# ---------------------------------------------------------------- drawing
-
-func _draw() -> void:
-	var offset := VIEW.position - camera
-	draw_set_transform(offset)
-	var from := map.cell_of(camera)
-	var to := map.cell_of(camera + VIEW.size) + Vector2i(1, 1)
-	var visible_y := range(maxi(0, from.y - 1), mini(map.height, to.y + 1))
-	var visible_x := range(maxi(0, from.x), mini(map.width, to.x))
-	for y in visible_y:
-		for x in visible_x:
-			var cell := Vector2i(x, y)
-			Art.draw_tile(self, map.grounds[cell], Vector2(cell * 32), level, (x * 7 + y * 3) % 8)
-	var actors := _actors()
-	var next_actor := 0
-	for y in visible_y:
-		for x in visible_x:
-			var cell := Vector2i(x, y)
-			if map.objects.has(cell):
-				Art.draw_tile(self, map.objects[cell], Vector2(cell * 32), level, (x * 5 + y) % 8)
-		# characters standing in this row are drawn over it and under the next one
-		while next_actor < actors.size() and actors[next_actor]["y"] < (y + 1) * 32:
-			var actor: Dictionary = actors[next_actor]
-			Art.draw_character(self, actor["pos"] - Vector2(16, 22), actor["look"], actor["dir"], actor["frame"])
-			next_actor += 1
-	draw_set_transform(Vector2.ZERO)
-	# markers are drawn after the world so the grey filter does not hide them
-	$Markers.queue_redraw()
-
-
-func _actors() -> Array:
-	var actors: Array = [{"y": player.pos.y, "pos": player.pos, "look": Art.hero_look(),
-		"dir": player.dir, "frame": player.frame()}]
-	for employee in people:
-		var sit: Vector2 = Vector2.ZERO if employee.walker else Vector2(0, 6)
-		var bob: Vector2 = Vector2.ZERO if employee.walker else Vector2(0, employee.frame())
-		actors.append({"y": employee.pos.y, "pos": employee.pos + sit + bob, "look": employee.look,
-			"dir": employee.dir, "frame": employee.frame() if employee.walker else 0})
-	if assistant:
-		actors.append({"y": assistant.pos.y, "pos": assistant.pos, "look": assistant.look,
-			"dir": assistant.dir, "frame": int(assistant.anim * 7.0) % 2})
-	actors.sort_custom(func(a, b): return a["y"] < b["y"])
-	return actors
-
+# ---------------------------------------------------------------- markers
 
 ## Positions (in floor pixels) the player has to visit now.
 func target_points() -> Array:
@@ -507,3 +477,8 @@ func target_points() -> Array:
 				cells.sort_custom(func(a, b): return _object_distance(a) < _object_distance(b))
 				points.append(map.center(cells[0]))
 	return points
+
+
+## Is the hero busy with a work mini-game (shown by the working animation)?
+func working() -> bool:
+	return _alive(minigame)

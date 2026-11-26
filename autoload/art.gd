@@ -3,6 +3,7 @@ extends Node
 ## All sprites use a 32x32 grid (Aseprite export), filter Nearest.
 
 const PixelFont := preload("res://scripts/pixel_font.gd")
+const Painter := preload("res://scripts/char_painter.gd")
 const CELL := 32
 const FONT_SIZE := 11  # the pixel font; bigger text uses whole multiples
 const SPRITES := "res://assets/sprites/"
@@ -12,7 +13,7 @@ const DIR_RIGHT := 2
 const DIR_UP := 3
 const SKINS := [Color("f0c29a"), Color("e0a87c"), Color("c98d62"), Color("f6d3b3")]
 const HAIRS := [Color("3b2618"), Color("6b4423"), Color("1c1c24"), Color("b8863b"), Color("8d8d95"), Color("8a2f1d")]
-const SHIRTS := [Color("c7ccd6"), Color("5b7fb8"), Color("9a5b8f"), Color("5f9a6b"), Color("c0734f"), Color("d6c15a"), Color("6d6d85"), Color("4fa3a5")]
+const SHIRTS := [Color("c7ccd6"), Color("5b86c8"), Color("a35b9a"), Color("5fa86f"), Color("d0774f"), Color("e0c75a"), Color("7676a0"), Color("4fb0b2")]
 
 var palettes: Array = []   # per floor: saturation, brightness, colors
 var _cache: Dictionary = {}
@@ -80,127 +81,146 @@ func _first_texture(names: Array) -> Texture2D:
 
 # ---------------------------------------------------------------- characters
 
+var _frames: Dictionary = {}   # look signature -> SpriteFrames
+
+
 func hero_look() -> Dictionary:
 	var run: Dictionary = GameState.run
 	var suit := int(run.get("suit", 0))
 	var look: Dictionary = run.get("look", {"hair": 0, "glasses": 0, "care": 0})
+	var boss := GameState.level() >= 4
 	return {
 		"skin": SKINS[3] if int(look["care"]) == 0 else SKINS[0],
-		"hair": HAIRS[0] if int(look["hair"]) < 2 else HAIRS[2],
-		"style": int(look["hair"]),
-		"shirt": [Color("8a7f63"), Color("3d5a80"), Color("17171f")][suit],
-		"pants": [Color("5a5446"), Color("2c3e58"), Color("101016")][suit],
-		"tie": [Color("6e6a3a"), Color("8c2f39"), Color("d62828")][suit],
+		"hair": HAIRS[1] if int(look["hair"]) < 2 else HAIRS[2],
+		"style": [Painter.BOWL, Painter.NEAT, Painter.SLICK][int(look["hair"])],
+		"shirt": [Color("9a8a5e"), Color("3d5a80"), Color("1f1f2e")][suit],
+		"pants": [Color("5f5640"), Color("2c3e58"), Color("15151f")][suit],
+		"shoes": [Color("4a3728"), Color("2b2018"), Color("0d0b10")][suit],
+		"tie": [Color("5f7a3a"), Color("a23244"), Color("e01e37")][suit],
 		# the boss always wears black shades
-		"glasses": 3 if GameState.level() >= 4 else [1, 2, 3][int(look["glasses"])],
-		"sprites": ["characters/hero_suit%d" % suit, "characters/hero"],
+		"glasses": 3 if boss else [1, 2, 3][int(look["glasses"])],
+		"mood": "smile" if int(look["care"]) >= 2 else "neutral",
+		"face_always": true, "female": false, "car": int(run.get("car", 0)),
+		"sprites": ["hero_suit%d" % suit, "hero"],
 	}
 
 
-## Stable random look for a staff member.
-func person_look(id: String, type: String) -> Dictionary:
+## Stable look of a staff member: type decides clothes and expression, the id the rest.
+func person_look(info: Dictionary) -> Dictionary:
+	var id: String = info["id"]
+	var type: String = info["type"]
+	var female: bool = info.get("female", false)
 	var h: int = absi(hash(id))
-	return {
+	var styles: Array = [Painter.LONG, Painter.BUN, Painter.CURLY] if female \
+		else [Painter.NEAT, Painter.SLICK, Painter.BALD, Painter.NEAT, Painter.MESSY]
+	var look := {
 		"skin": SKINS[h % SKINS.size()],
 		"hair": HAIRS[(h / 7) % HAIRS.size()],
-		"style": [1, 2, 3, 4, 3][(h / 11) % 5],
+		"style": styles[(h / 11) % styles.size()],
 		"shirt": SHIRTS[(h / 13) % SHIRTS.size()],
-		"pants": Color("33343f"),
-		"tie": Color("a23b3b") if (h / 17) % 3 == 0 else Color(0, 0, 0, 0),
+		"pants": [Color("35364a"), Color("4a3b46"), Color("2f4446")][(h / 17) % 3],
+		"shoes": Color("231b24"),
+		"tie": Color(0, 0, 0, 0),
 		"glasses": 2 if (h / 19) % 4 == 0 else 0,
-		"sprites": ["characters/" + id, "characters/staff_" + type, "characters/staff"],
+		"mood": "neutral", "female": female,
+		"sprites": [id, "staff_" + type, "staff"],
 	}
+	match type:
+		"sycophant":  # bright clothes, wide smile, bow-bright tie
+			look["shirt"] = [Color("e2739f"), Color("ef955a"), Color("c873dc")][h % 3]
+			look["tie"] = Color(0, 0, 0, 0) if female else Color("ffd23f")
+			look["mood"] = "smile"
+		"workaholic":  # rolled sleeves, loose tie, tired eyes
+			look["shirt"] = [Color("e4e7ef"), Color("bccbe0"), Color("d2dcc8")][h % 3]
+			look["tie"] = Color("3d4f7a")
+			look["rolled"] = true
+			look["mood"] = "tired"
+			if not female:
+				look["style"] = Painter.MESSY
+		"gossip":  # a bright scarf and an open mouth
+			look["shirt"] = [Color("4fae9f"), Color("9072da"), Color("d9a93c")][h % 3]
+			look["scarf"] = [Color("ff5d73"), Color("ffd23f"), Color("45d0ff")][(h / 3) % 3]
+			look["mood"] = "chatty"
+			if not female:
+				look["style"] = Painter.CURLY
+		"key":  # dark jackets, stern faces, each one different
+			look["shirt"] = [Color("33406a"), Color("5a2f4c"), Color("2f5544"), Color("6a3b2a"), Color("2d2c3c")][h % 5]
+			look["tie"] = Color(0, 0, 0, 0) if female else [Color("d63a3a"), Color("e8b83a"), Color("3ac4d6")][(h / 5) % 3]
+			look["mood"] = "stern"
+			look["glasses"] = [0, 2, 1][(h / 23) % 3]
+	return look
 
 
 func assistant_look() -> Dictionary:
-	return {"skin": SKINS[0], "hair": HAIRS[3], "style": 1, "shirt": Color("e8e8ef"),
-		"pants": Color("2b2b36"), "tie": Color("2f9e6f"), "glasses": 0,
-		"sprites": ["characters/assistant"]}
+	return {"skin": SKINS[0], "hair": HAIRS[3], "style": Painter.NEAT, "shirt": Color("eef0f6"),
+		"pants": Color("2b2b3a"), "shoes": Color("1a1620"), "tie": Color("2fae74"), "glasses": 0,
+		"mood": "smile", "female": false, "face_always": true, "sprites": ["assistant"]}
 
 
-## Draws a 32x32 character. pos is the top-left corner of the cell.
-## Sprite sheet layout: rows = down, left, right, up; columns = animation frames.
-func draw_character(ci: CanvasItem, pos: Vector2, look: Dictionary, dir: int = DIR_DOWN, frame: int = 0) -> void:
-	pos = pos.round()
-	var sheet := _first_texture(look["sprites"])
-	if sheet:
-		var columns := maxi(1, sheet.get_width() / CELL)
-		var rows := maxi(1, sheet.get_height() / CELL)
-		var source := Rect2((frame % columns) * CELL, (dir if dir < rows else 0) * CELL, CELL, CELL)
-		ci.draw_texture_rect_region(sheet, Rect2(pos, Vector2(CELL, CELL)), source)
-		return
-	var skin: Color = look["skin"]
-	var hair: Color = look["hair"]
-	var shirt: Color = look["shirt"]
-	var pants: Color = look["pants"]
-	var step := frame % 2
-	_px(ci, pos, 4, 14, 8, 2, Color(0, 0, 0, 0.28))
-	_px(ci, pos, 5, 11, 2, 4 - step, pants)
-	_px(ci, pos, 9, 11, 2, 3 + step, pants)
-	_px(ci, pos, 4, 7, 8, 5, shirt)
-	_px(ci, pos, 3, 7, 1, 4, shirt.darkened(0.25))
-	_px(ci, pos, 12, 7, 1, 4, shirt.darkened(0.25))
-	_px(ci, pos, 3, 11, 1, 1, skin)
-	_px(ci, pos, 12, 11, 1, 1, skin)
-	_px(ci, pos, 4, 1, 8, 6, skin)
-	var tie: Color = look["tie"]
-	if dir == DIR_DOWN and tie.a > 0.0:
-		_px(ci, pos, 6, 7, 4, 1, Color.WHITE)
-		_px(ci, pos, 7, 7, 2, 4, tie)
-	var style: int = look["style"]
-	match style:
-		0:  # bowl cut, plastered down
-			_px(ci, pos, 3, 0, 10, 3, hair)
-			_px(ci, pos, 3, 3, 1, 2, hair)
-			_px(ci, pos, 12, 3, 1, 2, hair)
-			_px(ci, pos, 5, 1, 4, 1, hair.lightened(0.35))
-		1:  # neat
-			_px(ci, pos, 4, 0, 8, 2, hair)
-			_px(ci, pos, 4, 2, 1, 2, hair)
-		2:  # slicked back
-			_px(ci, pos, 4, 0, 8, 2, hair)
-			_px(ci, pos, 5, 0, 5, 1, hair.lightened(0.3))
-			_px(ci, pos, 11, 2, 1, 2, hair)
-		3:  # long
-			_px(ci, pos, 3, 0, 10, 2, hair)
-			_px(ci, pos, 3, 2, 1, 6, hair)
-			_px(ci, pos, 12, 2, 1, 6, hair)
-		_:  # balding
-			_px(ci, pos, 4, 1, 1, 3, hair)
-			_px(ci, pos, 11, 1, 1, 3, hair)
-	if dir == DIR_UP:
-		_px(ci, pos, 4, 1, 8, 5 if style != 4 else 3, hair)
-		return
-	var glasses: int = look["glasses"]
-	var eye := Color("101018")
-	var eyes: Array = [6, 9]
-	if dir == DIR_LEFT:
-		eyes = [5]
-		_px(ci, pos, 9, 1, 3, 3, hair)
-	elif dir == DIR_RIGHT:
-		eyes = [10]
-		_px(ci, pos, 4, 1, 3, 3, hair)
-	for x in eyes:
-		if glasses == 1:
-			_px(ci, pos, x - 1, 3, 3, 3, eye)
-			_px(ci, pos, x, 4, 1, 1, Color("d8f4ff"))
-		elif glasses == 2:
-			_px(ci, pos, x - 1, 3, 3, 1, Color("8a8f9c"))
-			_px(ci, pos, x, 4, 1, 1, eye)
-		elif glasses == 3:
-			_px(ci, pos, x - 1, 3, 3, 2, Color("05050a"))
-		else:
-			_px(ci, pos, x, 4, 1, 1, eye)
-	if glasses == 3 and eyes.size() == 2:
-		_px(ci, pos, 7, 3, 2, 1, Color("05050a"))
+## Animations of a character as SpriteFrames (see ASSETS.md for the names). A strip
+## assets/sprites/characters/<name>/<animation>.png (32x32 frames in a row) replaces an
+## animation; a sheet characters/<name>.png (rows down, left, right, up) replaces walking.
+func frames(look: Dictionary) -> SpriteFrames:
+	var signature := str(look)
+	if _frames.has(signature):
+		return _frames[signature]
+	var sheet := ImageTexture.create_from_image(Painter.sheet(look))
+	var result := SpriteFrames.new()
+	result.remove_animation("default")
+	for row in Painter.ANIMS.size():
+		var anim: String = Painter.ANIMS[row]
+		result.add_animation(anim)
+		result.set_animation_speed(anim, Painter.FPS[anim.split("_")[0]])
+		result.set_animation_loop(anim, anim != "pickup")
+		var custom := _custom_frames(look["sprites"], anim)
+		if custom.is_empty():
+			for column in Painter.FRAMES:
+				custom.append(_region(sheet, column, row))
+		for texture_frame in custom:
+			result.add_frame(anim, texture_frame)
+	_frames[signature] = result
+	return result
 
 
-## One "art pixel" of the placeholders is 2x2 screen pixels (16x16 art grid in a 32x32 cell).
-func _px(ci: CanvasItem, pos: Vector2, x: int, y: int, w: int, h: int, color: Color) -> void:
-	ci.draw_rect(Rect2(pos + Vector2(x * 2, y * 2), Vector2(w * 2, h * 2)), color)
+func _region(source: Texture2D, column: int, row: int) -> AtlasTexture:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = source
+	atlas.region = Rect2(column * CELL, row * CELL, CELL, CELL)
+	return atlas
+
+
+func _custom_frames(names: Array, anim: String) -> Array:
+	var result: Array = []
+	for sprite_name in names:
+		var strip := texture("characters/%s/%s" % [sprite_name, anim])
+		if strip:
+			for column in maxi(1, strip.get_width() / CELL):
+				result.append(_region(strip, column, 0))
+			return result
+		var sheet := texture("characters/" + str(sprite_name))
+		var parts := anim.split("_")
+		if sheet and parts.size() == 2 and parts[0] in ["idle", "walk", "carry"]:
+			var row := ["down", "left", "right", "up"].find(parts[1])
+			if row >= maxi(1, sheet.get_height() / CELL):
+				row = 0
+			for column in (1 if parts[0] == "idle" else maxi(1, sheet.get_width() / CELL)):
+				result.append(_region(sheet, column, row))
+			return result
+	return result
+
+
+## One frame for screens drawn by hand. pos is the top-left corner of the 32x32 cell.
+func draw_character(ci: CanvasItem, pos: Vector2, look: Dictionary, anim: String = "idle_down", frame: int = 0) -> void:
+	var all := frames(look)
+	ci.draw_texture(all.get_frame_texture(anim, frame % all.get_frame_count(anim)), pos.round())
 
 
 # ---------------------------------------------------------------- tiles
+
+## One "art pixel" of the simple placeholders is 2x2 screen pixels.
+func _px(ci: CanvasItem, pos: Vector2, x: int, y: int, w: int, h: int, color: Color) -> void:
+	ci.draw_rect(Rect2(pos + Vector2(x * 2, y * 2), Vector2(w * 2, h * 2)), color)
+
 
 ## Colour of a floor object, editable in data/palettes.json.
 func color(level: int, key: String) -> Color:
@@ -249,15 +269,50 @@ func draw_tile(ci: CanvasItem, tile: String, pos: Vector2, level: int = 0, varia
 			_px(ci, pos, 0, 15, 16, 1, c.call("glass_frame"))
 			_px(ci, pos, 3, 3, 1, 6, c.call("glass_shine"))
 			_px(ci, pos, 5, 2, 1, 3, c.call("glass_shine"))
-		"desk", "my_desk":
-			_px(ci, pos, 1, 5, 14, 9, c.call("desk_wood"))
-			_px(ci, pos, 1, 12, 14, 2, c.call("desk_shade"))
-			_px(ci, pos, 4, 1, 8, 7, c.call("monitor"))
-			_px(ci, pos, 5, 2, 6, 4, c.call("screen"))
-			_px(ci, pos, 6, 3, 3, 1, c.call("screen_text" if tile == "desk" else "my_screen_text"))
-			_px(ci, pos, 5, 9, 6, 2, c.call("keyboard"))
-			if tile == "my_desk":
-				_px(ci, pos, 12, 9, 2, 2, c.call("mug"))
+		"desk":
+			# the monitor stands between the employee (above) and the camera: we see its back;
+			# the picture reaches 16 px into the cell above
+			var wood: Color = c.call("desk_wood")
+			var shade: Color = c.call("desk_shade")
+			var case_colour: Color = c.call("monitor")
+			ci.draw_rect(Rect2(pos + Vector2(1, 2), Vector2(30, 14)), wood)
+			ci.draw_rect(Rect2(pos + Vector2(1, 2), Vector2(30, 2)), wood.lightened(0.25))
+			ci.draw_rect(Rect2(pos + Vector2(1, 16), Vector2(30, 13)), shade)
+			ci.draw_rect(Rect2(pos + Vector2(3, 19), Vector2(26, 1)), shade.darkened(0.3))
+			ci.draw_rect(Rect2(pos + Vector2(2, 29), Vector2(3, 3)), shade.darkened(0.45))
+			ci.draw_rect(Rect2(pos + Vector2(27, 29), Vector2(3, 3)), shade.darkened(0.45))
+			ci.draw_rect(Rect2(pos + Vector2(8, -10), Vector2(16, 17)), Color(0.07, 0.05, 0.1))
+			ci.draw_rect(Rect2(pos + Vector2(9, -9), Vector2(14, 15)), case_colour.darkened(0.12))
+			ci.draw_rect(Rect2(pos + Vector2(9, -9), Vector2(14, 2)), case_colour.lightened(0.15))
+			for row in 3:
+				ci.draw_rect(Rect2(pos + Vector2(12, -4 + row * 3), Vector2(8, 1)), case_colour.darkened(0.45))
+			ci.draw_rect(Rect2(pos + Vector2(20, 3), Vector2(1, 1)), c.call("screen_text"))
+			ci.draw_rect(Rect2(pos + Vector2(14, 7), Vector2(4, 4)), case_colour.darkened(0.4))
+			ci.draw_rect(Rect2(pos + Vector2(11, 11), Vector2(10, 2)), case_colour.darkened(0.3))
+			match variant % 4:
+				0:
+					ci.draw_rect(Rect2(pos + Vector2(2, 6), Vector2(5, 7)), c.call("paper"))
+					ci.draw_rect(Rect2(pos + Vector2(3, 8), Vector2(3, 1)), c.call("paper_ink"))
+				1:
+					ci.draw_rect(Rect2(pos + Vector2(25, 7), Vector2(4, 5)), c.call("mug"))
+				2:
+					ci.draw_rect(Rect2(pos + Vector2(25, 4), Vector2(5, 3)), c.call("paper"))
+					ci.draw_rect(Rect2(pos + Vector2(24, 7), Vector2(5, 3)), c.call("folder_1"))
+		"my_desk":
+			_px(ci, pos, 0, 6, 16, 8, c.call("desk_wood"))
+			_px(ci, pos, 0, 6, 16, 1, c.call("desk_wood").lightened(0.25))
+			_px(ci, pos, 0, 12, 16, 3, c.call("desk_shade"))
+			_px(ci, pos, 3, -2, 10, 9, c.call("monitor"))
+			_px(ci, pos, 4, -1, 8, 6, c.call("screen"))
+			_px(ci, pos, 5, 0, 4, 1, c.call("my_screen_text"))
+			_px(ci, pos, 5, 2, 6, 1, c.call("my_screen_text").darkened(0.25))
+			_px(ci, pos, 7, 7, 2, 1, c.call("monitor").darkened(0.3))
+			_px(ci, pos, 4, 9, 7, 2, c.call("keyboard"))
+			_px(ci, pos, 12, 9, 2, 2, c.call("mug"))
+		"office_chair":
+			ci.draw_rect(Rect2(pos + Vector2(6, 8), Vector2(20, 18)), Color(0.07, 0.05, 0.1))
+			ci.draw_rect(Rect2(pos + Vector2(7, 9), Vector2(18, 16)), c.call("elevator_frame"))
+			ci.draw_rect(Rect2(pos + Vector2(8, 10), Vector2(16, 2)), c.call("elevator_frame").lightened(0.3))
 		"shelf":
 			_px(ci, pos, 0, 0, 16, 16, c.call("shelf"))
 			for row in [1, 6, 11]:
@@ -308,6 +363,22 @@ func draw_tile(ci: CanvasItem, tile: String, pos: Vector2, level: int = 0, varia
 			_px(ci, pos, 5, 9, 4, 1, c.call("paper_ink"))
 		_:
 			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color.MAGENTA)
+
+
+var _shadow: Texture2D
+
+
+## Soft round shadow under characters and objects.
+func shadow_texture() -> Texture2D:
+	if not _shadow:
+		var image := Image.create_empty(22, 8, false, Image.FORMAT_RGBA8)
+		for y in 8:
+			for x in 22:
+				var d := Vector2((x - 10.5) / 11.0, (y - 3.5) / 4.0).length()
+				if d < 1.0:
+					image.set_pixel(x, y, Color(0.03, 0.01, 0.08, 0.42 if d < 0.65 else 0.22))
+		_shadow = ImageTexture.create_from_image(image)
+	return _shadow
 
 
 # ---------------------------------------------------------------- cars
