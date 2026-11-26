@@ -1,8 +1,10 @@
 {
-  "_comment": "Настройки игры по умолчанию. То, что игрок меняет в меню, запоминается в user://settings.json и перекрывает эти значения. debug_panel: true включает скрытую отладочную панель.",
+  "_comment": "Настройки игры по умолчанию. То, что игрок меняет в меню, запоминается в user://settings.json и перекрывает эти значения. debug_panel: true включает скрытую отладочную панель. hints_done: подсказки, которые игрок уже выполнил (очистить список, чтобы увидеть их снова).",
   "language": "en",
   "quality": "high",
   "volume": 80,
   "muted": false,
-  "debug_panel": false
+  "fullscreen": false,
+  "debug_panel": false,
+  "hints_done": []
 }

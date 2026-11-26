@@ -42,6 +42,7 @@ func setup(map: RefCounted, at_level: int) -> void:
 	# ceiling lamps on a grid; shadow casting lights are the costly part, so only every
 	# third ceiling lamp casts them
 	var ceiling := 0
+	var windows := 0
 	for y in range(2, map.height - 1, CEILING_STEP.y):
 		for x in range(3, map.width - 2, CEILING_STEP.x):
 			add_light(Vector2(x * 32 + 16, y * 32 + 16), "light_ceiling", 0.42, 2.1, "ceiling",
@@ -54,7 +55,9 @@ func setup(map: RefCounted, at_level: int) -> void:
 			"lamp":
 				add_light(at + Vector2(16, 2), "light_lamp", 0.75, 1.3, "lamp", true)
 			"window":
-				add_light(at + Vector2(16, 40), "light_window", 0.6, 1.2, "window", true)
+				# shadows are the costly part: only every second window casts them
+				add_light(at + Vector2(16, 40), "light_window", 0.6, 1.2, "window", windows % 2 == 0)
+				windows += 1
 			"desk":
 				add_light(at + Vector2(16, -8), "light_screen", 0.38, 0.4, "screen", false)
 			"my_desk":

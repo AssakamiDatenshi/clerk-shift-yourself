@@ -67,4 +67,39 @@ static func build() -> FontFile:
 	font.set_glyph_size(0, key, 32, Vector2.ZERO)
 	font.set_glyph_uv_rect(0, key, 32, Rect2())
 	font.set_glyph_texture_idx(0, key, 32, 0)
+	_add_outline(font, atlas, widths)
 	return font
+
+
+## The glyphs grown by one pixel on every side: a bitmap font draws font_outline_color only
+## if it brings such pictures itself (any outline size uses them).
+static func _add_outline(font: FontFile, atlas: Image, widths: Dictionary) -> void:
+	var codes: Array = widths.keys()
+	var cell := Vector2i(CELL_WIDTH + 2, SIZE + 3)
+	var grown := Image.create_empty(COLUMNS * cell.x, ceili(codes.size() / float(COLUMNS)) * cell.y,
+		false, Image.FORMAT_RGBA8)
+	var key := Vector2i(SIZE, 1)
+	font.set_texture_image(0, key, 0, _grow(atlas, widths, grown, cell))
+	for i in codes.size():
+		var width: int = widths[codes[i]][1]
+		var origin := Vector2((i % COLUMNS) * cell.x, (i / COLUMNS) * cell.y)
+		font.set_glyph_offset(0, key, codes[i], Vector2(-1, -ASCENT - 1))
+		font.set_glyph_size(0, key, codes[i], Vector2(width + 2, SIZE + 2))
+		font.set_glyph_uv_rect(0, key, codes[i], Rect2(origin, Vector2(width + 2, SIZE + 2)))
+		font.set_glyph_texture_idx(0, key, codes[i], 0)
+	font.set_glyph_offset(0, key, 32, Vector2.ZERO)
+	font.set_glyph_size(0, key, 32, Vector2.ZERO)
+	font.set_glyph_uv_rect(0, key, 32, Rect2())
+	font.set_glyph_texture_idx(0, key, 32, 0)
+
+
+static func _grow(atlas: Image, widths: Dictionary, grown: Image, cell: Vector2i) -> Image:
+	var codes: Array = widths.keys()
+	for i in codes.size():
+		var from: Vector2i = widths[codes[i]][0]
+		var to := Vector2i((i % COLUMNS) * cell.x, (i / COLUMNS) * cell.y)
+		for y in SIZE:
+			for x in int(widths[codes[i]][1]):
+				if atlas.get_pixel(from.x + x, from.y + y).a > 0.0:
+					grown.fill_rect(Rect2i(to + Vector2i(x, y), Vector2i(3, 3)), Color.WHITE)
+	return grown

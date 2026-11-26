@@ -14,16 +14,36 @@ func _ready() -> void:
 	# never touch the player's real save and statistics
 	Stats.path = "user://test_stats.json"
 	SaveManager.path = "user://test_run.json"
-	Stats.load_stats()
 	Config.path = "user://test_settings.json"
+	_remove([Stats.path, SaveManager.path, Config.path])
+	Stats.load_stats()
+	# the player's own settings were read at startup: start from the defaults
+	Texts.load_language(Config.get_value("language"))
+	Effects.load_choice()
 	await _run()
-	SaveManager.delete_run()
-	if FileAccess.file_exists(Stats.path):
-		DirAccess.remove_absolute(Stats.path)
+	_remove([Stats.path, SaveManager.path, Config.path])
+	await _silence()
 	for failure in failures:
 		printerr("FAIL: " + failure)
 	print("TESTS: %s (%d failures)" % ["OK" if failures.is_empty() else "FAILED", failures.size()])
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+func _remove(files: Array) -> void:
+	for file in files:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+
+
+## Stops every sound and gives the audio thread a moment: nothing is left playing at exit.
+func _silence() -> void:
+	for player in Sound.find_children("*", "AudioStreamPlayer", true, false):
+		player.stop()
+		player.stream = null
+	Sound.set_process(false)
+	await frames(2)
+	OS.delay_msec(150)
+	await frames(2)
 
 
 func check(condition: bool, what: String) -> void:
@@ -55,6 +75,12 @@ func _run() -> void:
 	await _check_firing()
 	await _check_effects()
 	await _check_life()
+	await _check_damaged_files()
+	_check_names()
+	_check_news()
+	await _check_day_end()
+	await _check_fates()
+	await _check_settings()
 
 
 func _check_scripts() -> void:
@@ -257,9 +283,15 @@ func _check_roulette() -> void:
 	GameState.run["counters"]["kills"] = 3
 	check(Roulette.chances(GameState.run)["fire"] > clean["fire"], "roulette: kills ignored")
 	check(Roulette.pick(GameState.run, 0.0) == "nothing" and Roulette.pick(GameState.run, 0.999) == "fire", "roulette: pick")
+	var odd := Roulette.percents({"nothing": 0.304, "demote": 0.414, "fire": 0.282})
+	check(odd["nothing"] + odd["demote"] + odd["fire"] == 100, "roulette: percents")
 	GameState.run["level"] = 2
+	SaveManager.save_run()
 	GameState.add_suspicion(500)
 	check(GameState.after_morning() == "roulette", "roulette: not triggered at the maximum")
+	# quitting in the middle of the day does not escape it
+	check(SaveManager.load_run() and GameState.after_morning() == "roulette"
+		and GameState.run["suspicion"] == Balance.SUSPICION_MAX, "roulette: dodged by loading the morning")
 	GameState.apply_fate("demote")
 	check(GameState.level() == 1 and GameState.run["rep"] == GameState.threshold(1), "roulette: demotion")
 	check(GameState.after_morning() != "roulette" and SaveManager.has_save(), "roulette: not cleared or saved")
@@ -359,6 +391,16 @@ func _check_floor_play() -> void:
 			office.elapsed = Balance.DAY_SECONDS * float(Balance.LUNCH_START + 5 - Balance.DAY_START) \
 				/ (Balance.DAY_END - Balance.DAY_START)
 			check(office.lunch.is_open(office.clock()), tag + "lunch closed at lunch time")
+			# a colleague with an assignment in the way does not hide the open canteen
+			var counter: Vector2 = office.map.center(office.map.cells_of("cafeteria")[0])
+			office.tasks.active.clear()
+			office.tasks.offers.clear()
+			office.tasks.add_offer("deliver", office.people[0].info["id"])
+			var home: Vector2 = office.people[0].pos
+			office.player.pos = counter + Vector2(0, 30)
+			office.people[0].pos = office.player.pos + Vector2(10, 0)
+			check(office.nearest().get("object", "") == "cafeteria", tag + "canteen hidden by a colleague")
+			office.people[0].pos = home
 			office.use_object("cafeteria")
 			choice_menu(office.modal).choose()
 			check(office.lunch.eaten and GameState.run["counters"]["lunches"] == 1, tag + "lunch not eaten")
@@ -584,4 +626,248 @@ func _check_life() -> void:
 	check(GameState.run == before, "life: activities changed the run")
 	Effects.set_quality("high")
 	office.queue_free()
+	await frames(2)
+
+
+func _store(file: String, content: String) -> void:
+	FileAccess.open(file, FileAccess.WRITE).store_string(content)
+
+
+## Opens a scene for a few frames: a damaged value would raise errors or leave it empty.
+func _show(scene_name: String) -> void:
+	var scene: Node = load("res://scenes/%s.tscn" % scene_name).instantiate()
+	add_child(scene)
+	await frames(4)
+	check(scene.get_child_count() > 0, "damaged: nothing on screen " + scene_name)
+	scene.queue_free()
+	await frames(2)
+
+
+## Broken, empty and old save, statistics and settings files never crash the game.
+func _check_damaged_files() -> void:
+	for content in ["", "{", "not json", "[1, 2]", "null", "{}", "{\"name\": 5}"]:
+		_store(SaveManager.path, content)
+		check(not SaveManager.has_save() and not SaveManager.load_run(), "damaged save accepted: " + content)
+	SaveManager.delete_run()
+	check(not FileAccess.file_exists(SaveManager.path), "damaged save not deleted")
+	# an old save with most keys missing
+	_store(SaveManager.path, "{\"name\": \"Old\", \"level\": 2, \"counters\": {\"tasks\": 7}}")
+	check(SaveManager.load_run(), "old save refused")
+	var run: Dictionary = GameState.run
+	check(run.has_all(GameState.fresh_run("x").keys()), "old save: keys missing")
+	check(run["level"] == 2 and run["counters"]["tasks"] == 7 and run["counters"]["kills"] == 0, "old save: values")
+	for scene_name in ["morning", "office", "night_street"]:
+		await _show(scene_name)
+	# values of the wrong kind or out of range
+	_store(SaveManager.path, JSON.stringify({"name": "Bad", "level": 99, "day": -3, "money": "much", "rep": null,
+		"suspicion": 900, "relations": {"max": "x"}, "dead": "max", "talked": [1], "watch": "yes",
+		"card": {"paper": 50}, "suit": -1, "look": [], "car": 12, "car_model": "boat", "pending_kill": "nobody",
+		"news": [3, null], "counters": {"tasks": "x", "late": -4}, "news_data": ["x", [1, 2]]}))
+	check(SaveManager.load_run(), "damaged values: save refused")
+	run = GameState.run
+	check(run["level"] == 4 and run["day"] == 1 and run["money"] == 0 and run["suspicion"] == Balance.SUSPICION_MAX,
+		"damaged values: numbers not repaired")
+	check(run["card"]["paper"] == 2 and run["suit"] == 0 and run["car"] == 3 and run["dead"] == [] and run["news"] == []
+		and run["relations"] == {}, "damaged values: parts not repaired")
+	for scene_name in ["morning", "office", "night_street", "roulette"]:
+		await _show(scene_name)
+	GameState.start_new_day()
+	check(run["pending_kill"] == "" and run["dead"].is_empty(), "damaged values: unknown target")
+	SaveManager.delete_run()
+	# statistics
+	for content in ["", "garbage", "[]", "{\"runs\": \"x\", \"history\": 5, \"best_level\": 40}",
+			"{\"history\": [1, {}, {\"name\": \"A\", \"level\": 9, \"result\": \"?\"}]}"]:
+		_store(Stats.path, content)
+		Stats.load_stats()
+		check(Stats.data.has_all(Stats.defaults().keys()) and Stats.data["best_level"] <= 4,
+			"damaged statistics: " + content)
+		await _show("stats")
+		GameState.new_run("Test")
+		Stats.run_ended(GameState.run, "fired")
+		check(Stats.data["fired"] == 1, "damaged statistics: cannot record after " + content)
+	_remove([Stats.path, SaveManager.path])
+	Stats.load_stats()
+	# settings
+	for content in ["", "{", "[]", "{\"language\": \"fr\", \"volume\": \"loud\", \"muted\": 3, \"quality\": 1}"]:
+		_store(Config.path, content)
+		for key in ["language", "volume", "muted", "quality", "debug_panel", "fullscreen", "hints_done"]:
+			check(typeof(Config.get_value(key)) == typeof(Config.defaults[key]) or key == "volume",
+				"damaged settings: %s after %s" % [key, content])
+		check(Config.get_value("language") == Config.defaults["language"], "damaged settings: language")
+	_store(Config.path, "{\"hints_done\": \"all\"}")
+	check(Config.get_value("hints_done") == [], "damaged settings: list of hints")
+	Config.get_value("hints_done").append("x")
+	check(Config.get_value("hints_done") == [], "settings: a default list can be changed from outside")
+	Config.set_value("hints_done", ["move"])
+	check(Config.get_value("hints_done") == ["move"], "settings: list not remembered")
+	_store(Config.path, "{\"volume\": -40}")
+	check(Config.get_value("volume") == 0, "damaged settings: volume range")
+	_remove([Config.path])
+
+
+## Empty, long and unusual names; a name survives saving and loading.
+func _check_names() -> void:
+	var placeholder := Texts.t("name.placeholder")
+	for blank in ["", "   ", "\n\t", "{}"]:
+		check(GameState.clean_name(blank) == placeholder, "name: blank not replaced")
+	check(GameState.clean_name("A".repeat(300)).length() == GameState.NAME_LENGTH, "name: too long")
+	check(load("res://scripts/name_input.gd").MAX_LENGTH == GameState.NAME_LENGTH, "name: limits differ")
+	check(GameState.clean_name(" {name}\tZoë 漢 ") == "nameZoë 漢", "name: " + GameState.clean_name(" {name}\tZoë 漢 "))
+	GameState.new_run("Zoë Ёж 100%")
+	SaveManager.save_run()
+	GameState.run = {}
+	check(SaveManager.load_run() and GameState.run["name"] == "Zoë Ёж 100%", "name: lost in the save")
+	SaveManager.delete_run()
+
+
+## The morning news follow the language chosen in the menu after the save was made.
+func _check_news() -> void:
+	var language: String = Texts.language
+	Texts.load_language("en")
+	GameState.new_run("Test")
+	GameState.run["level"] = 1
+	var target: Dictionary = Suspicion.targets(1)[0]
+	Suspicion.plan(target)
+	GameState.start_new_day()
+	var english: Array = GameState.run["news"].duplicate()
+	SaveManager.save_run()
+	Texts.load_language("ru")
+	check(SaveManager.load_run(), "news: no save")
+	check(GameState.run["news"].size() == english.size() and GameState.run["news"] != english
+		and GameState.run["news"].has(GameState.run["alarm"]), "news: not rewritten in the new language")
+	Texts.load_language("en")
+	check(SaveManager.load_run() and GameState.run["news"] == english, "news: not restored")
+	Texts.load_language(language)
+	SaveManager.delete_run()
+
+
+## The day ends with a mini-game open or with papers still with the assistant; a task
+## behind a mini-game runs out.
+func _check_day_end() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 2
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	office.tasks.active.clear()
+	var meeting: Dictionary = office.tasks.add_offer("meeting", office.people[0].info["id"])
+	office.tasks.take(meeting)
+	office.use_object("meeting_table")
+	var game: Node = office.minigame
+	meeting["time_left"] = 0.01
+	office.advance_time(0.1)
+	check(game.is_queued_for_deletion() and not office.busy(), "day end: a late task keeps its mini-game")
+	await frames(2)
+	office.player.anim = 1.0
+	office.confirm_end_day()
+	await frames(2)
+	check(office.player.anim == 0.0, "day end: the hero walks on under a window")
+	office.modal.queue_free()
+	await frames(2)
+	var errand: Dictionary = office.tasks.add_offer("deliver", office.people[0].info["id"])
+	office.tasks.take(errand)
+	office.give_to_assistant(errand)
+	office.tasks.done = office.quota() - 1
+	office.confirm_end_day()
+	var texts: Array = office.modal.find_children("*", "Label", true, false).map(func(label): return label.text)
+	check(texts.has(Texts.t("office.end_text")), "day end: warns although the assistant's papers count")
+	office.modal.queue_free()
+	await frames(2)
+	meeting = office.tasks.add_offer("meeting", office.people[1].info["id"])
+	office.tasks.take(meeting)
+	office.use_object("meeting_table")
+	game = office.minigame
+	office.advance_time(Balance.DAY_SECONDS)
+	check(office.day_over and game.is_queued_for_deletion(), "day end: mini-game left open")
+	check(office.tasks.done == office.quota() and GameState.warnings() == 0, "day end: assistant's task lost")
+	office.queue_free()
+	await frames(2)
+
+
+## All outcomes of the roulette on its real screen, also for an intern.
+func _check_fates() -> void:
+	for level in [0, 3]:
+		for outcome in Roulette.SECTORS:
+			GameState.new_run("Test")
+			GameState.run["level"] = level
+			GameState.add_suspicion(Balance.SUSPICION_MAX)
+			SaveManager.save_run()
+			var fired := int(Stats.data["fired"])
+			var share := Roulette.chances(GameState.run)
+			var roll := 0.0
+			for sector in Roulette.SECTORS:
+				if sector == outcome:
+					break
+				roll += share[sector]
+			var screen: Node = load("res://scenes/roulette.tscn").instantiate()
+			add_child(screen)
+			await frames(2)
+			screen.spin(roll + share[outcome] * 0.5)
+			screen.time = screen.SPIN_SECONDS - 0.001
+			await get_tree().create_timer(0.1).timeout
+			var tag := "fate %s at %d: " % [outcome, level]
+			check(screen.outcome == outcome and screen.result_label.text != "", tag + "no result")
+			check(screen.menu.visible and not screen.menu.options.is_empty(), tag + "no way on")
+			check(SaveManager.has_save() == (outcome != "fire"), tag + "save")
+			check(int(Stats.data["fired"]) == fired + int(outcome == "fire"), tag + "statistics")
+			if outcome == "demote":
+				check(GameState.level() == maxi(0, level - 1), tag + "level")
+			screen.queue_free()
+			await frames(2)
+	SaveManager.delete_run()
+
+
+func _escape() -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ESCAPE
+		event.physical_keycode = KEY_ESCAPE
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(2)
+
+
+## Esc closes the settings like "Back": the pause menu returns once, the street goes on.
+## The full screen choice is remembered.
+func _check_settings() -> void:
+	var settings: GDScript = load("res://scripts/settings_menu.gd")
+	GameState.new_run("Test")
+	for scene_name in ["office", "night_street"]:
+		var screen: Node = load("res://scenes/%s.tscn" % scene_name).instantiate()
+		add_child(screen)
+		await frames(3)
+		await _escape()
+		check(screen.busy(), "settings: no pause menu in " + scene_name)
+		var menu := choice_menu(screen.modal)
+		for i in menu.options.size():
+			if menu.options[i]["text"] == Texts.t("menu.settings"):
+				menu.index = i
+		menu.choose()
+		await frames(2)
+		var window: Node = screen.modal
+		check(choice_menu(window).options.size() == 5, "settings: options in " + scene_name)
+		await _escape()
+		check(not is_instance_valid(window), "settings: Esc does not close in " + scene_name)
+		var windows := screen.find_children("*", "VBoxContainer", true, false).filter(
+			func(list): return list.get_parent().has_method("_pick"))
+		var wanted := 1 if scene_name == "office" else 0
+		check(windows.size() == wanted and screen.busy() == (wanted == 1),
+			"settings: %d windows after Esc in %s" % [windows.size(), scene_name])
+		screen.queue_free()
+		await frames(2)
+	var holder := Node.new()
+	add_child(holder)
+	var window: Control = settings.open(holder, Callable(), true)
+	check(choice_menu(window).options.size() == 6, "settings: main menu options")
+	var heard: Array = []
+	var listen := func(key: String): heard.append(Config.get_value(key))
+	Config.changed.connect(listen)
+	choice_menu(window).index = 3
+	choice_menu(window).choose()
+	Config.changed.disconnect(listen)
+	check(heard == [true], "settings: the new value is not readable when the change is announced")
+	check(Config.get_value("fullscreen") == true, "settings: full screen not remembered")
+	await frames(2)
+	Config.set_value("fullscreen", false)
+	holder.queue_free()
 	await frames(2)

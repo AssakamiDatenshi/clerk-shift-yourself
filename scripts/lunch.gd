@@ -6,6 +6,7 @@ signal notify(text: String, good: bool)
 var level := 0
 var eaten := false
 var missed := false
+var lost := 0          # reputation really taken by the missed lunch (never below zero)
 var hinted := false
 
 
@@ -40,8 +41,8 @@ func miss() -> void:
 		return
 	missed = true
 	GameState.count("missed_lunch")
-	var rep := GameState.add_rep(Balance.LUNCH_MISS_REP)
-	notify.emit(Texts.t("summary.lunch_missed", {"n": rep}), false)
+	lost = GameState.add_rep(Balance.LUNCH_MISS_REP)
+	notify.emit(Texts.t("summary.lunch_missed", {"n": lost}), false)
 
 
 ## meal: "tea", "cheap" or "good". Returns the reputation gained.

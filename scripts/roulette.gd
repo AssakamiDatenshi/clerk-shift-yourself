@@ -6,8 +6,10 @@ const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const Logic := preload("res://scripts/roulette_logic.gd")
 const SPIN_SECONDS := 4.0
 const TURNS := 5
-const CENTER := Vector2(470, 190)
-const RADIUS := 110.0
+const CENTER := Vector2(502, 174)
+const RADIUS := 100.0
+const LEFT_WIDTH := 346.0    # the letter and the explanation, left of the wheel
+const LABEL_SWEEP := 0.5     # narrower sectors (radians) have no name on the wheel
 const COLORS := {"nothing": Color("2f9e6f"), "demote": Color("e0a526"), "fire": Color("c1121f")}
 
 var share: Dictionary
@@ -26,17 +28,38 @@ var result_label: Label
 func _ready() -> void:
 	Sound.ambience("")
 	share = Logic.chances(GameState.run)
-	UI.label(self, Texts.t("roulette.title"), Vector2(0, 14), Vector2(640, 28), 20, Color("ff6b6b"), HORIZONTAL_ALIGNMENT_CENTER)
-	var paper := UI.rect(self, Vector2(30, 60), Vector2(270, 180), Color("f4f1e4"))
+	UI.label(self, Texts.t("roulette.title"), Vector2(0, 6), Vector2(640, 26), 20, Color("ff6b6b"), HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(self, Texts.t("roulette.intro"), Vector2(10, 34), Vector2(620, 14), 11, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var paper := UI.rect(self, Vector2(14, 56), Vector2(LEFT_WIDTH, 52), Color("f4f1e4"))
 	UI.label(paper, Texts.t("roulette.letter", {"name": GameState.run["name"], "position": GameState.position_name()}),
-		Vector2(16, 16), Vector2(238, 150), 11, Color("1c1c24"))
-	UI.slide_in(paper, 0.1, Vector2(-320, 0))
-	var percent := {}
-	for sector in share:
-		percent[sector] = roundi(share[sector] * 100.0)
-	UI.label(self, Texts.t("roulette.chances", percent), Vector2(0, 318), Vector2(640, 16), 10, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	result_label = UI.label(self, "", Vector2(30, 248), Vector2(290, 40), 12, UI.ACCENT)
+		Vector2(10, 8), Vector2(LEFT_WIDTH - 20, 36), 11, Color("1c1c24"))
+	UI.slide_in(paper, 0.1, Vector2(-380, 0))
+	_explain()
+	result_label = UI.label(self, "", Vector2(10, 288), Vector2(620, 14), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	_set_menu([{"text": Texts.t("roulette.spin"), "call": spin}])
+
+
+## The three sectors: how likely each is, what it means and what made it bigger.
+func _explain() -> void:
+	UI.label(self, Texts.t("roulette.why"), Vector2(14, 116), Vector2(LEFT_WIDTH, 14), 11, UI.DIM)
+	var values: Dictionary = (GameState.run["counters"] as Dictionary).duplicate()
+	values["card"] = GameState.card_points()
+	values["suit"] = int(GameState.run["suit"])
+	var y := 134.0
+	var percent := Logic.percents(share)
+	for sector in Logic.SECTORS:
+		var key: String = "roulette.legend." + sector
+		if sector == "demote" and GameState.level() == 0:
+			key += "_intern"
+		var head := Texts.t(key, {"p": percent[sector]})
+		var reasons := Texts.t("roulette.reasons." + sector, values)
+		var head_height := UI.text_height(head, LEFT_WIDTH - 10)
+		var reasons_height := UI.text_height(reasons, LEFT_WIDTH - 10)
+		UI.rect(self, Vector2(14, y), Vector2(4, head_height + reasons_height + 1), COLORS[sector])
+		UI.label(self, head, Vector2(24, y), Vector2(LEFT_WIDTH - 10, head_height), 11,
+			(COLORS[sector] as Color).lightened(0.35))
+		UI.label(self, reasons, Vector2(24, y + head_height + 1), Vector2(LEFT_WIDTH - 10, reasons_height), 11, UI.DIM)
+		y += head_height + reasons_height + 9.0
 
 
 func _set_menu(options: Array) -> void:
@@ -44,10 +67,11 @@ func _set_menu(options: Array) -> void:
 		menu.hide()
 		menu.queue_free()
 	menu = ChoiceMenu.new()
+	menu.centered = true
 	add_child(menu)
-	menu.position = Vector2(46, 280)
-	menu.size = Vector2(250, 0)
-	menu.setup(options, 13)
+	menu.position = Vector2(150, 305)
+	menu.size = Vector2(340, 0)
+	menu.setup(options, 15)
 
 
 ## The result is applied and saved at once, so quitting cannot reroll it.
@@ -90,7 +114,7 @@ func _show_result() -> void:
 	var key := "roulette.result_" + outcome
 	if outcome == "demote" and GameState.run["fate_floor"]:
 		key += "_intern"
-	result_label.text = Texts.t(key)
+	result_label.text = Texts.t(key, {"n": int(GameState.run["suspicion"])})
 	Sound.play("done" if outcome == "nothing" else "fail")
 	flash = 0.8
 	if outcome == "fire":
@@ -126,8 +150,9 @@ func _draw() -> void:
 		for i in 33:
 			points.append(CENTER + Vector2.from_angle(start + sweep * i / 32.0) * RADIUS)
 		draw_colored_polygon(points, COLORS[sector])
-		var middle := CENTER + Vector2.from_angle(start + sweep / 2.0) * RADIUS * 0.62
-		Art.draw_text(self, middle + Vector2(-60, 4), Texts.t("roulette.sectors." + sector), 120, Color.WHITE)
+		if sweep >= LABEL_SWEEP:
+			var middle := CENTER + Vector2.from_angle(start + sweep / 2.0) * RADIUS * 0.62
+			Art.draw_text(self, middle + Vector2(-60, 4), Texts.t("roulette.sectors." + sector), 120, Color.WHITE)
 		start += sweep
 	draw_arc(CENTER, RADIUS, 0.0, TAU, 64, Color("f4f1e4"), 3.0)
 	if Effects.on("ui_animations"):  # lamps running round the rim

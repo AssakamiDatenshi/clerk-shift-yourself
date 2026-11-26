@@ -3,6 +3,7 @@ extends Node2D
 
 const GRAVITY := 70.0
 
+var level := 0            # floor, for the colours of the paper
 var sources: Array = []   # points they take off from
 var items: Array = []
 var timer := 1.5
@@ -39,11 +40,13 @@ func burst(from: Vector2, count: int) -> void:
 
 
 func _draw() -> void:
+	var white := Art.color(level, "paper")
+	var ink := Art.color(level, "paper_ink")
 	for item in items:
 		var alpha := clampf((item["life"] - item["age"]) * 2.0, 0.0, 1.0)
 		draw_set_transform(item["position"].round(), item["angle"], Vector2(maxf(0.2, absf(cos(item["flip"]))), 1))
 		draw_rect(Rect2(-5, -6, 10, 12), Color(0.1, 0.08, 0.14, alpha))
-		draw_rect(Rect2(-4, -5, 8, 10), Color(0.97, 0.96, 0.9, alpha))
+		draw_rect(Rect2(-4, -5, 8, 10), Color(white, alpha))
 		for row in 3:
-			draw_rect(Rect2(-3, -3 + row * 3, 6 - row, 1), Color(0.55, 0.55, 0.63, alpha))
+			draw_rect(Rect2(-3, -3 + row * 3, 6 - row, 1), Color(ink, alpha))
 	draw_set_transform(Vector2.ZERO)

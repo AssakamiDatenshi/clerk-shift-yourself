@@ -154,6 +154,14 @@ static func _front_arms(b: Brush, look: Dictionary, pose: Dictionary, back: bool
 	var index: int = pose["index"]
 	var length := 3 if look.get("rolled", false) else 6
 	match pose["action"]:
+		"raise":  # one arm up, holding something beside the head (the finale)
+			var hand: Vector2i = [Vector2i(25, 20), Vector2i(25, 14), Vector2i(25, 8)][index]
+			b.part(9, 17, 2, length, sleeve)
+			b.part(9, 23, 2, 2, skin)
+			for step_up in 5:
+				var at := Vector2(21, 17).lerp(Vector2(hand), step_up / 5.0).round()
+				b.part(int(at.x), int(at.y), 2, 3, sleeve)
+			b.part(hand.x, hand.y, 3, 3, skin)
 		"carry":
 			if back:
 				b.part(9, 17 + bob, 2, 5, sleeve)

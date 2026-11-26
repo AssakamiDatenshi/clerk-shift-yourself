@@ -1,6 +1,9 @@
 extends Node
 ## Run statistics. They survive failures and new games.
 
+const HISTORY := 5      # runs listed on the statistics screen
+const RESULTS := ["fired", "final", "abandoned"]
+
 var path := "user://stats.json"
 var data: Dictionary = {}
 
@@ -14,12 +17,31 @@ func defaults() -> Dictionary:
 		"days": 0, "tasks": 0, "kills": 0, "history": []}
 
 
+## A missing or damaged file, or damaged values in it, give the defaults.
 func load_stats() -> void:
 	data = defaults()
-	if FileAccess.file_exists(path):
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if parsed is Dictionary:
-			data.merge(parsed, true)
+	var parser := JSON.new()
+	if not FileAccess.file_exists(path) or parser.parse(FileAccess.get_file_as_string(path)) != OK \
+			or not parser.data is Dictionary:
+		return
+	var saved: Dictionary = parser.data
+	var top: int = Balance.PROMOTION_REP.size() - 1
+	for key in data:
+		if key != "history":
+			data[key] = _number(saved.get(key))
+	data["best_level"] = mini(data["best_level"], top)
+	var history: Variant = saved.get("history")
+	if history is Array:
+		for item in history:
+			if item is Dictionary and data["history"].size() < HISTORY:
+				var result: String = str(item.get("result"))
+				data["history"].append({"name": str(item.get("name", "")),
+					"level": mini(_number(item.get("level")), top), "days": _number(item.get("days")),
+					"result": result if result in RESULTS else "abandoned"})
+
+
+func _number(value: Variant) -> int:
+	return maxi(0, int(value)) if value is int or value is float else 0
 
 
 func save_stats() -> void:
@@ -56,6 +78,6 @@ func run_ended(run: Dictionary, result: String) -> void:
 	data["kills"] = int(data["kills"]) + int(run["counters"]["kills"])
 	var history: Array = data["history"]
 	history.push_front({"name": run["name"], "level": run["level"], "days": run["day"], "result": result})
-	if history.size() > 5:
-		history.resize(5)
+	if history.size() > HISTORY:
+		history.resize(HISTORY)
 	save_stats()

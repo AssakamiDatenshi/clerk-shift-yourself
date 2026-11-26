@@ -46,6 +46,10 @@ func text_size(wanted: int) -> int:
 	return FONT_SIZE * 5
 
 
+func text_width(text: String, wanted: int = FONT_SIZE) -> float:
+	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size(wanted)).x
+
+
 ## Text with a one-pixel dark outline, centred on x within width.
 func draw_text(ci: CanvasItem, at: Vector2, text: String, width: float, color: Color, wanted: int = FONT_SIZE) -> void:
 	var size := text_size(wanted)
@@ -255,32 +259,208 @@ func shadow_texture() -> Texture2D:
 
 # ---------------------------------------------------------------- cars
 
-## pos is the bottom-left corner of a car (placeholder 96x48), facing right.
-## Files: street/car_1.png (Lada), car_2.png (German), car_ferrari.png, car_lambo.png.
-func draw_car(ci: CanvasItem, pos: Vector2, tier: int, model: String) -> void:
+## pos is the bottom-left corner of a car (placeholder 96x48), facing right. size shrinks
+## it (the dealer's window). Files: street/car_1.png (Lada), car_2.png (German),
+## car_ferrari.png, car_lambo.png.
+func draw_car(ci: CanvasItem, pos: Vector2, tier: int, model: String, size: float = 1.0) -> void:
 	pos = pos.round()
+	if Effects.on("blob_shadows"):
+		ci.draw_texture_rect(shadow_texture(), Rect2(pos + Vector2(-6, -7) * size, Vector2(108, 12) * size), false)
 	var sprite := texture("street/car_" + (model if model != "" else str(tier)))
 	if sprite:
-		ci.draw_texture(sprite, pos - Vector2(0, sprite.get_height()))
+		var area := (sprite.get_size() * size).round()
+		ci.draw_texture_rect(sprite, Rect2(pos - Vector2(0, area.y), area), false)
 		return
-	var body: Color = [Color("777777"), Color("8c8f5a"), Color("3b4f6e"), Color("d61f30")][tier]
-	if model == "lambo":
-		body = Color("f4c20d")
-	var top := pos + Vector2(0, -48)
-	if tier >= 3:  # low and wide
-		ci.draw_rect(Rect2(top + Vector2(24, 14), Vector2(40, 12)), body.lightened(0.1))
-		ci.draw_rect(Rect2(top + Vector2(30, 16), Vector2(28, 8)), Color("9fe6ff"))
-		ci.draw_rect(Rect2(top + Vector2(0, 26), Vector2(96, 14)), body)
-	else:
-		ci.draw_rect(Rect2(top + Vector2(18, 4), Vector2(48, 20)), body)
-		ci.draw_rect(Rect2(top + Vector2(22, 8), Vector2(18, 14)), Color("9fe6ff"))
-		ci.draw_rect(Rect2(top + Vector2(44, 8), Vector2(18, 14)), Color("9fe6ff"))
-		ci.draw_rect(Rect2(top + Vector2(0, 22), Vector2(96, 18)), body)
-		if tier == 1:  # rust
-			ci.draw_rect(Rect2(top + Vector2(8, 30), Vector2(10, 6)), Color("7a4326"))
-			ci.draw_rect(Rect2(top + Vector2(60, 26), Vector2(8, 4)), Color("7a4326"))
-	for wheel in [14, 66]:
-		ci.draw_rect(Rect2(top + Vector2(wheel, 34), Vector2(16, 14)), Color("0b0b10"))
-		ci.draw_rect(Rect2(top + Vector2(wheel + 5, 38), Vector2(6, 6)), Color("b9bec9"))
-	ci.draw_rect(Rect2(top + Vector2(92, 28), Vector2(4, 5)), Color("fff3a0"))
-	ci.draw_rect(Rect2(top + Vector2(0, 28), Vector2(4, 5)), Color("ff4040"))
+	var kind := "lada" if tier <= 1 else "german" if tier == 2 else "lambo" if model == "lambo" else "ferrari"
+	var image := _car_texture(kind, size)
+	ci.draw_texture(image, pos - Vector2(0, image.get_height()))
+
+
+var _cars: Dictionary = {}   # "kind size" -> ImageTexture
+
+
+func _car_texture(kind: String, size: float) -> ImageTexture:
+	var key := "%s %.2f" % [kind, size]
+	if not _cars.has(key):
+		_cars[key] = ImageTexture.create_from_image(_paint_car(kind, size))
+	return _cars[key]
+
+
+## Pixel art of a car on a 96x48 grid with the wheels standing on the bottom row. The body is
+## described by polygons, so a smaller car is painted again and stays crisp.
+func _paint_car(kind: String, size: float) -> Image:
+	var image := Image.create_empty(roundi(96 * size), roundi(48 * size), false, Image.FORMAT_RGBA8)
+	var ink := Color("120c1a")
+	var glass := Color("8fd8ee")
+	var shine := Color("e4fbff")
+	var chrome := Color("d5dbe6")
+	var dark := Color("2a2634")
+	var wheels := [Vector2(20, 39), Vector2(75, 39)]
+	match kind:
+		"lada":  # three boxes, chrome bumpers, rust, a suitcase on the roof
+			var body := Color("a9a66a")
+			_poly(image, size, [3, 26, 25, 25, 30, 12, 62, 12, 71, 25, 92, 27, 93, 41, 3, 41], body)
+			_bar(image, size, 31, 12, 30, 2, body.lightened(0.3))
+			_bar(image, size, 4, 27, 88, 1, body.lightened(0.25))
+			_bar(image, size, 3, 37, 90, 4, body.darkened(0.3))
+			_poly(image, size, [31, 15, 44, 15, 44, 24, 28, 24], glass)
+			_poly(image, size, [47, 15, 60, 15, 67, 24, 47, 24], glass)
+			_poly(image, size, [33, 16, 37, 16, 31, 23, 29, 23], shine)
+			_poly(image, size, [51, 16, 55, 16, 50, 23, 48, 23], shine)
+			_bar(image, size, 28, 27, 18, 12, body.darkened(0.12))  # a door from another car
+			for x in [27, 46, 66]:
+				_bar(image, size, x, 25, 1, 13, body.darkened(0.45))
+			_bar(image, size, 39, 29, 4, 1, chrome)
+			_bar(image, size, 59, 29, 4, 1, chrome)
+			_bar(image, size, 4, 31, 88, 1, chrome.darkened(0.15))
+			for rust in [[7, 33, 7, 3], [11, 31, 3, 2], [80, 33, 5, 3], [52, 35, 9, 2], [55, 34, 3, 1], [86, 28, 2, 2]]:
+				_bar(image, size, rust[0], rust[1], rust[2], rust[3], Color("8a4a24"))
+			_bar(image, size, 3, 28, 3, 7, Color("e23b34"))
+			_bar(image, size, 89, 28, 4, 4, Color("fff4b0"))
+			_bar(image, size, 90, 29, 2, 2, Color("ffffff"))
+			_bar(image, size, 1, 36, 8, 3, chrome)
+			_bar(image, size, 87, 36, 8, 3, chrome)
+			_bar(image, size, 32, 9, 28, 1, dark)  # roof rack and luggage
+			_bar(image, size, 34, 10, 1, 2, dark)
+			_bar(image, size, 57, 10, 1, 2, dark)
+			_bar(image, size, 36, 3, 13, 6, Color("8c5632"))
+			_bar(image, size, 36, 5, 13, 1, Color("5c341c"))
+			_bar(image, size, 40, 2, 5, 1, Color("5c341c"))
+			_bar(image, size, 50, 5, 8, 4, Color("4f7a72"))
+			_bar(image, size, 68, 18, 1, 8, dark)  # aerial
+		"german":  # a long dark saloon with a straight shoulder line
+			var body := Color("33507e")
+			_poly(image, size, [2, 28, 6, 25, 22, 24, 34, 15, 58, 15, 72, 25, 89, 27, 94, 31, 94, 41, 2, 41], body)
+			_bar(image, size, 35, 15, 22, 1, body.lightened(0.45))
+			_poly(image, size, [35, 17, 45, 17, 45, 24, 26, 24], glass)
+			_poly(image, size, [48, 17, 57, 17, 68, 24, 48, 24], glass)
+			_poly(image, size, [37, 18, 41, 18, 33, 23, 30, 23], shine)
+			_poly(image, size, [52, 18, 55, 18, 51, 23, 49, 23], shine)
+			_bar(image, size, 25, 25, 45, 1, chrome)
+			_bar(image, size, 5, 28, 85, 1, body.lightened(0.35))
+			_bar(image, size, 2, 35, 92, 6, Color("1e2a40"))
+			_bar(image, size, 4, 35, 88, 1, chrome)
+			_bar(image, size, 46, 25, 1, 10, body.darkened(0.45))
+			_bar(image, size, 68, 26, 1, 9, body.darkened(0.45))
+			_bar(image, size, 27, 26, 1, 8, body.darkened(0.45))
+			_bar(image, size, 39, 29, 5, 1, chrome)
+			_bar(image, size, 61, 29, 5, 1, chrome)
+			_bar(image, size, 2, 29, 6, 4, Color("e23b34"))
+			_bar(image, size, 2, 31, 6, 1, Color("8c1620"))
+			_bar(image, size, 87, 30, 7, 3, Color("fff4c8"))
+			_bar(image, size, 85, 30, 2, 3, Color("ff9a2c"))
+			_bar(image, size, 70, 22, 3, 2, dark)  # wing mirror
+		"ferrari":  # a low red wedge with side strakes
+			var body := Color("e0182c")
+			_poly(image, size, [1, 28, 5, 25, 27, 25, 39, 19, 55, 19, 70, 28, 88, 31, 95, 36, 95, 42, 1, 42], body)
+			_poly(image, size, [39, 21, 54, 21, 64, 28, 31, 28], glass.darkened(0.2))
+			_poly(image, size, [43, 22, 48, 22, 40, 27, 36, 27], shine)
+			_bar(image, size, 48, 21, 2, 7, body.darkened(0.25))
+			_bar(image, size, 40, 19, 14, 1, body.lightened(0.45))
+			_poly(image, size, [66, 28, 88, 32, 88, 33, 66, 29], body.lightened(0.5))
+			_bar(image, size, 3, 28, 24, 1, body.lightened(0.45))
+			for row in 4:  # the strakes along the door
+				_bar(image, size, 29 + row, 30 + row * 2, 24, 1, Color("5c0812"))
+			_bar(image, size, 55, 29, 1, 10, body.darkened(0.4))
+			_bar(image, size, 1, 39, 94, 3, dark)
+			_bar(image, size, 1, 30, 5, 5, dark)
+			_bar(image, size, 1, 31, 3, 2, Color("ff5a3c"))
+			_bar(image, size, 86, 34, 7, 2, Color("fff4c8"))
+			_bar(image, size, 62, 32, 3, 3, Color("ffd23f"))  # the badge
+			_bar(image, size, 60, 25, 4, 2, body.darkened(0.3))
+		_:  # "lambo": yellow, all angles, a big rear wing
+			var body := Color("ffc60a")
+			_poly(image, size, [3, 29, 22, 27, 27, 21, 38, 23, 41, 18, 52, 18, 75, 31, 95, 37, 95, 42, 3, 42], body)
+			_poly(image, size, [42, 20, 51, 20, 65, 29, 36, 29], Color("34506e"))
+			_poly(image, size, [45, 21, 49, 21, 44, 27, 41, 27], glass)
+			_poly(image, size, [53, 22, 56, 24, 52, 28, 49, 28], glass)
+			_poly(image, size, [52, 18, 75, 31, 73, 31, 51, 19], body.lightened(0.55))
+			_poly(image, size, [34, 29, 36, 29, 46, 40, 44, 40], body.darkened(0.4))  # scissor door
+			_poly(image, size, [65, 29, 67, 29, 60, 40, 58, 40], body.darkened(0.4))
+			_poly(image, size, [24, 28, 34, 28, 31, 35, 26, 35], dark)  # air intake
+			_poly(image, size, [27, 22, 37, 24, 36, 26, 25, 26], body.darkened(0.2))
+			_bar(image, size, 3, 31, 20, 1, body.lightened(0.4))
+			_bar(image, size, 3, 39, 92, 3, dark)
+			_poly(image, size, [7, 19, 11, 19, 14, 29, 10, 29], dark)  # the wing
+			_bar(image, size, 1, 15, 19, 4, body)
+			_bar(image, size, 1, 15, 19, 1, body.lightened(0.5))
+			_bar(image, size, 1, 15, 3, 7, body.darkened(0.2))
+			_bar(image, size, 3, 33, 4, 3, Color("e2202c"))
+			_poly(image, size, [82, 34, 90, 36, 89, 38, 82, 37], Color("fff4c8"))
+	_outline(image, ink)
+	# wheels: arches, tyres, rims
+	for wheel: Vector2 in wheels:
+		var sporty: bool = kind == "ferrari" or kind == "lambo"
+		var radius := 9.0 if kind == "lambo" and wheel.x < 50.0 else 8.0
+		var center := Vector2(wheel.x, 47.5 - radius)
+		if kind == "lambo":  # angular arches
+			_poly(image, size, [wheel.x - 12, 42, wheel.x - 8, 29, wheel.x + 8, 29, wheel.x + 12, 42], ink)
+		else:
+			_disc(image, size, center, radius + 2.0, ink, 41.0)
+		_disc(image, size, center, radius, Color("17141f"))
+		_disc(image, size, center, radius - 1.5, Color("2b2836"))
+		match kind:
+			"lada":  # a plain cap
+				_disc(image, size, center, 4.0, Color("8d909c"))
+				_disc(image, size, center, 1.5, chrome)
+			"german":  # alloys with holes
+				_disc(image, size, center, 5.5, chrome)
+				for hole in [Vector2(-2.6, -2.6), Vector2(2.6, -2.6), Vector2(-2.6, 2.6), Vector2(2.6, 2.6)]:
+					_disc(image, size, center + hole, 1.2, dark)
+				_disc(image, size, center, 1.2, dark)
+			_:  # five spokes
+				_disc(image, size, center, 6.0, chrome if sporty else dark)
+				_disc(image, size, center, 4.5, dark)
+				for i in 5:
+					var way := Vector2.from_angle(-PI / 2.0 + i * TAU / 5.0)
+					for step in 6:
+						_disc(image, size, center + way * step, 0.8, chrome)
+				_disc(image, size, center, 1.5, Color("ffd23f"))
+	if kind == "lada":  # the exhaust pipe hangs low
+		_bar(image, size, 0, 41, 8, 2, Color("6a6470"))
+	return image
+
+
+func _bar(image: Image, size: float, x: float, y: float, w: float, h: float, color: Color) -> void:
+	image.fill_rect(Rect2i(roundi(x * size), roundi(y * size), maxi(1, roundi(w * size)),
+		maxi(1, roundi(h * size))), color)
+
+
+## A filled polygon, points as x, y pairs on the full-size grid.
+func _poly(image: Image, size: float, points: Array, color: Color) -> void:
+	var shape := PackedVector2Array()
+	for i in range(0, points.size(), 2):
+		shape.append(Vector2(points[i], points[i + 1]) * size)
+	var box := Rect2(shape[0], Vector2.ZERO)
+	for point in shape:
+		box = box.expand(point)
+	for y in range(maxi(0, floori(box.position.y)), mini(image.get_height(), ceili(box.end.y))):
+		for x in range(maxi(0, floori(box.position.x)), mini(image.get_width(), ceili(box.end.x))):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), shape):
+				image.set_pixel(x, y, color)
+
+
+## A filled circle; nothing below the line "floor_at" is painted.
+func _disc(image: Image, size: float, center: Vector2, radius: float, color: Color, floor_at: float = 48.0) -> void:
+	var middle := center * size
+	var reach := maxf(0.6, radius * size)
+	var lowest := mini(mini(image.get_height(), ceili(middle.y + reach)), roundi(floor_at * size) + 1)
+	for y in range(maxi(0, floori(middle.y - reach)), lowest):
+		for x in range(maxi(0, floori(middle.x - reach)), mini(image.get_width(), ceili(middle.x + reach))):
+			if Vector2(x + 0.5, y + 0.5).distance_to(middle) <= reach:
+				image.set_pixel(x, y, color)
+
+
+## A one-pixel dark line around everything painted so far.
+func _outline(image: Image, ink: Color) -> void:
+	var source: Image = image.duplicate()
+	for y in image.get_height():
+		for x in image.get_width():
+			if source.get_pixel(x, y).a > 0.0:
+				continue
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var near := Vector2i(x, y) + step
+				if near.x >= 0 and near.y >= 0 and near.x < image.get_width() and near.y < image.get_height() \
+						and source.get_pixel(near.x, near.y).a > 0.0:
+					image.set_pixel(x, y, ink)
+					break

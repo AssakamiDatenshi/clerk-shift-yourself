@@ -80,7 +80,9 @@ func _process(delta: float) -> void:
 	dim = maxf(0.0, dim - delta)
 	toast_time -= delta
 	toast.visible = toast_time > 0.0
-	if not busy() and dim <= 0.0:
+	if busy() or dim > 0.0:
+		anim = 0.0  # the hero stands while a window is open
+	else:
 		var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if input == Vector2.ZERO:
 			anim = 0.0

@@ -30,10 +30,10 @@ var _path_cache: Dictionary = {}
 
 
 func _ready() -> void:
-	Stats.path = "user://sim_stats.json"
-	SaveManager.path = "user://sim_run.json"
+	Stats.path = "user://agent_D_sim_stats.json"
+	SaveManager.path = "user://agent_D_sim_run.json"
+	Config.path = "user://agent_D_sim_settings.json"
 	Stats.load_stats()
-	Config.path = "user://test_settings.json"
 	seed(12345)
 	Sound.process_mode = Node.PROCESS_MODE_DISABLED
 	print("day %d s, %d simulated days per level" % [int(Balance.DAY_SECONDS), DAYS_PER_LEVEL])
@@ -41,18 +41,24 @@ func _ready() -> void:
 		skill = SKILLS[skill_name]
 		print("--- %s" % skill_name)
 		print("level | appeared | done | late | unfinished | done/appeared | salary | reputation | quota met")
+		var salaries: Array = []
 		for at_level in GameState.positions.size():
-			_report(at_level)
+			salaries.append(_report(at_level))
+		_prices(salaries)
 	for skill_name in SKILLS:
 		skill = SKILLS[skill_name]
-		_careers(skill_name)
-	for file in [Stats.path, SaveManager.path]:
+		_careers(skill_name, false)
+		_careers(skill_name, true)
+		_careers(skill_name, true, 1)
+		_careers(skill_name, true, 2)
+	for file in [Stats.path, SaveManager.path, Config.path]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
 	get_tree().quit()
 
 
-func _report(at_level: int) -> void:
+## Returns the average salary of a day.
+func _report(at_level: int) -> float:
 	var sum := {"appeared": 0.0, "done": 0.0, "late": 0.0, "unfinished": 0.0, "pay": 0.0, "rep": 0.0, "quota": 0.0}
 	for _day in DAYS_PER_LEVEL:
 		GameState.new_run("Sim")
@@ -67,12 +73,42 @@ func _report(at_level: int) -> void:
 	print("%5d | %8.1f | %4.1f | %4.1f | %10.1f | %12.0f%% | %6.0f | %+10.0f | %7.0f%%" % [at_level + 1,
 		sum["appeared"], sum["done"], sum["late"], sum["unfinished"], 100.0 * sum["done"] / sum["appeared"],
 		sum["pay"], sum["rep"], 100.0 * sum["quota"]])
+	return sum["pay"]
 
 
-## Whole runs without shopping (only the bar and lunch): how often they reach the finale
-## before the warnings for a missed quota end them, and in how many days.
-func _careers(skill_name: String) -> void:
+## Working days needed to save up for every purchase on the floors where it is sold: the salary
+## minus an ordinary lunch, with nothing else bought.
+func _prices(salaries: Array) -> void:
+	var items: Array = [["watch", "watch", Balance.WATCH_PRICE]]
+	for group in [["cards", Balance.CARD_PRICES], ["barber", Balance.LOOK_PRICES]]:
+		for part in group[1]:
+			for tier in range(1, group[1][part].size()):
+				items.append(["%s %d" % [part, tier], group[0], group[1][part][tier]])
+	for tier in range(1, Balance.SUIT_PRICES.size()):
+		items.append(["suit %d" % tier, "atelier", Balance.SUIT_PRICES[tier]])
+	for tier in range(1, Balance.CAR_PRICES.size()):
+		items.append(["car %d" % tier, "cars", Balance.CAR_PRICES[tier]])
+	var net: Array = []
+	for at_level in salaries.size():
+		net.append(salaries[at_level] - (Balance.LUNCH_CHEAP_COST if at_level >= Balance.LUNCH_FROM_LEVEL else 0))
+	print("days to save for a purchase, by floor (salary after lunch: %s)" % [net.map(func(value): return roundi(value))])
+	for item in items:
+		var cells: Array = []
+		for at_level in salaries.size():
+			cells.append("   -" if at_level < Balance.UNLOCK_LEVEL[item[1]] else "%4.1f" % (item[2] / maxf(1.0, net[at_level])))
+		print("  %-10s $%-5d %s" % [item[0], item[2], " | ".join(cells)])
+
+
+## Whole runs: how often they reach the finale before the warnings for a missed quota end
+## them, and in how many days. Without cars the hero buys only the bar and lunch (so the money
+## left is everything he could spend); a driver buys every next car as soon as he can.
+## demotions: a long run, where the roulette of fate throws the hero one floor down from the
+## director's floor that many times.
+func _careers(skill_name: String, driver: bool, demotions: int = 0) -> void:
 	var totals: Array = []
+	var savings: Array = []     # money of the finished runs
+	var cars := [0, 0, 0, 0]    # finished runs by the car they ended with
+	var worth: Array = []       # money plus the price of the cars in the finished runs
 	var per_level := [0.0, 0.0, 0.0, 0.0, 0.0]
 	var money := 0.0
 	var fired := 0
@@ -82,6 +118,8 @@ func _careers(skill_name: String) -> void:
 		var days := 0
 		var finished := false
 		var out := false
+		var left := demotions
+		var on_top_floors := 0
 		while days < MAX_CAREER_DAYS and not finished and not out:
 			days += 1
 			var at_level := GameState.level()
@@ -94,22 +132,53 @@ func _careers(skill_name: String) -> void:
 					fired += 1
 					fired_on[at_level] += 1
 					break
+			if driver:
+				_buy_car()
 			if GameState.pay(Balance.BAR_COST):
 				GameState.visit_bar()
 			GameState.start_new_day()
 			GameState.promote()
+			on_top_floors = on_top_floors + 1 if GameState.level() == 3 else 0
+			if left > 0 and on_top_floors == 2:
+				left -= 1
+				on_top_floors = 0
+				GameState.apply_fate("demote")
 		money += float(GameState.run["money"]) / CAREERS
 		if finished:
 			totals.append(days)
+			savings.append(int(GameState.run["money"]))
+			cars[int(GameState.run["car"])] += 1
+			var total := int(GameState.run["money"])
+			for tier in int(GameState.run["car"]) + 1:
+				total += int(Balance.CAR_PRICES[tier])
+			worth.append(total)
 	totals.sort()
+	savings.sort()
+	worth.sort()
+	if driver:
+		print("  drivers (%s, demoted %d times): finished runs by car - on foot %d, old %d, used German %d, supercar %d" % [
+			skill_name, demotions, cars[0], cars[1], cars[2], cars[3]])
+		if not worth.is_empty():
+			print("    saved in all, cars included: median %d, most %d" % [worth[worth.size() / 2], worth.back()])
+		return
 	if totals.is_empty():
 		totals = [0]
 	var minutes: float = totals[totals.size() / 2] * (Balance.DAY_SECONDS + 35.0) / 60.0
 	var shares := per_level.map(func(value): return snappedf(value, 0.1))
 	var won := 0 if totals == [0] else totals.size()
+	if not savings.is_empty():
+		print("career %s: money of finished runs without cars - median %d, upper quarter %d, best tenth %d" % [skill_name,
+			savings[savings.size() / 2], savings[savings.size() * 3 / 4], savings[savings.size() * 9 / 10]])
 	print("career %s: finale %d%%, fired %d%% (by floor %s); finished runs: median %d days (about %.0f min); days per level %s, money left %.0f" % [
 		skill_name, roundi(100.0 * won / CAREERS), roundi(100.0 * fired / CAREERS), fired_on,
 		totals[totals.size() / 2], minutes, shares, money])
+
+
+## The evening visit to the car dealer: the next car, if it is sold already and affordable.
+func _buy_car() -> void:
+	var next: int = int(GameState.run["car"]) + 1
+	if GameState.unlocked("cars") and next < Balance.CAR_PRICES.size() and GameState.pay(Balance.CAR_PRICES[next]):
+		GameState.run["car"] = next
 
 
 # ---------------------------------------------------------------- one day

@@ -14,7 +14,8 @@
     "continue": "Continue",
     "stats": "Statistics",
     "quit": "Quit",
-    "hint": "Move: WASD or arrows. Action: E or Space. Sound: M.",
+    "hint": "Move: WASD or arrows. Action: E or Space. Pause: Esc. Sound: M.",
+    "howto": "Take tasks from colleagues marked \"!\", finish them before the deadline\nand meet the daily quota. Reputation earns promotions.",
     "quality": "Graphics: {q}",
     "quality_high": "high",
     "quality_low": "low",
@@ -23,22 +24,23 @@
   "name": {
     "title": "What is your name?",
     "placeholder": "Arthur",
-    "confirm": "Enter - take the job, Esc - back"
+    "confirm": "Enter: take the job. Esc: back.",
+    "take": "Take the job"
   },
   "loading": {
     "title": "Setting up your workstation...",
     "tips": [
       "The paperwork never runs out. Only people do.",
-      "Checking how slick the hair is...",
+      "Checking how slick your hair is...",
       "Warming up the copier...",
       "Looking for your pass under a pile of reports..."
     ],
-    "skip": "Press any key to skip"
+    "skip": "Press any key or click to skip"
   },
   "stats": {
     "title": "Run statistics",
     "runs": "Runs started: {n}",
-    "finals": "Reached the boss chair and the finale: {n}",
+    "finals": "Finales reached (the red chair): {n}",
     "fired": "Fired: {n}",
     "demotions": "Demotions: {n}",
     "best": "Highest position: {s}",
@@ -46,7 +48,7 @@
     "tasks": "Tasks done: {n}",
     "kills": "Colleagues gone missing: {n}",
     "history": "Recent runs:",
-    "history_line": "{name}: {position}, {days} days, {result}",
+    "history_line": "{name} - {position}\n   days: {days}, {result}",
     "result_fired": "fired",
     "result_final": "finale",
     "result_abandoned": "abandoned",
@@ -64,37 +66,37 @@
     "clerk": "Open space",
     "manager": "Glass meeting rooms",
     "director": "Top floors",
-    "boss": "Roof and office"
+    "boss": "Rooftop office"
   },
   "hud": {
     "rep": "Reputation {n}",
     "money": "${n}",
     "to_next": "to {s}: {left} more",
-    "promotion_ready": "enough: promotion in the morning",
+    "promotion_ready": "promotion tomorrow morning",
     "top": "top of the ladder",
     "day": "Day {n}",
     "no_watch": "working day",
     "lunch_in": "lunch in {n} min",
-    "lunch_now": "LUNCH! until {t}",
-    "lunch_done": "lunch taken",
+    "lunch_now": "LUNCH! Until {t}",
+    "lunch_done": "lunch: done",
     "suspicion": "Suspicion",
     "tasks": "TASKS",
     "no_tasks": "Find someone with a \"!\"",
     "quota": "Quota: {a}/{b}",
-    "ledger": "Due: ${n}",
+    "ledger": "Salary due: ${n}",
     "assistant_busy": "Assistant is carrying papers",
     "assistant_free": "Assistant is free",
     "timer": "{n} s",
     "warnings": "Warnings: {n} of {max}",
-    "norm_today": "Today's quota: {n}. Warnings before dismissal: {max}."
+    "norm_today": "Today's quota: {n} tasks. At {max} warnings you are fired."
   },
   "tasks": {
     "deliver": "Deliver papers: {target}",
     "sort_1": "Take folders from a shelf",
     "sort_2": "Sort them at the sorting table",
     "report": "Type a report at your computer",
-    "sign": "Signature: {target}",
-    "sign_back": "Return signatures: {target}",
+    "sign": "Get a signature: {target}",
+    "sign_back": "Bring signatures to {target}",
     "meeting": "Run a meeting at the meeting table",
     "decision": "Decide at your desk: {target}",
     "chair": "Sit in the red chair",
@@ -104,19 +106,19 @@
     "offer_sign": "Collect signatures: {target}. Then bring them back to me.",
     "offer_meeting": "There is a meeting. Run it.",
     "offer_decision": "Decide what to do with {target}.",
-    "offer_terms": "Deadline {time} s. Pay ${pay}.",
+    "offer_terms": "Deadline: {time} s. Pay: ${pay}.",
     "too_many": "Your hands are full: finish something first.",
     "done": "Done on time: reputation +{rep}",
-    "done_pay": "Done: reputation +{rep}, money +${pay}",
-    "late": "Too late: {title}",
-    "step": "Next: {title}",
+    "done_pay": "Done on time: reputation +{rep}, pay +${pay}",
+    "late": "Deadline missed: {title}",
+    "step": "Done. Next: {title}",
     "trap": "The workaholic slipped you an urgent task!",
     "given_assistant": "The assistant took the papers",
     "assistant_done": "The assistant delivered the papers"
   },
   "talk": {
     "title": "{name} ({role})",
-    "relation": "Relations: {n}. Business card: {card} of 6.",
+    "relation": "Relationship: {n}. Their business card: {card} of {card_max}.",
     "chat": "Chat",
     "praise": "Praise",
     "rude": "Be rude",
@@ -124,34 +126,35 @@
     "take": "Take the task",
     "give": "Hand over: {title}",
     "leave": "Leave",
-    "already": "You have already talked today.",
-    "result": "Reputation {rep}, relations {rel}.",
+    "already": "You have already talked to them today.",
+    "result": "Reputation {rep}, relationship {rel}.",
     "result_susp": "Suspicion {n}.",
     "card_win": "Your colleague is impressed by your card.",
     "card_lose": "Their card is better. Awkward.",
     "assistant": "Always happy to help. Hand me the papers.",
-    "assistant_none": "No papers yet - I will wait.",
+    "assistant_none": "Nothing to carry yet. I'll wait.",
     "assistant_wait": "Already on it. Back soon.",
+    "quote": "\"{line}\"",
     "lines": {
       "key": {
         "chat": "Make it quick.",
         "praise": "If you say so.",
-        "rude": "I will remember that."
+        "rude": "I'll remember that."
       },
       "sycophant": {
-        "chat": "You put it so well!",
-        "praise": "Oh no, you are the brilliant one!",
+        "chat": "You say the most interesting things!",
+        "praise": "Oh no, you're the brilliant one!",
         "rude": "Management will hear about this..."
       },
       "workaholic": {
         "chat": "No time. Although...",
-        "praise": "Praise me after the deadline.",
-        "rude": "I have no time to be offended. Almost."
+        "praise": "Save the praise for after the deadline.",
+        "rude": "I've no time to be offended. Almost."
       },
       "gossip": {
-        "chat": "Have you heard?..",
-        "praise": "I will tell everyone how sweet you are.",
-        "rude": "I will tell EVERYONE."
+        "chat": "Have you heard...?",
+        "praise": "I'll tell everyone how sweet you are.",
+        "rude": "I'll tell EVERYONE."
       }
     }
   },
@@ -165,7 +168,7 @@
   "key_people": {
     "grimsby": {
       "name": "Mrs. Grimsby",
-      "role": "nasty head of the archive"
+      "role": "the nasty archive boss"
     },
     "gene": {
       "name": "Dusty Gene",
@@ -313,8 +316,8 @@
     "prompt_lunch": "Canteen",
     "prompt_exit": "Elevator",
     "prompt_chair": "Red chair",
-    "shelf_nothing": "Dusty folders. You do not need them now.",
-    "desk_nothing": "No work on the computer yet.",
+    "shelf_nothing": "Dusty folders. You don't need them now.",
+    "desk_nothing": "Nothing to do on the computer right now.",
     "meeting_nothing": "No meetings right now.",
     "pause_title": "Pause",
     "pause_resume": "Back to work",
@@ -334,8 +337,8 @@
     "done": "Tasks done: {n}",
     "late": "Late or unfinished: {n}",
     "pay": "Salary for the day: ${n}",
-    "intern_ok": "Quota met - the payroll is signed.",
-    "intern_fail": "Quota not met ({a} of {b}). Interns get nothing for that.",
+    "intern_ok": "Quota met: your pay is approved.",
+    "intern_fail": "Quota not met ({a} of {b}). Interns are not paid for that.",
     "lunch_missed": "Missed lunch: reputation {n}",
     "go": "Step outside",
     "quota_fail": "Quota not met: {a} of {b} done.",
@@ -346,35 +349,35 @@
   "lunch": {
     "title": "Canteen",
     "closed": "Closed. Lunch is from {a} to {b}.",
-    "closed_nowatch": "Closed. Not time yet.",
+    "closed_nowatch": "Closed. It is not lunch time.",
     "eaten": "You have already had lunch today.",
     "open": "Colleagues are eating. What will you have?",
     "tea": "Just tea (free)",
     "cheap": "Simple lunch - ${n}",
-    "good": "Proper lunch - ${n}",
+    "good": "Proper lunch - ${n} (needs a watch, be on time)",
     "result": "Lunch with colleagues: reputation {rep}, suspicion goes down.",
     "intern": "Interns do not get a lunch break.",
     "hint_nowatch": "Your stomach is growling. Colleagues are already in the canteen."
   },
   "minigame": {
     "sort_title": "Sorting: {a}/{b}",
-    "sort_hint": "← red     ↑ blue     yellow →",
+    "sort_hint": "← red                   ↑ blue                 yellow →",
     "report_title": "Report: {a}/{b}",
     "report_hint": "Press the arrows in order",
     "meeting_title": "Meeting: {a}/{b}",
-    "meeting_hint": "Press action when the marker is in the green zone",
-    "cancel": "Esc - put it off"
+    "meeting_hint": "Press E or Space while the marker is in the green zone",
+    "cancel": "Esc: put it off for later"
   },
   "decision": {
     "title": "Decision: {name}",
-    "text": "What do we do with this person?",
-    "bonus": "Grant a bonus (costs you money, earns respect)",
+    "text": "What happens to this person?",
+    "bonus": "Grant a bonus (${bonus_cost} of your own money, earns respect)",
     "load": "Pile on more work (looks tough, loses goodwill)",
     "fine": "Issue a fine (impresses upstairs, makes an enemy)"
   },
   "street": {
-    "hint": "Walk right. Action - enter. Home is at the end of the street.",
-    "locked": "Opens: {s}",
+    "hint": "Walk right. E or Space: enter. Home is at the far end.",
+    "locked": "Opens for: {s}",
     "visited": "Done for today",
     "places": {
       "bar": "BAR",
@@ -392,10 +395,10 @@
     "bar_yes": "Unwind",
     "bar_done": "Reputation goes up, suspicion goes down.",
     "watch_title": "Watches",
-    "watch_text": "With a watch you see the exact time and when lunch starts.",
+    "watch_text": "With a watch you see the time, know when lunch starts and can order a proper lunch.",
     "watch_buy": "Buy a watch - ${n}",
-    "watch_have": "The watch is already on your wrist.",
-    "cards_title": "Business cards (points: {n} of 6)",
+    "watch_have": "Your watch is already on your wrist.",
+    "cards_title": "Business cards (points: {n} of {card_max})",
     "cards_preview": "{name}\n{position}\nPaper: {paper}. Font: {font}. Embossing: {emboss}.",
     "cards_buy": "{part}: {item} - ${n}",
     "card_parts": {
@@ -421,8 +424,8 @@
       ]
     },
     "atelier_title": "Tailor",
-    "atelier_text": "Current: {item}.",
-    "atelier_buy": "{item} - ${n}",
+    "atelier_text": "Now wearing: {item}.",
+    "atelier_buy": "Order: {item} - ${n}",
     "suit_items": [
       "cheap suit",
       "decent suit",
@@ -453,8 +456,8 @@
       ]
     },
     "cars_title": "Car dealer",
-    "cars_text": "Current: {item}.",
-    "cars_buy": "{item} - ${n}",
+    "cars_text": "Your ride: {item}.",
+    "cars_buy": "Buy: {item} - ${n}",
     "car_items": [
       "on foot",
       "old Lada",
@@ -464,7 +467,7 @@
     "car_ferrari": "Ferrari",
     "car_lambo": "Lamborghini",
     "alley_title": "Dark alley",
-    "alley_text": "Choose a rival. Suspicion: {n} of 100.",
+    "alley_text": "Choose a rival. Suspicion: {n} of {suspicion_max}.",
     "alley_target": "{name} ({role}), suspicion +{n}",
     "alley_confirm": "{name}. There is no way back.",
     "alley_yes": "Settle the matter",
@@ -477,7 +480,7 @@
   },
   "morning": {
     "title": "Morning. Day {n}",
-    "arrive": "You arrived at work: {car}.",
+    "arrive": "You drove to work: {car}.",
     "arrive_walk": "You walked to work.",
     "car_rep": "The car adds status: reputation +{n}.",
     "decay": "Suspicion slowly fades.",
@@ -491,45 +494,67 @@
   },
   "promotion": {
     "title": "PROMOTION",
-    "welcome": "Welcome, you are now {s}. We have heard about you.",
+    "welcome": "Welcome, you are now a {s}. We have heard about you.",
     "floor": "New floor: {s}",
+    "duty_title": "Your work:",
+    "duty": [
+      "",
+      "Deliver papers and type reports.",
+      "Deliver papers, collect signatures and run meetings.",
+      "Make decisions, collect signatures and deliver papers.",
+      "Make decisions, run meetings and deliver papers."
+    ],
     "news_title": "What is new:",
     "news": [
       [],
       [
-        "Reports at your own computer.",
-        "Lunch from {from} to {to}: missing it hurts your reputation.",
-        "Watches, cards, the tailor and the salon are open in the evening.",
-        "In the alley you can \"settle the matter\" with a rival."
+        "Reports are typed at your own computer.",
+        "Pay now arrives after every finished task.",
+        "Lunch in the canteen from {from} to {to}: missing it costs reputation.",
+        "Evenings: watches, business cards, the tailor and the salon are open.",
+        "The alley: you can \"settle the matter\" with a rival. It raises suspicion."
       ],
       [
-        "Meetings and signatures in glass meeting rooms.",
-        "You get an assistant: hand over papers and they will be delivered.",
-        "The car dealer is open."
+        "Meetings and signatures in the glass meeting rooms.",
+        "Your assistant carries one delivery at a time. Its deadline then stops.",
+        "The car dealer is open in the evening."
       ],
       [
-        "Decisions that affect other employees.",
+        "Decisions that affect other employees, made at your computer.",
         "Higher stakes and a higher salary."
       ],
       [
         "The roof and the office with the red chair.",
-        "Finish your business and take the chair."
+        "Finish {boss_tasks} tasks in one day, then take the chair."
       ]
-    ]
+    ],
+    "quota": "Daily quota: {quota} tasks. A day below the quota earns a warning; at {max} warnings you are fired. Warnings so far: {n}."
   },
   "roulette": {
     "title": "ROULETTE OF FATE",
-    "letter": "Dear boss! There are rumours about me. Please decide my fate.\n\n{name}, {position}",
-    "chances": "Demotion {demote}%   Nothing {nothing}%   Fired {fire}%",
+    "letter": "Dear boss,\nThere are rumors about me. Please decide my fate.\n{name}, {position}",
+    "intro": "Suspicion is at its limit. You write to the boss, and the wheel of fate answers.",
+    "why": "The odds are counted from everything you did in this run:",
     "spin": "Send the letter",
     "sectors": {
       "nothing": "NOTHING",
       "demote": "DEMOTION",
       "fire": "FIRED"
     },
-    "result_nothing": "You got away with it. You keep your position.",
-    "result_demote": "Demotion. You move one floor down.",
-    "result_demote_intern": "There is no lower floor: all your reputation is wiped.",
+    "legend": {
+      "nothing": "{p}%  NOTHING: you keep your position",
+      "demote": "{p}%  DEMOTION: one floor down",
+      "demote_intern": "{p}%  DEMOTION: all your reputation is lost",
+      "fire": "{p}%  FIRED: the run is over"
+    },
+    "reasons": {
+      "nothing": "Grows with tasks on time ({ontime}), lunches ({lunches}), bar nights ({bars}), card points ({card}), suit level ({suit}).",
+      "demote": "Grows with missed lunches ({missed_lunch}) and tasks left unfinished ({failed}).",
+      "fire": "Grows with colleagues gone missing ({kills}) and missed deadlines ({late})."
+    },
+    "result_nothing": "You got away with it. You keep your position. Suspicion falls to {n}.",
+    "result_demote": "Demotion. You move one floor down. Suspicion falls to {n}.",
+    "result_demote_intern": "There is no lower floor: your reputation is wiped. Suspicion falls to {n}.",
     "result_fire": "You are fired. The run is over.",
     "again": "Start over from the basement"
   },
@@ -537,7 +562,7 @@
     "sit": "Black shades. Red leather. A huge wooden desk.",
     "helper": "{assistant} walks in, as usual.",
     "end": "THE END",
-    "summary": "{name} went from intern to boss in {days} days."
+    "summary": "{name} went from intern to boss. Days on the job: {days}."
   },
   "settings": {
     "title": "Settings",
@@ -545,7 +570,9 @@
     "sound_off": "Sound: off",
     "volume": "Volume: {n}%",
     "language": "Language: {name}",
-    "language_name": "English"
+    "language_name": "English",
+    "fullscreen_on": "Fullscreen: on",
+    "fullscreen_off": "Fullscreen: off"
   },
   "debug": {
     "title": "Debug panel",

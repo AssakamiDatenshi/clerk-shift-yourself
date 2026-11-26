@@ -3,9 +3,12 @@ extends Node
 
 const SCENES := "res://scenes/%s.tscn"
 const Suspicion := preload("res://scripts/suspicion.gd")
+const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
+const TOP_CARS := ["ferrari", "lambo"]
 
 var run: Dictionary = {}
 var positions: Array = []
+var leaving := false      # a scene change is on its way
 
 
 func _ready() -> void:
@@ -27,17 +30,38 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, event)
 
 
+## Changes the scene. Until the new one is there, further calls and all input are ignored:
+## a second key press in the same frame would otherwise repeat the choice (a new run
+## counted twice, a day skipped).
 func go(scene: String) -> void:
+	if leaving:
+		return
 	var path := SCENES % scene
 	if not ResourceLoader.exists(path):
 		push_warning("Scene is not made yet: " + scene)
 		path = SCENES % "menu"
-	get_tree().change_scene_to_file.call_deferred(path)
+	leaving = true
+	get_tree().root.set_disable_input(true)
+	_change.call_deferred(path)
 	Effects.fade_in.call_deferred()
 
 
+func _change(path: String) -> void:
+	var tree := get_tree()
+	if tree.change_scene_to_file(path) == OK:
+		await tree.scene_changed
+	leaving = false
+	tree.root.set_disable_input(false)
+
+
 func new_run(hero_name: String) -> void:
-	run = {
+	run = fresh_run(clean_name(hero_name))
+	Stats.run_started()
+
+
+## The state at the start of a run: every key a save has to hold.
+func fresh_run(hero_name: String) -> Dictionary:
+	return {
 		"name": hero_name, "level": 0, "rep": Balance.START_REP, "money": Balance.START_MONEY, "suspicion": 0, "day": 1,
 		"relations": {}, "dead": [], "talked": [], "watch": false,
 		"card": {"paper": 0, "font": 0, "emboss": 0},
@@ -47,7 +71,61 @@ func new_run(hero_name: String) -> void:
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
 	}
-	Stats.run_started()
+
+
+## One line without control characters and braces, not too long, never empty.
+func clean_name(text: String) -> String:
+	var result := ""
+	for i in text.length():
+		var code := text.unicode_at(i)
+		if code >= 32 and code != 127 and not text[i] in ["{", "}"]:
+			result += text[i]
+	result = result.strip_edges().left(NAME_LENGTH).strip_edges()
+	return Texts.t("name.placeholder") if result.is_empty() else result
+
+
+## A run read from disk, safe to play: whatever is missing (an older save) or broken is
+## taken from a fresh run, numbers are kept inside their ranges.
+func repaired(saved: Dictionary) -> Dictionary:
+	var result: Dictionary = _filled(fresh_run(""), saved)
+	result["name"] = clean_name(result["name"])
+	result["level"] = clampi(result["level"], 0, positions.size() - 1)
+	result["day"] = maxi(1, result["day"])
+	result["suspicion"] = clampi(result["suspicion"], 0, Balance.SUSPICION_MAX)
+	for key in ["rep", "money", "warnings"]:
+		result[key] = maxi(0, result[key])
+	for part in Balance.CARD_PRICES:
+		result["card"][part] = clampi(result["card"][part], 0, Balance.CARD_PRICES[part].size() - 1)
+	for part in Balance.LOOK_PRICES:
+		result["look"][part] = clampi(result["look"][part], 0, Balance.LOOK_PRICES[part].size() - 1)
+	result["suit"] = clampi(result["suit"], 0, Balance.SUIT_PRICES.size() - 1)
+	result["car"] = clampi(result["car"], 0, Balance.CAR_PRICES.size() - 1)
+	if not result["car_model"] in TOP_CARS:
+		result["car_model"] = ""
+	for counter in result["counters"]:
+		result["counters"][counter] = maxi(0, int(result["counters"][counter]))
+	for key in ["dead", "talked", "news"]:
+		result[key] = result[key].filter(func(item): return item is String)
+	var relations: Dictionary = result["relations"]
+	for id in relations.keys():
+		if not (relations[id] is int or relations[id] is float):
+			relations.erase(id)
+	return result
+
+
+## base with the values of saved that have the same kind; keys unknown to base are kept.
+func _filled(base: Dictionary, saved: Dictionary) -> Dictionary:
+	var result: Dictionary = saved.duplicate(true)
+	for key in base:
+		var wanted: Variant = base[key]
+		var value: Variant = result.get(key)
+		if wanted is int:
+			result[key] = int(value) if value is int or value is float else wanted
+		elif typeof(value) != typeof(wanted):
+			result[key] = wanted
+		elif wanted is Dictionary and not wanted.is_empty():
+			result[key] = _filled(wanted, value)
+	return result
 
 
 func level() -> int:
@@ -94,8 +172,9 @@ func add_money(amount: int) -> void:
 
 func add_suspicion(amount: int) -> void:
 	run["suspicion"] = clampi(int(run["suspicion"]) + amount, 0, Balance.SUSPICION_MAX)
-	if int(run["suspicion"]) >= Balance.SUSPICION_MAX:
+	if int(run["suspicion"]) >= Balance.SUSPICION_MAX and not run["roulette"]:
 		run["roulette"] = true
+		SaveManager.record_roulette()
 
 
 func count(counter: String, amount: int = 1) -> void:
@@ -167,19 +246,41 @@ func decide(id: String, choice: String) -> void:
 func start_new_day() -> void:
 	run["day"] = int(run["day"]) + 1
 	run["talked"] = []
-	var news: Array = []
+	var news: Array = []   # [text key, values], see write_news
 	if int(run["suspicion"]) > 0:
 		add_suspicion(-Balance.SUSPICION_DAILY_DECAY)
-		news.append(Texts.t("morning.decay"))
+		news.append(["morning.decay", {}])
 	var car_rep: int = Balance.CAR_MORNING_REP[int(run["car"])]
 	if car_rep > 0:
-		news.append(Texts.t("morning.car_rep", {"n": add_rep(car_rep)}))
-	var announcement: Array = Suspicion.resolve()
-	run["alarm"] = "" if announcement.is_empty() else announcement[0]
-	news.append_array(announcement)
+		news.append(["morning.car_rep", {"n": add_rep(car_rep)}])
+	news.append_array(Suspicion.resolve())
 	if warnings() > 0:
-		news.append(Texts.t("morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}))
-	run["news"] = news
+		news.append(["morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}])
+	run["news_data"] = news
+	write_news()
+
+
+## The morning news in the current language. They are written again after loading a save,
+## so that a language switched in between does not leave them in the old one.
+func write_news() -> void:
+	var lines: Array = []
+	var alarm := ""
+	for item in run.get("news_data", []):
+		if not (item is Array and item.size() == 2 and item[0] is String and item[1] is Dictionary):
+			continue
+		var values: Dictionary = item[1].duplicate()
+		if values.has("person"):
+			var info: Dictionary = Suspicion.Staff.find(str(values["person"]))
+			if info.is_empty():
+				continue
+			values["name"] = info["name"]
+		var line := Texts.t(item[0], values)
+		if str(item[0]).begins_with("morning.murder"):
+			alarm = line
+		lines.append(line)
+	run["news"] = lines
+	run["alarm"] = alarm
+	run["news_language"] = Texts.language
 
 
 func warnings() -> int:

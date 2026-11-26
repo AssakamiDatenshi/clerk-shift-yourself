@@ -5,34 +5,48 @@ const Dialog := preload("res://scripts/dialog.gd")
 
 
 ## owner: the node that shows the window; if it has a "modal" variable (office, street) the
-## window is stored there so that the game waits. back is called when the window is closed.
-## The language can only be switched from the main menu (screens read texts when built).
+## window is stored there so that the game waits. back is called when the window is closed
+## with "Back" or Esc. The language can only be switched from the main menu (screens read
+## texts when built).
 static func open(owner: Node, back: Callable, with_language: bool = false, selected: int = 0) -> Control:
-	var options: Array = [
-		{"text": Effects.menu_text(), "call": func():
-			Effects.toggle()
-			_reopen(owner, back, with_language, 0)},
-		{"text": Sound.mute_text(), "call": func():
-			Sound.toggle_mute()
-			_reopen(owner, back, with_language, 1)},
-		{"text": Sound.volume_text(), "call": func():
-			Sound.cycle_volume()
-			_reopen(owner, back, with_language, 2)},
+	var rows: Array = [   # [text, what it switches]
+		[Effects.menu_text(), Effects.toggle],
+		[Sound.mute_text(), Sound.toggle_mute],
+		[Sound.volume_text(), Sound.cycle_volume],
+		[Texts.t("settings.fullscreen_on" if Config.get_value("fullscreen") else "settings.fullscreen_off"),
+			func(): Config.set_value("fullscreen", not Config.get_value("fullscreen"))],
 	]
 	if with_language:
-		options.append({"text": Texts.t("settings.language", {"name": Texts.t("settings.language_name")}),
-			"call": func():
-				Texts.set_language("ru" if Texts.language == "en" else "en")
-				_reopen(owner, back, with_language, 3)})
+		rows.append([Texts.t("settings.language", {"name": Texts.t("settings.language_name")}),
+			func(): Texts.set_language("ru" if Texts.language == "en" else "en")])
+	var options: Array = []
+	for i in rows.size():
+		var switch: Callable = rows[i][1]
+		options.append({"text": rows[i][0], "call": func():
+			switch.call()
+			open(owner, back, with_language, i)})
 	options.append({"text": Texts.t("common.back"), "call": back})
 	var window := Dialog.open(owner, Texts.t("settings.title"), "", options)
-	var menu := window.find_children("*", "VBoxContainer", true, false)[0]
+	var menu: Node = window.find_children("*", "VBoxContainer", true, false)[0]
 	menu.index = clampi(selected, 0, options.size() - 1)
 	menu._refresh()
+	var escape := Escape.new()
+	escape.menu = menu
+	window.add_child(escape)
 	if "modal" in owner:
 		owner.modal = window
 	return window
 
 
-static func _reopen(owner: Node, back: Callable, with_language: bool, selected: int) -> void:
-	open(owner, back, with_language, selected)
+## Esc in the window is "Back". The key goes no further, so it cannot open the pause menu
+## a second time.
+class Escape extends Node:
+	var menu: Node
+
+	func _input(event: InputEvent) -> void:
+		if not (event is InputEventKey) or not event.pressed or event.echo or not event.is_action("pause") \
+				or menu.get_parent().is_queued_for_deletion():
+			return
+		get_viewport().set_input_as_handled()
+		menu.index = menu.options.size() - 1
+		menu.choose()

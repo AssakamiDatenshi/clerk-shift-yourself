@@ -9,12 +9,14 @@ const DOOR_Y := 262.0
 const AMBIENT := Color("8d78b8")       # the colour of the night when lights are on
 const LAMPS := [120.0, 320.0, 520.0, 720.0, 920.0, 1120.0, 1330.0, 1550.0, 1760.0]
 const GROUND_CHUNK := 480.0
+const CARS := [[2, ""], [1, ""], [3, "ferrari"], [3, "lambo"]]  # tier, model: they take turns
 
 var street: Node
 var sky: Node2D
 var world := Node2D.new()
 var hero := ActorView.new()
 var car: Node2D
+var car_kind := 0              # which of CARS drives past now
 var night := CanvasModulate.new()
 var environment := WorldEnvironment.new()
 var lights: Array = []         # {"node", "energy", "phase", "flicker"}
@@ -52,7 +54,7 @@ func setup(owner_street: Node) -> void:
 		_light(Vector2(x, 188), Color("ffd9a0"), 0.75, 1.5, false)
 		_occluder(Rect2(x - 2, 264, 4, 12))
 	world.add_child(hero)
-	car = DrawNode.make(world, func(ci: CanvasItem): Art.draw_car(ci, Vector2.ZERO, 2, ""))
+	car = DrawNode.make(world, _draw_car)
 	_light(Vector2.ZERO, Color("fff2b0"), 0.9, 1.1, false)
 	night.color = AMBIENT
 	add_child(night)
@@ -122,7 +124,11 @@ func update(delta: float) -> void:
 	world.position = Vector2(-roundf(street.camera), 0)
 	var way: String = ["down", "left", "right", "up"][street.dir]
 	hero.pose(Art.hero_look(), ("walk_" if street.anim > 0.0 else "idle_") + way, street.pos)
-	car.position = Vector2(roundf(street.camera + fposmod(time * 170.0, 1500.0) - 300.0), 366.0)
+	car.position = Vector2(roundf(street.camera + fposmod(time * 170.0, 1500.0) - 300.0), 359.0)
+	var kind := int(time * 170.0 / 1500.0) % CARS.size()
+	if kind != car_kind:
+		car_kind = kind
+		car.queue_redraw()
 	lights.back()["node"].position = car.position + Vector2(104, -18)  # headlights
 	if Effects.on("lights") and Effects.on("flicker"):
 		for item in lights:
@@ -137,6 +143,10 @@ func update(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- scenery
+
+func _draw_car(ci: CanvasItem) -> void:
+	Art.draw_car(ci, Vector2.ZERO, CARS[car_kind][0], CARS[car_kind][1])
+
 
 func _draw_sky(ci: CanvasItem) -> void:
 	for i in 18:
@@ -271,7 +281,7 @@ func _draw_goods(ci: CanvasItem, id: String, at: Vector2) -> void:
 				ci.draw_rect(Rect2(at + Vector2(18, 10 + stripe * 6), Vector2(9, 6)),
 					[Color("ff4060"), Color("ffffff"), Color("3a86ff")][stripe % 3])
 		"cars":
-			Art.draw_car(ci, at + Vector2(-2, 52), 3, "ferrari" if at.x < 1200.0 else "lambo")
+			Art.draw_car(ci, at + Vector2(1, 50), 3, "ferrari" if at.x < 1200.0 else "lambo", 0.46)
 		"home":
 			ci.draw_rect(Rect2(at + Vector2(10, 30), Vector2(26, 16)), Color("ffe0a0"))
 			ci.draw_rect(Rect2(at + Vector2(22, 30), Vector2(2, 16)), dark)

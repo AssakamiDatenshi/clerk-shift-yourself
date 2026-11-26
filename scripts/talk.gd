@@ -34,7 +34,7 @@ static func _act(office: Node, info: Dictionary, action: String) -> void:
 		elif result["rep"] < 0:
 			lines.append(Texts.t("talk.card_lose"))
 	else:
-		lines.append("«%s»" % Texts.t("talk.lines.%s.%s" % [info["type"], action]))
+		lines.append(Texts.t("talk.quote", {"line": Texts.t("talk.lines.%s.%s" % [info["type"], action])}))
 	lines.append(Texts.t("talk.result", {"rep": "%+d" % result["rep"], "rel": "%+d" % result["rel"]}))
 	if result["suspicion"] != 0:
 		lines.append(Texts.t("talk.result_susp", {"n": "%+d" % result["suspicion"]}))

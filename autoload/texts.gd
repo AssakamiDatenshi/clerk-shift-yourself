@@ -36,6 +36,16 @@ func raw(key: String) -> Variant:
 	return node
 
 
-## Text by key with {placeholders} replaced from args.
+## Balance numbers every text may mention, so that they are never typed into the texts.
+func balance_args() -> Dictionary:
+	return {
+		"card_max": Balance.CARD_MAX,
+		"suspicion_max": Balance.SUSPICION_MAX,
+		"bonus_cost": -int(Balance.DECISIONS["bonus"]["money"]),
+		"boss_tasks": Balance.BOSS_TASKS,
+	}
+
+
+## Text by key with {placeholders} replaced from args and from balance_args().
 func t(key: String, args: Dictionary = {}) -> String:
-	return str(raw(key)).format(args)
+	return str(raw(key)).format(args.merged(balance_args()))

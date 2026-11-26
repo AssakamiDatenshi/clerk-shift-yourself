@@ -1,33 +1,52 @@
 extends Node2D
-## Names of key people, "!" over people with assignments and arrows to task targets.
+## Names of key people, "!" over people with assignments, arrows to task targets, frames round
+## the furniture a task is waiting at and round whatever the action button would use now.
 ## Drawn in the interface layer, above the colour filter and the lights.
 
 const UI := preload("res://scripts/ui.gd")
 const VIEW := Rect2(0, 24, 480, 336)
+const OFFER := Color("ff9f1c")
+const OUTLINE := Color(0.05, 0.03, 0.08)
 
 var office: Node
+var _groups: Dictionary = {}   # object cell -> Rect2 of the whole piece of furniture
+var _shift := Vector2.ZERO
+var _busy := false
+
+
+## The office stops redrawing the markers when the day ends: follow a late shake ourselves
+## and take the frames away as soon as a window is open.
+func _process(_delta: float) -> void:
+	if office and office.view and (Effects.shake_offset != _shift or office.busy() != _busy):
+		queue_redraw()
 
 
 func _draw() -> void:
 	if not office or not office.view:
 		return
-	var offset: Vector2 = VIEW.position - office.camera
+	_shift = Effects.shake_offset
+	_busy = office.busy()
+	var offset: Vector2 = VIEW.position - office.camera + _shift
+	if not _busy:
+		_draw_waiting(offset)
+		_draw_target(offset)
 	for employee in office.people:
 		var at: Vector2 = employee.pos + offset
 		if not VIEW.grow(-6).has_point(at):
 			continue
 		if employee.info["key"]:
-			Art.draw_text(self, at + Vector2(-70, -24), str(employee.info["name"]), 140, UI.ACCENT)
+			_name(at, str(employee.info["name"]), UI.ACCENT)
 		if not office.tasks.offer_from(employee.info["id"]).is_empty():
 			var bob := roundf(sin(office.time * 5.0) * 2.0)
-			var top: Vector2 = at + Vector2(10, -34 + bob)
+			# above the name of a key person, otherwise beside the head
+			var top: Vector2 = at + (Vector2(-1, -51 + bob) if employee.info["key"] else Vector2(10, -34 + bob))
 			draw_rect(Rect2(top - Vector2(4, 1), Vector2(10, 16)), Color.BLACK)
-			draw_rect(Rect2(top, Vector2(2, 8)), Color("ff9f1c"))
-			draw_rect(Rect2(top + Vector2(0, 11), Vector2(2, 2)), Color("ff9f1c"))
+			draw_rect(Rect2(top, Vector2(2, 8)), OFFER)
+			draw_rect(Rect2(top + Vector2(0, 11), Vector2(2, 2)), OFFER)
 	if office.assistant:
 		var at: Vector2 = office.assistant.pos + offset
 		if VIEW.grow(-6).has_point(at):
-			Art.draw_text(self, at + Vector2(-70, -24), str(office.assistant.info["name"]), 140, Color("7dffcf"))
+			_name(at, str(office.assistant.info["name"]), Color("7dffcf"))
 	var inner := VIEW.grow(-10)
 	for point in office.target_points():
 		var at: Vector2 = point + offset
@@ -37,6 +56,107 @@ func _draw() -> void:
 		else:
 			var edge := at.clamp(inner.position, inner.end)
 			_arrow(edge, (at - edge).normalized())
+
+
+## A name over a person, pushed back inside so that the edge of the floor view cannot cut it.
+func _name(at: Vector2, text: String, color: Color) -> void:
+	var half := Art.text_width(text) / 2.0 + 2.0
+	var x := clampf(at.x, VIEW.position.x + half, VIEW.end.x - half)
+	var y := maxf(at.y - 24.0, VIEW.position.y + 10.0)
+	Art.draw_text(self, Vector2(roundf(x) - 70.0, y), text, 140, color)
+
+
+## Every piece of furniture where a task can be continued right now glows.
+func _draw_waiting(offset: Vector2) -> void:
+	var wanted: Dictionary = {}
+	for task in office.tasks.active:
+		var step: Dictionary = office.tasks.step_of(task)
+		if step.has("object") and not task.get("with_assistant", false):
+			wanted[step["object"]] = true
+	if office.chair_ready():
+		wanted["red_chair"] = true
+	var glow := 0.5 + 0.5 * sin(office.time * 5.0) if Effects.on("ui_animations") else 0.6
+	var drawn: Array = []
+	for object in wanted:
+		for cell in office.map.cells_of(object):
+			var rect := _group(cell)
+			if drawn.has(rect):
+				continue
+			drawn.append(rect)
+			var on_screen := Rect2(rect.position + offset, rect.size)
+			if VIEW.intersects(on_screen):
+				draw_rect(on_screen, Color(UI.ACCENT, 0.08 + 0.14 * glow))
+				draw_rect(on_screen.grow(-0.5), Color(UI.ACCENT, 0.45 + 0.45 * glow), false, 1.0)
+
+
+## Corners round the one thing the action button would use.
+func _draw_target(offset: Vector2) -> void:
+	var target: Dictionary = office.nearest()
+	if target.is_empty():
+		return
+	var color := Color.WHITE
+	var rect := Rect2()
+	match target["kind"]:
+		"person":
+			var person: RefCounted = target["person"]
+			# seated people are drawn a little lower
+			rect = Rect2(person.pos + Vector2(-13, -23 if person.walker else -20), Vector2(26, 33))
+			if not office.tasks.task_for_person(person.info["id"]).is_empty():
+				color = UI.ACCENT
+			elif not office.tasks.offer_from(person.info["id"]).is_empty():
+				color = OFFER
+		"assistant":
+			rect = Rect2(office.assistant.pos + Vector2(-13, -23), Vector2(26, 33))
+		"object":
+			var best := INF
+			for cell in office.map.cells_of(target["object"]):
+				var distance: float = office.player.pos.distance_to(office.map.center(cell))
+				if distance < best:
+					best = distance
+					rect = _group(cell)
+			if not office.tasks.task_for_object(target["object"]).is_empty():
+				color = UI.ACCENT
+	var grow := 1.0
+	if Effects.on("ui_animations") and int(office.time * 3.0) % 2 == 0:
+		grow = 2.0
+	_corners(Rect2(rect.position + offset, rect.size).grow(grow), color)
+
+
+## Rectangle (floor pixels) of the connected cells holding the same object as this one.
+func _group(start: Vector2i) -> Rect2:
+	if _groups.has(start):
+		return _groups[start]
+	var object: String = office.map.objects[start]
+	var found: Array = [start]
+	var low := start
+	var high := start
+	var next := 0
+	while next < found.size():
+		var cell: Vector2i = found[next]
+		next += 1
+		low = low.min(cell)
+		high = high.max(cell)
+		for way in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var other: Vector2i = cell + way
+			if office.map.objects.get(other, "") == object and not found.has(other):
+				found.append(other)
+	var rect := Rect2(Vector2(low * 32), Vector2((high - low + Vector2i.ONE) * 32))
+	for cell in found:
+		_groups[cell] = rect
+	return rect
+
+
+func _corners(rect: Rect2, color: Color) -> void:
+	var length := 7.0
+	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at: Vector2 = (rect.position + rect.size * corner).round()
+		var way: Vector2 = Vector2.ONE - corner * 2.0
+		var flat := Rect2(at, Vector2(length, 2) * way).abs()
+		var tall := Rect2(at, Vector2(2, length) * way).abs()
+		draw_rect(flat.grow(1), OUTLINE)
+		draw_rect(tall.grow(1), OUTLINE)
+		draw_rect(flat, color)
+		draw_rect(tall, color)
 
 
 func _arrow(tip: Vector2, way: Vector2) -> void:

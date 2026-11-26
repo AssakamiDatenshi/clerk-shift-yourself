@@ -24,10 +24,13 @@ var shots := ""            # folder for screenshots in the full-day mode
 
 
 func _ready() -> void:
-	Stats.path = "user://walk_stats.json"
-	SaveManager.path = "user://walk_run.json"
+	# one set of files per floor: several floors can be measured at the same time
+	var args := OS.get_cmdline_user_args()
+	var suffix := args[0] if args.size() > 0 else "0"
+	Stats.path = "user://agent_D_walk%s_stats.json" % suffix
+	SaveManager.path = "user://agent_D_walk%s_run.json" % suffix
+	Config.path = "user://agent_D_walk_settings.json"
 	Stats.load_stats()
-	Config.path = "user://test_settings.json"
 	_run.call_deferred()
 
 
@@ -42,9 +45,15 @@ func _run() -> void:
 		return
 	var total_done := 0
 	var total_appeared := 0
+	var total_pay := 0
+	var total_rep := 0
+	var quota_days := 0
 	for day in days:
 		GameState.new_run("Bot")
 		GameState.run["level"] = level
+		# enough reputation and pocket money that penalties and lunch are not cut off at zero
+		GameState.run["rep"] = 500
+		GameState.run["money"] = 1000
 		office = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await _wait(0.2)
@@ -53,17 +62,27 @@ func _run() -> void:
 		total_done += tasks.done
 		total_appeared += tasks.appeared
 		plan = {}
-		print("day %d: appeared %d, done %d, late or unfinished %d, share %d%%" % [day + 1,
-			tasks.appeared, tasks.done, GameState.run["counters"]["late"] + GameState.run["counters"]["failed"],
-			roundi(100.0 * tasks.done / maxi(1, tasks.appeared))])
+		# the intern is paid at the end of the day and only for a full quota
+		var pay: int = tasks.earned if level > 0 else int(GameState.run["money"]) - 1000
+		var gained: int = int(GameState.run["rep"]) - 500
+		var met: bool = tasks.done >= office.quota()
+		total_pay += pay
+		total_rep += gained
+		quota_days += int(met)
+		print("day %d: appeared %d, done %d, late or unfinished %d, share %d%%, salary %d, reputation %+d, quota %d %s" % [
+			day + 1, tasks.appeared, tasks.done,
+			GameState.run["counters"]["late"] + GameState.run["counters"]["failed"],
+			roundi(100.0 * tasks.done / maxi(1, tasks.appeared)), pay, gained, office.quota(),
+			"met" if met else "MISSED"])
 		office.queue_free()
 		await _wait(0.2)
-	print("WALKTHROUGH floor %d: done %d of %d (%d%%), stuck %d times" % [level + 1, total_done, total_appeared,
-		roundi(100.0 * total_done / maxi(1, total_appeared)), stuck])
-	for file in [Stats.path, SaveManager.path]:
+	print("WALKTHROUGH floor %d: done %d of %d (%d%%), %.1f a day, salary %.0f a day, reputation %+.0f a day, quota met %d of %d days, stuck %d times" % [
+		level + 1, total_done, total_appeared, roundi(100.0 * total_done / maxi(1, total_appeared)),
+		float(total_done) / days, float(total_pay) / days, float(total_rep) / days, quota_days, days, stuck])
+	for file in [Stats.path, SaveManager.path, Config.path]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
-	get_tree().quit()
+	Sound.quit_game()
 
 
 func _wait(seconds: float) -> void:
@@ -104,7 +123,7 @@ func _play_day() -> void:
 	# watchdog: a day must not take much longer than its length in real time
 	var deadline := Time.get_ticks_msec() + int(Balance.DAY_SECONDS * 3000.0 / SPEED)
 	var report := 25.0
-	while not office.day_over:
+	while not office.day_over and not _enough():
 		if shots != "" and office.elapsed >= report:
 			await _shot("day_%d" % int(report))
 		if office.elapsed >= report:
@@ -138,7 +157,10 @@ func _play_day() -> void:
 			# the first option of a conversation with an offer is "take it"; otherwise leave
 			var menu: Node = office.modal.find_children("*", "VBoxContainer", true, false)[0]
 			var first := str(menu.options[0]["text"])
-			if first == Texts.t("decision.bonus"):
+			if first == Texts.t("lunch.good", {"n": Balance.LUNCH_GOOD_COST}):
+				# an ordinary lunch, or tea when there is no money for it
+				menu.index = 1 if menu.options[1].get("enabled", true) else 2
+			elif first == Texts.t("decision.bonus"):
 				menu.index = 1
 			elif not first.begins_with(Texts.t("talk.take")):
 				menu.index = menu.options.size() - 1
@@ -179,9 +201,17 @@ func _employee(id: String) -> RefCounted:
 	return null
 
 
+## A subclass can stop the day before it ends (see debug_run.gd).
+func _enough() -> bool:
+	return false
+
+
 ## Where to go now: {"cell"} plus what the action button should hit there.
 func _goal() -> Dictionary:
 	var here: Vector2i = office.map.cell_of(office.player.pos)
+	# lunch comes first as soon as the canteen opens, like in the balance simulator
+	if office.lunch.is_open(office.clock()) and not office.lunch.eaten:
+		return _step_goal({"step": 0, "steps": [{"object": "cafeteria"}]}, here).merged({"lunch": true})
 	var best: Dictionary = {}
 	var best_slack := INF
 	for task in office.tasks.active:
@@ -219,6 +249,11 @@ func _goal() -> Dictionary:
 func _still_valid() -> bool:
 	if plan.is_empty():
 		return false
+	if plan.has("lunch"):
+		return not office.lunch.eaten and office.lunch.is_open(office.clock())
+	# lunch interrupts whatever the bot was doing
+	if office.lunch.is_open(office.clock()) and not office.lunch.eaten:
+		return false
 	if plan.has("offer"):
 		return office.tasks.offers.has(plan["offer"]) and office.tasks.active.size() < Balance.MAX_ACTIVE
 	return office.tasks.active.has(plan["task"]) and plan["task"]["step"] == plan["step"]
@@ -253,22 +288,43 @@ func _in_reach(goal: Dictionary) -> bool:
 	return target["kind"] == "object" and target["object"] == goal["object"]
 
 
-func _beside_goal(goal: Dictionary) -> bool:
-	if office.nearest().is_empty():
-		return false
-	var at: Vector2 = _employee(goal["person"]).pos if goal.has("person") else office.map.center(goal["cell"])
-	return office.player.pos.distance_to(at) <= Balance.INTERACT_RADIUS - 8.0
+## The cell to walk to. A seated colleague next to another one, or next to furniture that a
+## task is waiting at, has to be approached from a side where the button picks the right one.
+func _stand(goal: Dictionary) -> Vector2i:
+	if not goal.has("person") or not office.map.is_solid(goal["cell"]):
+		return goal["cell"]
+	var here: Vector2i = office.map.cell_of(office.player.pos)
+	var best: Vector2i = goal["cell"]
+	var shortest := INF
+	for cell in office.map.free_neighbours(goal["cell"]):
+		var length: int = office.map.path_to(here, cell).size()
+		# a little closer than the middle of the cell: the walk ends pushed towards the target
+		var close: Vector2 = office.map.center(cell) + Vector2(goal["cell"] - cell) * 7.0
+		if length > 0 and length < shortest and (_would_reach(goal, close) or _would_reach(goal, office.map.center(cell))):
+			shortest = length
+			best = cell
+	return best
 
 
-## Walks towards the goal one waypoint and presses the action button on arrival.
+func _would_reach(goal: Dictionary, at: Vector2) -> bool:
+	var real: Vector2 = office.player.pos
+	office.player.pos = at
+	var result := _in_reach(goal)
+	office.player.pos = real
+	return result
+
+
+## Walks towards the goal one waypoint and presses the action button on arrival: only when
+## the button really points at the goal, as a person would (furniture with a task and
+## colleagues at lunch can stand closer than the one the bot came for).
 func _go(goal: Dictionary) -> void:
-	if _in_reach(goal) or _beside_goal(goal):
+	if _in_reach(goal):
 		_hold(KEY_NONE)
 		await _wait(REACT)
-		if (_in_reach(goal) or _beside_goal(goal)) and not office.day_over:
+		if _in_reach(goal) and not office.day_over:
 			await _tap(KEY_E)
 		return
-	var path: PackedVector2Array = office.map.path_to(office.map.cell_of(office.player.pos), goal["cell"])
+	var path: PackedVector2Array = office.map.path_to(office.map.cell_of(office.player.pos), _stand(goal))
 	if path.is_empty():
 		_hold(KEY_NONE)
 		await get_tree().process_frame
@@ -352,7 +408,7 @@ func _full_day() -> void:
 	print("FULL DAY OK: day %d began, warnings %d, save exists %s" % [GameState.run["day"], GameState.warnings(),
 		SaveManager.has_save()])
 	next.queue_free()
-	for file in [Stats.path, SaveManager.path]:
+	for file in [Stats.path, SaveManager.path, Config.path]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
 	get_tree().quit()

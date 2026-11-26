@@ -42,17 +42,19 @@ static func plan(info: Dictionary) -> void:
 	GameState.run["pending_kill"] = info["id"]
 
 
-## Morning announcement. Returns the news lines.
+## Morning announcement. Returns the news as [text key, values] (GameState.write_news).
 static func resolve() -> Array:
 	var id: String = GameState.run["pending_kill"]
 	if id.is_empty():
 		return []
-	var info := Staff.find(id)
-	var amount := gain(info)
 	GameState.run["pending_kill"] = ""
+	var info := Staff.find(id)
+	if info.is_empty() or GameState.run["dead"].has(id):
+		return []  # a save may name somebody who is not there any more
+	var amount := gain(info)
 	GameState.run["dead"].append(id)
 	GameState.count("kills")
 	GameState.add_suspicion(amount)
 	GameState.add_rep(Balance.KILL_REWARD_REP_KEY if info["key"] else Balance.KILL_REWARD_REP)
 	var line := "morning.murder_f" if info["female"] else "morning.murder"
-	return [Texts.t(line, {"name": info["name"]}), Texts.t("morning.suspicion_up", {"n": amount})]
+	return [[line, {"person": id}], ["morning.suspicion_up", {"n": amount}]]

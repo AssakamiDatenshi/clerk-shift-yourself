@@ -1,14 +1,28 @@
 extends Node2D
-## Everything visible on the floor: ground, furniture, people. The office holds the rules,
-## this node only shows them.
+## Everything visible on the floor: ground, decorations, furniture, people. The office holds
+## the rules, this node only shows them.
 
 const TileNode := preload("res://scripts/tile_node.gd")
+const TileArt := preload("res://scripts/tile_art.gd")
 const ActorView := preload("res://scripts/actor_view.gd")
 const Lighting := preload("res://scripts/lighting.gd")
 const Papers := preload("res://scripts/papers.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
 const DIRS := ["down", "left", "right", "up"]
+const WAYS := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]  # same order as DIRS
 const PICKUP_SECONDS := 0.45
+const GRAB_SECONDS := 0.75    # how long taken papers are shown flying and above the head
+# letters of data/floors/<floor>_decor.txt
+const DECOR := {
+	"p": "pipe", "f": "fusebox", "g": "vent", "h": "cobweb", "x": "extinguisher", "o": "poster",
+	"c": "chart", "t": "screen", "a": "painting", "l": "sconce", "k": "calendar", "b": "portrait", "e": "exit",
+	"S": "stain", "D": "drain", "Q": "papers", "Y": "stripe", "U": "puddle", "L": "logo", "H": "helipad",
+	"W": "skylight", "T": "hatch", "R": "rug", "C": "cables", "M": "mat", "A": "antenna", "K": "tower", "X": "crack",
+}
+const BIG_DECOR := ["R", "H", "L", "W"]  # painted first, small things lie on top of them
+const SIDES := [[Vector2i.UP, TileArt.UP], [Vector2i.DOWN, TileArt.DOWN], [Vector2i.LEFT, TileArt.LEFT],
+	[Vector2i.RIGHT, TileArt.RIGHT]]
+const RUG_FROM_LEVEL := 3    # carpets get a golden border from the director's floor
 
 var office: Node
 var sorted := Node2D.new()      # furniture and people, drawn back to front
@@ -17,6 +31,10 @@ var actors: Dictionary = {}     # employee id -> ActorView
 var assistant_actor: ActorView
 var _held := 0                  # how many papers the hero held last frame
 var _pickup := 0.0
+var _grab := 0.0                # time left of the "papers taken" picture
+var _grab_from := Vector2.ZERO  # where the sheets come from, relative to the hero
+var _grab_walked := false       # the hero moved while taking them
+var grab: Node2D
 var lighting := Lighting.new()
 var papers := Papers.new()
 var bubbles: Node2D            # speech bubbles over chatting people
@@ -26,8 +44,11 @@ func setup(owner_office: Node) -> void:
 	office = owner_office
 	var map = office.map
 	var level: int = office.level
+	var grounds := _grounds(map)
 	var ground := Node2D.new()
 	add_child(ground)
+	var decals := Node2D.new()  # flat things lying on the floor
+	add_child(decals)
 	var trims := Node2D.new()   # thresholds where one floor covering meets another
 	add_child(trims)
 	for y in map.height:
@@ -35,32 +56,30 @@ func setup(owner_office: Node) -> void:
 			var cell := Vector2i(x, y)
 			for side in [["trim_top", Vector2i.UP], ["trim_left", Vector2i.LEFT]]:
 				var other: Vector2i = cell + side[1]
-				if map.grounds.has(other) and map.grounds[other] != map.grounds[cell] \
+				if grounds.has(other) and grounds[other] != grounds[cell] \
 						and not map.is_wall(cell) and not map.is_wall(other):
-					var trim := TileNode.new()
-					trim.setup(side[0], level, cell, 0)
-					trims.add_child(trim)
+					_tile(trims, side[0], level, cell, 0)
+			if level >= RUG_FROM_LEVEL and grounds[cell] == "carpet" and not map.is_wall(cell):
+				for side in [["rug_top", Vector2i.UP], ["rug_bottom", Vector2i.DOWN], ["rug_left", Vector2i.LEFT],
+						["rug_right", Vector2i.RIGHT]]:
+					if grounds.get(cell + side[1], "carpet") != "carpet":
+						_tile(trims, side[0], level, cell, 0)
 	sorted.y_sort_enabled = true
 	add_child(sorted)
 	for y in map.height:
 		for x in map.width:
 			var cell := Vector2i(x, y)
-			var floor_tile := TileNode.new()
-			floor_tile.setup(map.grounds[cell], level, cell, (x * 7 + y * 3) % 8)
-			ground.add_child(floor_tile)
+			_tile(ground, grounds[cell], level, cell, (x * 7 + y * 3) % 8)
 			if map.objects.has(cell):
 				var tile: String = map.objects[cell]
 				# a wall shows its face only when there is room in front of it
 				if map.is_wall(cell) and map.is_wall(cell + Vector2i.DOWN):
 					tile = "wall_top"
-				var object := TileNode.new()
-				object.setup(tile, level, cell, (x * 5 + y * 3) % 8)
-				sorted.add_child(object)
+				_tile(sorted, tile, level, cell, (x * 5 + y * 3) % 8 + _joined(map, cell, tile) * 16)
+	_decorate(map, level, decals)
 	for employee in office.people:
 		if not employee.walker:
-			var chair := TileNode.new()
-			chair.setup("office_chair", level, map.cell_of(employee.pos), 0, 14)
-			sorted.add_child(chair)
+			_tile(sorted, "office_chair", level, map.cell_of(employee.pos), 0, 14)
 		var actor := ActorView.new()
 		sorted.add_child(actor)
 		actors[employee.info["id"]] = actor
@@ -70,11 +89,80 @@ func setup(owner_office: Node) -> void:
 		sorted.add_child(assistant_actor)
 	for cell in map.cells_of("desk") + map.cells_of("printer") + map.cells_of("paper_stack"):
 		papers.sources.append(Vector2(cell * 32) + Vector2(16, 8))
+	papers.level = level
 	add_child(papers)
+	grab = DrawNode.make(self, _draw_grab)
 	bubbles = DrawNode.make(self, _draw_bubbles)
 	add_child(lighting)
 	lighting.setup(map, level)
 	update(0.0)
+
+
+func _tile(parent: Node, tile: String, level: int, cell: Vector2i, variant: int, sort_offset: int = 0) -> void:
+	var node := TileNode.new()
+	node.setup(tile, level, cell, variant, sort_offset)
+	parent.add_child(node)
+
+
+## Ground coverings as drawn. Cells at the start of a map row that stand before the first
+## ground letter (the hero's start, the elevator) take the covering that letter names.
+func _grounds(map: RefCounted) -> Dictionary:
+	var result: Dictionary = map.grounds.duplicate()
+	var path := "res://data/floors/%s.txt" % GameState.position_floor(office.level)
+	var lines := FileAccess.get_file_as_string(path).replace("\r", "").strip_edges().split("\n")
+	for y in mini(map.height, lines.size()):
+		var waiting: Array = []
+		for x in mini(map.width, lines[y].length()):
+			var symbol := lines[y][x]
+			if map.GROUNDS.has(symbol):
+				for cell in waiting:
+					result[cell] = map.GROUNDS[symbol]
+				break
+			if symbol != "#" and symbol != "G":
+				waiting.append(Vector2i(x, y))
+	return result
+
+
+## Which neighbours a piece joins: glass partitions, long tables and the edge of the roof.
+func _joined(map: RefCounted, cell: Vector2i, tile: String) -> int:
+	if not tile in ["glass", "meeting_table", "boss_desk", "roof_edge"]:
+		return 0
+	var mask := 0
+	for side in SIDES:
+		var other: Vector2i = cell + side[0]
+		var object: String = map.objects.get(other, "")
+		var joins := object == tile
+		if tile == "glass":  # a partition also runs into a wall above or beside it
+			joins = joins or (map.is_wall(other) and side[1] != TileArt.DOWN and other.y < map.height)
+		elif tile == "roof_edge":  # here the mask says on which sides the roof lies
+			joins = other.y < map.height and other.x >= 0 and other.x < map.width and other.y >= 0 \
+				and object != "roof_edge" and not map.is_wall(other)
+		if joins:
+			mask |= side[1]
+	return mask
+
+
+## Wall items, floor decals and roof things from data/floors/<floor>_decor.txt. Pure show:
+## nothing here blocks the way.
+func _decorate(map: RefCounted, level: int, decals: Node) -> void:
+	var path := "res://data/floors/%s_decor.txt" % GameState.position_floor(level)
+	if not FileAccess.file_exists(path):
+		return
+	var lines := FileAccess.get_file_as_string(path).replace("\r", "").strip_edges().split("\n")
+	for big in [true, false]:
+		for y in mini(map.height, lines.size()):
+			for x in mini(map.width, lines[y].length()):
+				var symbol := lines[y][x]
+				if not DECOR.has(symbol) or BIG_DECOR.has(symbol) != big:
+					continue
+				var cell := Vector2i(x, y)
+				var tile: String = "decor_" + DECOR[symbol]
+				var variant := (x * 3 + y * 5) % 8
+				if map.objects.has(cell):
+					# on a wall or on the roof edge: drawn right after the piece under it
+					_tile(sorted, tile, level, cell, variant, -1)
+				else:
+					_tile(decals, tile, level, cell, variant)
 
 
 ## Papers in the hero's hands: deliveries, signature sheets and folders being sorted.
@@ -88,6 +176,20 @@ func _papers() -> int:
 	return count
 
 
+## Where freshly taken papers come from: the colleague next to the hero, otherwise
+## whatever the hero is facing.
+func _source() -> Vector2:
+	var player = office.player
+	var best: Vector2 = WAYS[player.dir] * 28.0
+	var closest := Balance.INTERACT_RADIUS + 16.0
+	for employee in office.people:
+		var distance: float = player.pos.distance_to(employee.pos)
+		if distance < closest:
+			closest = distance
+			best = employee.pos - player.pos
+	return best + Vector2(0, -8)
+
+
 func update(delta: float) -> void:
 	position = (office.VIEW.position - office.camera).round()
 	lighting.update(office.time)
@@ -95,11 +197,17 @@ func update(delta: float) -> void:
 	bubbles.queue_redraw()
 	var player = office.player
 	var papers := _papers()
+	var moving: bool = player.anim > 0.0
 	if papers > _held:
 		_pickup = PICKUP_SECONDS
+		_grab = GRAB_SECONDS
+		_grab_from = _source()
+		_grab_walked = false
 	_held = papers
 	_pickup = maxf(0.0, _pickup - delta)
-	var moving: bool = player.anim > 0.0
+	_grab = maxf(0.0, _grab - delta)
+	_grab_walked = _grab_walked or moving
+	grab.queue_redraw()
 	var way: String = DIRS[player.dir]
 	var anim: String = ("walk_" if moving else "idle_") + way
 	var playing := true
@@ -137,6 +245,48 @@ func update(delta: float) -> void:
 		var assistant_anim: String = ("carry_" if assistant.is_busy() else "walk_" if walking else "idle_") + direction
 		assistant_actor.pose(assistant.look, assistant_anim, assistant.pos + Vector2(0, 8),
 			walking or not assistant.is_busy())
+
+
+## Taking papers can be seen while walking too: sheets fly into the hero's hands and a paper
+## sign shows over the head. Only a picture, the hero is never held back.
+func _draw_grab(ci: CanvasItem) -> void:
+	if _grab <= 0.0:
+		return
+	var level: int = office.level
+	var feet: Vector2 = office.player.pos + Vector2(0, 8)
+	var done := 1.0 - _grab / GRAB_SECONDS
+	var animated := Effects.on("ui_animations")
+	if animated and _grab_walked:
+		var hands := feet + Vector2(0, -9)
+		for i in 2:
+			var part := done / 0.5 - i * 0.35
+			if part <= 0.0 or part >= 1.0:
+				continue
+			var at: Vector2 = (office.player.pos + _grab_from).lerp(hands, part * part)
+			at.y -= sin(part * PI) * 18.0
+			_sheet(ci, at.round() - Vector2(5, 6), level, 1.0)
+	var alpha := clampf((1.0 - done) * 3.0, 0.0, 1.0) if animated else 1.0
+	var rise := roundf(minf(done * 2.0, 1.0) * 7.0) if animated else 4.0
+	var top := (feet + Vector2(-5, -37 - rise)).round()
+	_sheet(ci, top + Vector2(-2, 2), level, alpha)
+	_sheet(ci, top, level, alpha)
+	var plus := Color(Art.color(level, "window_warm"), alpha)
+	ci.draw_rect(Rect2(top + Vector2(10, -1), Vector2(7, 7)), Color(0.07, 0.05, 0.1, alpha))
+	ci.draw_rect(Rect2(top + Vector2(11, 2), Vector2(5, 1)), plus)
+	ci.draw_rect(Rect2(top + Vector2(13, 0), Vector2(1, 5)), plus)
+	if Effects.on("particles") and done > 0.35 and done < 0.7:  # a flash as they land
+		var reach := roundf(8.0 + (done - 0.35) * 40.0)
+		for way in [Vector2(-1, 0), Vector2(1, 0), Vector2(-0.7, -0.7), Vector2(0.7, -0.7)]:
+			var from: Vector2 = (feet + Vector2(0, -11) + way * reach).round()
+			ci.draw_rect(Rect2(from - Vector2(1, 1), Vector2(3, 3)), plus)
+
+
+func _sheet(ci: CanvasItem, at: Vector2, level: int, alpha: float) -> void:
+	ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(12, 14)), Color(0.07, 0.05, 0.1, alpha))
+	ci.draw_rect(Rect2(at, Vector2(10, 12)), Color(Art.color(level, "paper"), alpha))
+	for row in 3:
+		ci.draw_rect(Rect2(at + Vector2(2, 2 + row * 3), Vector2(6 - row, 1)),
+			Color(Art.color(level, "paper_ink"), alpha))
 
 
 func _draw_bubbles(ci: CanvasItem) -> void:

@@ -161,7 +161,9 @@ func _process(delta: float) -> void:
 	time += delta
 	if day_over:
 		return
-	if not _alive(modal):
+	if _alive(modal):
+		player.anim = 0.0  # the hero stands while a window is open
+	else:
 		var input := Vector2.ZERO
 		if not _alive(minigame):
 			input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -242,7 +244,7 @@ func chair_ready() -> bool:
 
 
 func _summary_extra() -> Array:
-	return [Texts.t("summary.lunch_missed", {"n": Balance.LUNCH_MISS_REP})] if lunch.missed else []
+	return [Texts.t("summary.lunch_missed", {"n": lunch.lost})] if lunch.missed else []
 
 
 func person_position(id: String) -> Vector2:
@@ -300,7 +302,8 @@ func _object_distance(cell: Vector2i) -> float:
 
 
 ## The closest thing the action button would use: {"kind", "label", ...} or empty.
-## People and objects that a task points at win over everything else.
+## People and objects that a task points at win over everything else; during lunch the
+## canteen comes next: colleagues crowd round it and would otherwise take every press.
 func nearest() -> Dictionary:
 	var best: Dictionary = {}
 	var best_score := INF
@@ -329,6 +332,8 @@ func nearest() -> Dictionary:
 		if distance > Balance.INTERACT_RADIUS:
 			continue
 		var score := distance - (1000.0 if not tasks.task_for_object(object).is_empty() else 0.0)
+		if object == "cafeteria" and lunch.is_open(clock()) and not lunch.eaten:
+			score = distance - 700.0
 		if score < best_score:
 			best_score = score
 			best = {"kind": "object", "object": object, "label": Texts.t("office." + OBJECT_PROMPTS[object])}
@@ -461,10 +466,13 @@ func quota() -> int:
 ## Leaving early (elevator or the Esc menu): warns what it will cost.
 func confirm_end_day() -> void:
 	var text := Texts.t("office.end_text")
-	if tasks.done < quota() and not chair_ready():
+	# papers the assistant is carrying count as delivered when the day ends
+	var counted: int = tasks.done + tasks.active.filter(
+		func(task): return task.get("with_assistant", false)).size()
+	if counted < quota() and not chair_ready():
 		var last: bool = GameState.warnings() + 1 >= Balance.MAX_WARNINGS
 		text += "\n" + Texts.t("office.end_fired" if last else "office.end_warning",
-			{"a": tasks.done, "b": quota()})
+			{"a": counted, "b": quota()})
 	modal = Dialog.open(self, Texts.t("office.end_title"), text, [
 		{"text": Texts.t("office.end_no")},
 		{"text": Texts.t("office.end_yes"), "call": end_day}])

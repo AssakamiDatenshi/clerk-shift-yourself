@@ -4,6 +4,7 @@ extends RefCounted
 const ACCENT := Color(1.0, 0.82, 0.3)
 const TEXT := Color(0.92, 0.92, 0.95)
 const DIM := Color(0.6, 0.6, 0.68)
+const PANEL := Color(0.07, 0.07, 0.11)
 
 
 static func label(parent: Node, text: String, pos: Vector2, size: Vector2, font_size: int = 10,
@@ -41,6 +42,20 @@ static func slide_in(control: Control, delay: float = 0.0, offset: Vector2 = Vec
 static func outline(label_node: Label) -> void:
 	label_node.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
 	label_node.add_theme_constant_override("outline_size", 2)
+
+
+## A dark box with a two-pixel frame; pos and size are the inside of the frame.
+static func panel(parent: Node, pos: Vector2, size: Vector2, frame: Color = ACCENT.darkened(0.35)) -> ColorRect:
+	rect(parent, pos - Vector2(2, 2), size + Vector2(4, 4), frame)
+	return rect(parent, pos, size, PANEL)
+
+
+## Height a wrapped label of the game font needs for this text.
+static func text_height(text: String, width: float, font_size: int = 11) -> float:
+	var actual: int = Art.text_size(font_size)
+	var measured := Art.font().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, actual)
+	var lines := roundi(measured.y / actual)
+	return measured.y + maxi(0, lines - 1)  # plus line spacing
 
 
 static func rect(parent: Node, pos: Vector2, size: Vector2, color: Color) -> ColorRect:

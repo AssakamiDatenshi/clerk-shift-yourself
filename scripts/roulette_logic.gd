@@ -27,6 +27,21 @@ static func chances(run: Dictionary) -> Dictionary:
 	return result
 
 
+## The shares as whole percents that add up to 100: what rounding down leaves over goes to
+## the sectors that lost the most.
+static func percents(share: Dictionary) -> Dictionary:
+	var result := {}
+	var left := 100
+	for sector in SECTORS:
+		result[sector] = floori(share[sector] * 100.0)
+		left -= result[sector]
+	var order: Array = SECTORS.duplicate()
+	order.sort_custom(func(a, b): return share[a] * 100.0 - result[a] > share[b] * 100.0 - result[b])
+	for i in clampi(left, 0, order.size()):
+		result[order[i]] += 1
+	return result
+
+
 ## roll is a random number 0..1.
 static func pick(run: Dictionary, roll: float) -> String:
 	var share := chances(run)

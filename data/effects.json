@@ -1,5 +1,5 @@
 {
-  "_comment": "Переключатели эффектов. Качество по умолчанию — в data/settings.json; выбор игрока в меню запоминается. lights свет, shadows мягкие тени от стен и мебели, blob_shadows круглые тени под людьми и предметами, glow свечение неона, color_grade насыщенность этажей, flicker мерцание мониторов и ламп, particles летающие бумаги и конфетти, ui_animations плавные шкалы и мигание, transitions переходы между экранами.",
+  "_comment": "Переключатели эффектов. Качество по умолчанию — в data/settings.json; выбор игрока в меню запоминается. lights свет, shadows мягкие тени от стен и мебели, blob_shadows круглые тени под людьми и предметами, glow свечение неона, color_grade насыщенность этажей, flicker мерцание мониторов и ламп, particles летающие бумаги, конфетти и искры, ui_animations плавные шкалы, всплывающие числа и мигание, transitions переходы между экранами, shake тряска этажа на важных событиях, flash цветные вспышки по краям экрана.",
   "presets": {
     "high": {
       "lights": true,
@@ -10,7 +10,9 @@
       "flicker": true,
       "particles": true,
       "ui_animations": true,
-      "transitions": true
+      "transitions": true,
+      "shake": true,
+      "flash": true
     },
     "low": {
       "lights": false,
@@ -21,7 +23,9 @@
       "flicker": false,
       "particles": false,
       "ui_animations": false,
-      "transitions": false
+      "transitions": false,
+      "shake": false,
+      "flash": false
     }
   }
 }

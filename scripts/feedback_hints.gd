@@ -1,0 +1,197 @@
+extends Control
+## Short "what to do next" lines for a new player. They sit in the side panel, never over the
+## floor. A hint goes away for good once the player has done what it says. A child of the HUD.
+## Remembered in Config under "hints_done" (needs an empty list as its default in
+## data/settings.json to outlive the game; without it the memory lasts until the game is closed).
+
+const UI := preload("res://scripts/ui.gd")
+const MEMORY := "hints_done"
+const BOX := Rect2(483, 255, 154, 39)
+const MIN_SHOWN := 1.2        # a hint stays at least this long, so that it does not flicker
+const REMINDER := 8.0         # a hint with nothing to press goes away after this long
+const MOVE_PIXELS := 64.0     # walking this far means the keys are understood
+const URGENT := 0.35          # share of a deadline left when it presses (as on the task bars)
+
+var office: Node
+var learned: Dictionary = {}
+var current := ""             # name of the hint on screen ("hints.<name>"), "" if none
+var shown_for := 0.0
+var alpha := 0.0
+var label: Label
+var _walked := 0.0
+var _last_pos := Vector2.INF
+var _tasks_seen: Array = []   # [task, step, carried by the assistant] a frame ago
+
+
+func setup(owner_office: Node) -> void:
+	office = owner_office
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for saved: Variant in [Engine.get_meta(MEMORY, []), Config.get_value(MEMORY)]:
+		if saved is Array:
+			for name_of_hint in saved:
+				learned[str(name_of_hint)] = true
+	label = UI.label(self, "", BOX.position + Vector2(6, 1), Vector2(BOX.size.x - 8, BOX.size.y - 2), 9)
+	label.max_lines_visible = 3
+	label.modulate.a = 0.0
+
+
+## The player has done what a hint says: it will not come again.
+func learn(name_of_hint: String) -> void:
+	if learned.has(name_of_hint):
+		return
+	learned[name_of_hint] = true
+	Engine.set_meta(MEMORY, learned.keys())
+	Config.set_value(MEMORY, learned.keys())
+
+
+func _step_hint(step: Dictionary) -> String:
+	if step.has("person"):
+		return "deliver"
+	var game: String = step.get("game", "")
+	return game if game in ["sort", "report", "meeting"] else "object"
+
+
+## Is the hero within reach of something a task points at?
+func _at_goal(target: Dictionary) -> bool:
+	if target.is_empty():
+		return false
+	if target["kind"] == "person":
+		return not office.tasks.task_for_person(target["person"].info["id"]).is_empty()
+	if target["kind"] == "object":
+		return not office.tasks.task_for_object(target["object"]).is_empty()
+	return false
+
+
+func _urgent() -> bool:
+	return office.tasks.active.any(func(task): return not task.get("with_assistant", false) \
+		and task["time_left"] / task["time"] <= URGENT)
+
+
+## Notices what the player has just done.
+func _watch() -> void:
+	var pos: Vector2 = office.player.pos
+	if _last_pos != Vector2.INF:
+		_walked += pos.distance_to(_last_pos)
+	_last_pos = pos
+	if _walked >= MOVE_PIXELS:
+		learn("move")
+	var tasks: RefCounted = office.tasks
+	for entry in _tasks_seen:
+		var task: Dictionary = entry[0]
+		if task["step"] > entry[1] and not entry[2]:
+			learn(_step_hint(task["steps"][entry[1]]))
+	_tasks_seen = tasks.active.map(func(task): return [task, task["step"], task.get("with_assistant", false)])
+	if not tasks.active.is_empty():
+		learn("find_task")
+		if _at_goal(office.nearest()):
+			learn("follow_arrow")
+	if office.lunch.eaten:
+		learn("lunch")
+	if office.assistant and office.assistant.is_busy():
+		learn("assistant")
+	# advice that may be ignored does not stay for ever
+	if current in ["quota_met", "assistant"] and shown_for >= REMINDER:
+		learn(current)
+	if current == "deadline" and shown_for >= MIN_SHOWN and (not _urgent() or shown_for >= REMINDER):
+		learn("deadline")
+	if current == "full_hands" and tasks.active.size() < Balance.MAX_ACTIVE:
+		learn("full_hands")
+
+
+## The most useful hint for this very moment.
+func _wanted() -> String:
+	var tasks: RefCounted = office.tasks
+	var target: Dictionary = office.nearest()
+	var lunch: RefCounted = office.lunch
+	# without a watch the hero learns about lunch only when his stomach tells him
+	if not learned.has("lunch") and lunch.is_open(office.clock()) and not lunch.eaten \
+			and (GameState.run["watch"] or lunch.hinted):
+		return "lunch"
+	if not learned.has("full_hands") and tasks.active.size() >= Balance.MAX_ACTIVE and not target.is_empty() \
+			and target["kind"] == "person" and not tasks.offer_from(target["person"].info["id"]).is_empty():
+		return "full_hands"
+	if not learned.has("deadline") and _urgent():
+		return "deadline"
+	if not learned.has("move"):
+		return "move"
+	if not learned.has("quota_met") and tasks.done >= office.quota():
+		return "quota_met"
+	if not learned.has("action") and not target.is_empty():
+		return "action"
+	if tasks.active.is_empty():
+		if not learned.has("find_task") and not tasks.offers.is_empty():
+			return "find_task"
+	else:
+		var at_goal := _at_goal(target)
+		if not learned.has("assistant") and office.assistant and not office.assistant.is_busy() \
+				and not at_goal and not tasks.carryable().is_empty():
+			return "assistant"
+		# the task the hero is standing at explains itself first
+		var order: Array = tasks.active.duplicate()
+		if at_goal:
+			order.push_front(tasks.task_for_person(target["person"].info["id"]) if target["kind"] == "person"
+				else tasks.task_for_object(target["object"]))
+		for task in order:
+			if task.get("with_assistant", false):
+				continue
+			if not learned.has("follow_arrow"):
+				return "follow_arrow"
+			var name_of_hint := _step_hint(tasks.step_of(task))
+			if not learned.has(name_of_hint):
+				return name_of_hint
+	if not learned.has("pause") and tasks.done > 0:
+		return "pause"
+	return ""
+
+
+func _process(delta: float) -> void:
+	if not office:
+		return
+	if office.day_over:
+		current = ""
+		alpha = 0.0
+	else:
+		_watch()
+		# under a window the line stays until its action is done; a mini-game explains itself
+		var wanted := "" if learned.has(current) else current
+		if office.working():
+			wanted = ""
+		elif not office.busy():
+			wanted = _wanted()
+			shown_for += delta
+		var step := delta * 5.0 if Effects.on("ui_animations") else 1.0
+		var leaving: bool = wanted != current and (current == "" or learned.has(current)
+			or shown_for >= MIN_SHOWN or office.working())
+		if leaving:
+			alpha = maxf(0.0, alpha - step)
+			if alpha <= 0.0:
+				current = wanted
+				shown_for = 0.0
+		elif current != "":
+			alpha = minf(1.0, alpha + step)
+	if current != "":
+		label.text = Texts.t("hints." + current)
+	label.modulate.a = alpha
+	queue_redraw()
+
+
+## Listens to the keys without taking them away from anyone.
+func _input(event: InputEvent) -> void:
+	if not office or not (event is InputEventKey) or not event.pressed or event.echo or office.busy():
+		return
+	if event.is_action("action") and not office.nearest().is_empty():
+		learn("action")
+	elif event.is_action("pause"):
+		learn("pause")
+		if office.tasks.done >= office.quota():
+			learn("quota_met")
+
+
+func _draw() -> void:
+	if alpha <= 0.0:
+		return
+	draw_rect(BOX, Color(0.15, 0.12, 0.24, alpha))
+	draw_rect(Rect2(BOX.position, Vector2(3, BOX.size.y)), Color(UI.ACCENT, alpha))
+	# a new line blinks its frame to be noticed
+	if Effects.on("ui_animations") and shown_for < 1.6 and int(shown_for * 5.0) % 2 == 0:
+		draw_rect(BOX.grow(-0.5), Color(UI.ACCENT, alpha), false, 1.0)

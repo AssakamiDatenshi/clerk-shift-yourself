@@ -32,8 +32,7 @@ func _build(title: String, body: String, options: Array) -> void:
 		body_height = measured.y + measured.y / Art.FONT_SIZE + 4.0  # plus line spacing
 	var height := 40.0 + body_height + options.size() * 15.0
 	var origin := Vector2((640 - WIDTH) / 2.0, maxf(4.0, (360 - height) / 2.0))
-	UI.rect(self, origin - Vector2(2, 2), Vector2(WIDTH + 4, height + 4), UI.ACCENT.darkened(0.35))
-	UI.rect(self, origin, Vector2(WIDTH, height), Color(0.07, 0.07, 0.11))
+	UI.panel(self, origin, Vector2(WIDTH, height))
 	UI.label(self, title, origin + Vector2(12, 8), Vector2(WIDTH - 24, 12), 11, UI.ACCENT)
 	UI.label(self, body, origin + Vector2(12, 26), Vector2(WIDTH - 24, body_height), 11)
 	var wrapped: Array = []

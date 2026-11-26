@@ -1,44 +1,163 @@
 extends Node
-## Sound. A file assets/sounds/<name>.wav or .ogg replaces the synthesized placeholder.
-## One-shots: click, type, paper, phone, done, fail, tick, axe, laugh, car.
-## Loops: crowd, city, music. Press M to mute.
+## Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder
+## (scripts/synth.gd). The placeholders are prepared on a worker thread at the start, so
+## nothing stutters when a sound is first needed. Press M to mute.
+## One-shots: click, tick, done, fail, promotion, steps, tension, axe (events),
+## type, paper, phone (office), laugh, cheer, glass, car, horn (evening street).
+## Loops: hum (office), crowd, city, music (evening street).
 
-const RATE := 22050
+const Synth := preload("res://scripts/synth.gd")
+const SoundFile := preload("res://scripts/synth_file.gd")
 const SOUNDS := "res://assets/sounds/"
-const VOLUME := {"click": -16.0, "type": -17.0, "paper": -14.0, "phone": -20.0, "done": -12.0,
-	"fail": -14.0, "tick": -16.0, "axe": -6.0, "laugh": -15.0, "car": -16.0,
-	"crowd": -14.0, "city": -16.0, "music": -17.0}
-const LOOPS := ["crowd", "city", "music"]
+const EXTENSIONS := [".ogg", ".wav", ".mp3"]
+## Mix levels in dB, applied to placeholders and to the player's files alike. The order is
+## the order of preparation: what is heard first comes first.
+const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -15.0,
+	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
+	"promotion": -10.0, "crowd": -13.0, "city": -17.0, "music": -15.0,
+	"laugh": -10.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
+	"steps": -10.0, "tension": -13.0, "axe": -4.0}
+const LOOPS := ["hum", "crowd", "city", "music"]
+const AMBIENCE_LOOPS := {"office": ["hum"], "street": ["crowd", "city", "music"]}
+## Random pitch spread, so that a repeated sound does not sound mechanical.
+const PITCH := {"type": 0.15, "paper": 0.12, "phone": 0.06, "laugh": 0.18, "cheer": 0.12,
+	"glass": 0.1, "car": 0.12, "horn": 0.1}
+## The same sound is not started again sooner than this, seconds (no loud pile-ups).
+const MIN_GAP := {"paper": 0.09, "type": 0.025, "tick": 0.025, "click": 0.025}
+## Office: people typing at once on floors 1..5, and how much calmer each floor up is.
+const TYPISTS := [3, 3, 2, 2, 1]
+const CALM_PER_FLOOR := 0.45
+## Sounds of an ambience: [pause from, pause to, first from, first to], seconds.
+const OFFICE_EVENTS := {"paper": [1.5, 4.0, 0.4, 1.5], "phone": [4.0, 9.0, 1.5, 4.0]}
+const STREET_EVENTS := {"laugh": [1.5, 4.0, 0.2, 0.8], "glass": [2.5, 7.0, 0.8, 2.0],
+	"cheer": [7.0, 15.0, 2.5, 5.0], "car": [3.5, 9.0, 1.0, 3.0], "horn": [11.0, 24.0, 5.0, 10.0]}
+const EVENT_PLAYERS := 8
+const AMBIENT_PLAYERS := 10
+## Time for the audio thread to let go of stopped sounds before the game closes, seconds.
+const QUIT_DELAY := 0.15
 
 var current := ""
 var volume := 80          # master volume, percent
 var muted := false
+var folder := SOUNDS      # where the player's files are looked for
 var _cache: Dictionary = {}
-var _players: Array = []
-var _loops: Array = []
-var _next := 0
+var _players: Array = []       # sounds of events and of the interface
+var _ambient: Array = []       # background one-shots, silenced with their ambience
+var _loops: Dictionary = {}    # loop name -> player
 var _timers: Dictionary = {}
+var _bursts: Dictionary = {}   # typist -> keys left in the current burst
+var _last: Dictionary = {}     # sound -> when it was last started, ms
+var _built: Dictionary = {}    # placeholders made by the worker thread
+var _mutex := Mutex.new()
+var _task := -1
+var _abort := false
+var _quitting := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	volume = int(Config.get_value("volume"))
+	volume = clampi(int(Config.get_value("volume")), 0, 100)
 	muted = bool(Config.get_value("muted"))
-	AudioServer.set_bus_volume_db(0, linear_to_db(volume / 100.0))
-	AudioServer.set_bus_mute(0, muted)
-	for _i in 8:
-		var player := AudioStreamPlayer.new()
-		add_child(player)
-		_players.append(player)
-	for _i in LOOPS.size():
-		var player := AudioStreamPlayer.new()
-		add_child(player)
-		_loops.append(player)
+	_apply_master()
+	for _i in EVENT_PLAYERS:
+		_players.append(_new_player())
+	for _i in AMBIENT_PLAYERS:
+		_ambient.append(_new_player())
+	for sound in LOOPS:
+		_loops[sound] = _new_player()
+	get_tree().root.child_entered_tree.connect(_on_root_child)
+	get_tree().auto_accept_quit = false  # closing the window goes through quit_game
+	prepare()
 
+
+func _exit_tree() -> void:
+	_abort = true
+	_wait_for_task()
+	_release_players()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+
+
+## Closes the game: silences everything first, so that no sound is still playing (and
+## reported as leaked) when the engine shuts down. The bots in tests/ pass their exit code.
+func quit_game(exit_code: int = 0) -> void:
+	if _quitting:
+		return
+	_quitting = true
+	_abort = true
+	set_process(false)
+	_release_players()
+	await get_tree().create_timer(QUIT_DELAY, true, false, true).timeout
+	get_tree().quit(exit_code)
+
+
+func _release_players() -> void:
+	for player in _players + _ambient + _loops.values():
+		player.stop()
+		player.stream = null
+
+
+func _new_player() -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	add_child(player)
+	return player
+
+
+## Loads the player's files at once and builds the missing placeholders in the background.
+func prepare() -> void:
+	_wait_for_task()
+	var missing: Array = []
+	for sound in VOLUME:
+		if _cache.has(sound):
+			continue
+		var own := _from_file(sound)
+		if own:
+			_cache[sound] = own
+		else:
+			missing.append(sound)
+	_abort = false
+	_task = WorkerThreadPool.add_task(_build.bind(missing), false, "sound placeholders")
+
+
+## Forgets everything loaded; the next request looks at the files again.
+func reload() -> void:
+	_abort = true
+	_wait_for_task()
+	_abort = false
+	_cache.clear()
+	_built.clear()
+
+
+func _wait_for_task() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+## Runs on a worker thread.
+func _build(sounds: Array) -> void:
+	for sound in sounds:
+		if _abort:
+			return
+		_mutex.lock()
+		var ready_already := _built.has(sound)
+		_mutex.unlock()
+		if ready_already:
+			continue
+		var made: AudioStreamWAV = Synth.new().render(sound, LOOPS.has(sound))
+		_mutex.lock()
+		_built[sound] = made
+		_mutex.unlock()
+
+
+# ---------------------------------------------------------------- master volume
 
 func set_volume(percent: int) -> void:
 	volume = clampi(percent, 0, 100)
-	AudioServer.set_bus_volume_db(0, linear_to_db(volume / 100.0))
+	_apply_master()
 	Config.set_value("volume", volume)
 
 
@@ -49,8 +168,13 @@ func cycle_volume() -> void:
 
 func toggle_mute() -> void:
 	muted = not muted
-	AudioServer.set_bus_mute(0, muted)
+	_apply_master()
 	Config.set_value("muted", muted)
+
+
+func _apply_master() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume / 100.0, 0.0001)))
+	AudioServer.set_bus_mute(0, muted or volume == 0)
 
 
 func mute_text() -> String:
@@ -61,26 +185,75 @@ func volume_text() -> String:
 	return Texts.t("settings.volume", {"n": volume})
 
 
+## M mutes everywhere, pause included, but not while a text field is being typed into.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_M:
+		return
+	if key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
+	toggle_mute()
+
+
+# ---------------------------------------------------------------- playing
+
+## A sound of an event or of the interface.
 func play(sound: String) -> void:
-	var player: AudioStreamPlayer = _players[_next]
-	_next = (_next + 1) % _players.size()
+	_start(_players, sound, 0.0)
+
+
+## Starts a one-shot on a free player of the pool (or on the one busy the longest).
+func _start(pool: Array, sound: String, quieter: float) -> void:
+	if _quitting:
+		return
+	var now := Time.get_ticks_msec()
+	if MIN_GAP.has(sound) and _last.has(sound) and now - int(_last[sound]) < float(MIN_GAP[sound]) * 1000.0:
+		return
+	_last[sound] = now
+	var player: AudioStreamPlayer = pool[0]
+	for other in pool:
+		if not other.playing:
+			player = other
+			break
+		if int(other.get_meta("started", 0)) < int(player.get_meta("started", 0)):
+			player = other
+	player.set_meta("started", now)
+	player.set_meta("sound", sound)
 	player.stream = stream(sound)
-	player.volume_db = VOLUME.get(sound, -12.0)
-	player.pitch_scale = randf_range(0.9, 1.1) if sound in ["type", "paper", "laugh"] else 1.0
+	player.volume_db = float(VOLUME.get(sound, -12.0)) - quieter
+	var spread: float = PITCH.get(sound, 0.0)
+	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
 	player.play()
 
 
-## "office": keys, paper and phones. "street": a Friday night. "": silence.
+## A new screen is about to start: whatever the old one was still playing stops, except
+## the click that led here. This comes before the new screen's _ready, so its own sounds stay.
+func _on_root_child(node: Node) -> void:
+	if node.scene_file_path.is_empty():
+		return  # not a screen
+	for player in _players + _ambient:
+		if player.get_meta("sound", "") != "click":
+			player.stop()
+
+
+## "office": hum, keys, paper and phones. "street": a Friday night. "": silence.
 func ambience(kind: String) -> void:
-	if kind == current:
+	if kind == current or _quitting:
 		return
 	current = kind
 	_timers = {}
-	for i in LOOPS.size():
-		var player: AudioStreamPlayer = _loops[i]
-		if kind == "street":
-			player.stream = stream(LOOPS[i])
-			player.volume_db = VOLUME[LOOPS[i]]
+	_bursts = {}
+	for player in _ambient:
+		player.stop()
+	var wanted: Array = AMBIENCE_LOOPS.get(kind, [])
+	for sound in LOOPS:
+		var player: AudioStreamPlayer = _loops[sound]
+		if wanted.has(sound):
+			player.stream = stream(sound)
+			player.volume_db = VOLUME[sound]
 			player.play()
 		else:
 			player.stop()
@@ -89,164 +262,99 @@ func ambience(kind: String) -> void:
 func _process(delta: float) -> void:
 	if current == "office":
 		# the lower the floor, the busier it sounds
-		var quiet := 1.0 + GameState.level() * 0.35
-		_every("type", delta, 0.05, 0.45 * quiet)
-		_every("paper", delta, 1.5, 4.0 * quiet)
-		_every("phone", delta, 5.0 * quiet, 12.0 * quiet)
+		var level := clampi(GameState.level(), 0, TYPISTS.size() - 1)
+		var calm := 1.0 + level * CALM_PER_FLOOR
+		for typist in int(TYPISTS[level]):
+			_type(typist, delta, calm)
+		_events(OFFICE_EVENTS, delta, calm)
 	elif current == "street":
-		_every("laugh", delta, 1.5, 4.5)
-		_every("car", delta, 3.0, 8.0)
+		_events(STREET_EVENTS, delta, 1.0)
 
 
-func _every(sound: String, delta: float, from: float, to: float) -> void:
-	_timers[sound] = float(_timers.get(sound, randf_range(from, to))) - delta
-	if _timers[sound] <= 0.0:
-		_timers[sound] = randf_range(from, to)
-		play(sound)
+func _events(events: Dictionary, delta: float, calm: float) -> void:
+	for sound in events:
+		var times: Array = events[sound]
+		if not _timers.has(sound):
+			_timers[sound] = randf_range(times[2], times[3]) * calm
+		_timers[sound] -= delta
+		if _timers[sound] <= 0.0:
+			_timers[sound] = randf_range(times[0], times[1]) * calm
+			# some are nearer, some farther away
+			_start(_ambient, sound, randf_range(0.0, 6.0))
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.physical_keycode == KEY_M:
-		toggle_mute()
+## One colleague at a keyboard: a quick burst of keys, then a pause.
+func _type(typist: int, delta: float, calm: float) -> void:
+	var timer := "type %d" % typist
+	if not _timers.has(timer):
+		_timers[timer] = randf_range(0.0, 0.6) * (typist + 1)
+	_timers[timer] -= delta
+	if _timers[timer] > 0.0:
+		return
+	var left: int = _bursts.get(typist, 0)
+	if left <= 0:
+		left = randi_range(4, 16)
+	left -= 1
+	_bursts[typist] = left
+	_timers[timer] = randf_range(0.07, 0.19) if left > 0 else randf_range(0.5, 2.2) * calm
+	_start(_ambient, "type", typist * 2.5 + randf_range(0.0, 3.0))
 
 
+# ---------------------------------------------------------------- streams
+
+## The stream of a sound: the player's file if it can be read, else the placeholder.
 func stream(sound: String) -> AudioStream:
 	if not _cache.has(sound):
-		var result: AudioStream = null
-		for extension in [".ogg", ".wav"]:
-			if result == null and ResourceLoader.exists(SOUNDS + sound + extension):
-				result = load(SOUNDS + sound + extension)
+		var result := _from_file(sound)
 		if result == null:
-			result = _synthesize(sound)
-		elif LOOPS.has(sound):
-			if result is AudioStreamOggVorbis:
-				result.loop = true
-			elif result is AudioStreamWAV:
-				result.loop_mode = AudioStreamWAV.LOOP_FORWARD
-				result.loop_end = int(result.get_length() * result.mix_rate)
+			result = _placeholder(sound)
 		_cache[sound] = result
 	return _cache[sound]
 
 
-# ---------------------------------------------------------------- placeholders
-
-func _synthesize(sound: String) -> AudioStreamWAV:
-	var samples := PackedFloat32Array()
-	match sound:
-		"click":
-			samples = _tone(0.04, 700.0, 700.0, true)
-		"type":
-			samples = _noise(0.025, 0.8, 4.0)
-		"paper":
-			samples = _noise(0.28, 0.45, 1.0, true)
-		"phone":
-			for part in [true, false, true]:
-				var ring := _tone(0.35, 440.0, 440.0, false)
-				var second := _tone(0.35, 480.0, 480.0, false)
-				for i in ring.size():
-					ring[i] = (ring[i] + second[i]) * 0.5 if part else 0.0
-				if not part:
-					ring.resize(int(RATE * 0.2))
-				samples.append_array(ring)
-		"done":
-			for note in [523.0, 659.0, 784.0]:
-				samples.append_array(_tone(0.09, note, note, true))
-		"fail":
-			samples = _tone(0.32, 220.0, 90.0, true)
-		"tick":
-			samples = _tone(0.02, 1200.0, 1200.0, false)
-		"axe":
-			samples = _noise(0.35, 0.3, 1.0, true)
-			samples.append_array(_tone(0.5, 110.0, 35.0, true))
-		"laugh":
-			var pitch := randf_range(220.0, 360.0)
-			for i in 5:
-				samples.append_array(_tone(0.09, pitch - i * 14.0, pitch - i * 18.0 - 20.0, false, 3))
-				samples.append_array(_silence(0.05))
-		"car":
-			samples = _noise(1.8, 0.08, 1.0, true)
-		"crowd":
-			samples = _crowd(4.0)
-		"city":
-			samples = _noise(4.0, 0.03, 0.0)
-		"music":
-			# an eighties bass line
-			for note in [55.0, 55.0, 82.4, 55.0, 65.4, 65.4, 98.0, 65.4, 49.0, 49.0, 73.4, 49.0, 73.4, 73.4, 110.0, 82.4]:
-				samples.append_array(_tone(0.25, note, note, true))
-		_:
-			samples = _silence(0.05)
-	return _wav(samples, LOOPS.has(sound))
+## Ready from the worker thread, or built right now if it is wanted before that.
+func _placeholder(sound: String) -> AudioStream:
+	_mutex.lock()
+	var made: AudioStream = _built.get(sound)
+	_mutex.unlock()
+	if made == null:
+		made = Synth.new().render(sound, LOOPS.has(sound))
+		_mutex.lock()
+		_built[sound] = made
+		_mutex.unlock()
+	return made
 
 
-func _silence(seconds: float) -> PackedFloat32Array:
-	var samples := PackedFloat32Array()
-	samples.resize(int(RATE * seconds))
-	return samples
+func _from_file(sound: String) -> AudioStream:
+	for extension in EXTENSIONS:
+		var path: String = folder + sound + extension
+		var result: AudioStream = null
+		if FileAccess.file_exists(path):
+			# read directly: works for a freshly dropped file the editor has not imported
+			result = SoundFile.read(path)
+		elif not OS.has_feature("editor") and ResourceLoader.exists(path):
+			# an exported game keeps only the imported copy
+			result = load(path) as AudioStream
+		if result and result.get_length() > 0.0:
+			_set_loop(result, LOOPS.has(sound))
+			return result
+	return null
 
 
-## A decaying tone sliding between two pitches.
-func _tone(seconds: float, from: float, to: float, square: bool, harmonics: int = 1) -> PackedFloat32Array:
-	var samples := _silence(seconds)
-	var phase := 0.0
-	var count := samples.size()
-	for i in count:
-		var part := float(i) / count
-		phase += TAU * lerpf(from, to, part) / RATE
-		var value := 0.0
-		if square:
-			value = 0.35 if sin(phase) > 0.0 else -0.35
+## Loops must loop and one-shots must end, whatever the file itself says.
+func _set_loop(result: AudioStream, looped: bool) -> void:
+	if result is AudioStreamOggVorbis or result is AudioStreamMP3:
+		result.loop = looped
+	elif result is AudioStreamWAV:
+		if not looped:
+			result.loop_mode = AudioStreamWAV.LOOP_DISABLED
+			return
+		# one frame is left after the loop point for the engine to read
+		var last := maxi(1, roundi(result.get_length() * result.mix_rate) - 1)
+		# loop points written into the file are respected
+		if result.loop_mode == AudioStreamWAV.LOOP_DISABLED or result.loop_end <= result.loop_begin:
+			result.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			result.loop_begin = 0
+			result.loop_end = last
 		else:
-			for h in range(1, harmonics + 1):
-				value += sin(phase * h) / h * 0.6
-		samples[i] = value * minf(1.0, part * 20.0) * (1.0 - part)
-	return samples
-
-
-## Filtered noise. smoothing 0..1: lower is duller. decay 0 keeps it constant (for loops).
-func _noise(seconds: float, smoothing: float, decay: float, swell: bool = false) -> PackedFloat32Array:
-	var samples := _silence(seconds)
-	var value := 0.0
-	var count := samples.size()
-	for i in count:
-		var part := float(i) / count
-		value += (randf_range(-1.0, 1.0) - value) * smoothing
-		var envelope := 1.0
-		if swell:
-			envelope = sin(PI * part)
-		elif decay > 0.0:
-			envelope = pow(1.0 - part, decay)
-		samples[i] = value * envelope
-	return samples
-
-
-## Murmur of voices: a few tones that change like syllables.
-func _crowd(seconds: float) -> PackedFloat32Array:
-	var samples := _silence(seconds)
-	var syllable := int(RATE * 0.14)
-	for voice in 5:
-		var phase := 0.0
-		var pitch := 150.0
-		var loudness := 0.0
-		for i in samples.size():
-			if i % syllable == 0:
-				pitch = randf_range(130.0, 420.0)
-				loudness = randf_range(0.0, 0.22) if randf() < 0.75 else 0.0
-			phase += TAU * pitch / RATE
-			var envelope := sin(PI * float(i % syllable) / syllable)
-			samples[i] += (sin(phase) + sin(phase * 2.7) * 0.4) * loudness * envelope
-	return samples
-
-
-func _wav(samples: PackedFloat32Array, looped: bool) -> AudioStreamWAV:
-	var bytes := PackedByteArray()
-	bytes.resize(samples.size() * 2)
-	for i in samples.size():
-		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = bytes
-	if looped:
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_end = samples.size()
-	return wav
+			result.loop_end = mini(result.loop_end, last)
