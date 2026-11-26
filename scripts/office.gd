@@ -77,8 +77,8 @@ func _add_grade() -> void:
 	grade.size = VIEW.size
 	var material_grade := ShaderMaterial.new()
 	material_grade.shader = GradeShader
-	material_grade.set_shader_parameter("saturation", GameState.positions[level]["saturation"])
-	material_grade.set_shader_parameter("brightness", GameState.positions[level]["brightness"])
+	material_grade.set_shader_parameter("saturation", Art.palettes[level]["saturation"])
+	material_grade.set_shader_parameter("brightness", Art.palettes[level]["brightness"])
 	grade.material = material_grade
 	add_child(grade)
 

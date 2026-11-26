@@ -38,6 +38,7 @@ func frames(count: int) -> void:
 func _run() -> void:
 	_check_scripts()
 	_check_texts()
+	_check_palettes()
 	_check_floors()
 	_check_sound()
 	_check_tasks()
@@ -431,3 +432,16 @@ func _flat(node: Dictionary, prefix: String = "") -> Dictionary:
 		else:
 			result[prefix + key] = node[key]
 	return result
+
+
+## Every floor lists every colour; the colourfulness grows with the floor.
+func _check_palettes() -> void:
+	check(Art.palettes.size() == GameState.positions.size(), "palettes: one per floor")
+	var keys: Array = Art.palettes[0]["colors"].keys()
+	for level in Art.palettes.size():
+		var colors: Dictionary = Art.palettes[level]["colors"]
+		check(colors.keys().size() == keys.size() and colors.has_all(keys), "palettes: keys of floor %d" % (level + 1))
+		for key in colors:
+			check(Color.html_is_valid(str(colors[key])), "palettes: bad colour %s on floor %d" % [key, level + 1])
+		if level > 0:
+			check(Art.palettes[level]["saturation"] > Art.palettes[level - 1]["saturation"], "palettes: saturation order")

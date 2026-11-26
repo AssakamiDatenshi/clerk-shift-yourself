@@ -1,7 +1,7 @@
 [
-  {"id": "intern",   "floor": "floor_1", "saturation": 0.08, "brightness": 0.80},
-  {"id": "clerk",    "floor": "floor_2", "saturation": 0.45, "brightness": 0.92},
-  {"id": "manager",  "floor": "floor_3", "saturation": 0.75, "brightness": 1.00},
-  {"id": "director", "floor": "floor_4", "saturation": 1.00, "brightness": 1.05},
-  {"id": "boss",     "floor": "floor_5", "saturation": 1.35, "brightness": 1.08}
+  {"id": "intern", "floor": "floor_1"},
+  {"id": "clerk", "floor": "floor_2"},
+  {"id": "manager", "floor": "floor_3"},
+  {"id": "director", "floor": "floor_4"},
+  {"id": "boss", "floor": "floor_5"}
 ]

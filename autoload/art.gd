@@ -12,7 +12,12 @@ const SKINS := [Color("f0c29a"), Color("e0a87c"), Color("c98d62"), Color("f6d3b3
 const HAIRS := [Color("3b2618"), Color("6b4423"), Color("1c1c24"), Color("b8863b"), Color("8d8d95"), Color("8a2f1d")]
 const SHIRTS := [Color("c7ccd6"), Color("5b7fb8"), Color("9a5b8f"), Color("5f9a6b"), Color("c0734f"), Color("d6c15a"), Color("6d6d85"), Color("4fa3a5")]
 
+var palettes: Array = []   # per floor: saturation, brightness, colors
 var _cache: Dictionary = {}
+
+
+func _ready() -> void:
+	palettes = JSON.parse_string(FileAccess.get_file_as_string("res://data/palettes.json"))
 
 
 ## Optional custom font: assets/fonts/main.ttf
@@ -170,106 +175,110 @@ func _px(ci: CanvasItem, pos: Vector2, x: int, y: int, w: int, h: int, color: Co
 
 # ---------------------------------------------------------------- tiles
 
-const FLOORS := [
-	[Color("4a4a4d"), Color("525256")], [Color("5b6275"), Color("646c80")],
-	[Color("4e6e74"), Color("57797f")], [Color("6d4a5c"), Color("785266")],
-	[Color("6a3f78"), Color("764785")]]
-const WALLS := [Color("6e6e70"), Color("8a8fa8"), Color("6f9aa6"), Color("9a6f55"), Color("b0527a")]
+## Colour of a floor object, editable in data/palettes.json.
+func color(level: int, key: String) -> Color:
+	var value: Variant = palettes[level]["colors"].get(key)
+	if value == null:
+		push_error("No colour '%s' on floor %d in data/palettes.json" % [key, level + 1])
+		return Color.MAGENTA
+	return Color(str(value))
 
 
-## Draws one 32x32 object. level selects the floor colours and "<name>_<level+1>.png".
+## Draws one 32x32 object. level selects the colours (data/palettes.json)
+## and the "<name>_<level+1>.png" override.
 func draw_tile(ci: CanvasItem, tile: String, pos: Vector2, level: int = 0, variant: int = 0) -> void:
 	var custom := _first_texture(["tiles/%s_%d" % [tile, level + 1], "tiles/" + tile])
 	if custom:
 		ci.draw_texture(custom, pos + Vector2(0, CELL - custom.get_height()))
 		return
+	var c := func(key: String) -> Color: return color(level, key)
 	match tile:
 		"floor":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), FLOORS[level][variant % 2])
-			_px(ci, pos, (variant * 5) % 14, (variant * 11) % 14, 1, 1, FLOORS[level][0].darkened(0.25))
+			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("floor_alt" if variant % 2 else "floor"))
+			_px(ci, pos, (variant * 5) % 14, (variant * 11) % 14, 1, 1, c.call("floor").darkened(0.25))
 		"carpet":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color("7a2436"))
-			_px(ci, pos, 3, 3, 2, 2, Color("8f3045"))
-			_px(ci, pos, 11, 11, 2, 2, Color("8f3045"))
+			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("carpet"))
+			_px(ci, pos, 3, 3, 2, 2, c.call("carpet_spot"))
+			_px(ci, pos, 11, 11, 2, 2, c.call("carpet_spot"))
 		"roof_floor":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color("3c3550"))
-			_px(ci, pos, 0, 15, 16, 1, Color("2c2740"))
-			_px(ci, pos, 15, 0, 1, 16, Color("2c2740"))
+			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("roof_floor"))
+			_px(ci, pos, 0, 15, 16, 1, c.call("roof_line"))
+			_px(ci, pos, 15, 0, 1, 16, c.call("roof_line"))
 		"roof_edge":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color("140f33"))
-			_px(ci, pos, 2, 6 + variant % 6, 5, 10 - variant % 6, Color("251a4f"))
-			_px(ci, pos, 9, 3 + variant % 8, 5, 13 - variant % 8, Color("30215f"))
-			_px(ci, pos, 3, 11, 1, 1, Color("ffd166"))
-			_px(ci, pos, 11, 12, 1, 1, Color("ff4fd8"))
+			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("night_sky"))
+			_px(ci, pos, 2, 6 + variant % 6, 5, 10 - variant % 6, c.call("skyline_far"))
+			_px(ci, pos, 9, 3 + variant % 8, 5, 13 - variant % 8, c.call("skyline_near"))
+			_px(ci, pos, 3, 11, 1, 1, c.call("window_warm"))
+			_px(ci, pos, 11, 12, 1, 1, c.call("window_neon"))
 		"wall":
-			var wall: Color = WALLS[level]
+			var wall: Color = c.call("wall")
 			ci.draw_rect(Rect2(pos, Vector2(32, 32)), wall.darkened(0.35))
 			_px(ci, pos, 0, 0, 16, 10, wall.darkened(0.15))
 			_px(ci, pos, 0, 0, 16, 1, wall)
 			_px(ci, pos, 0, 10, 16, 1, wall.darkened(0.55))
 		"glass":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color(0.55, 0.85, 0.95, 0.35))
-			_px(ci, pos, 0, 0, 16, 1, Color("cdefff"))
-			_px(ci, pos, 0, 15, 16, 1, Color("5f8c99"))
-			_px(ci, pos, 3, 3, 1, 6, Color(1, 1, 1, 0.55))
-			_px(ci, pos, 5, 2, 1, 3, Color(1, 1, 1, 0.55))
+			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("glass"))
+			_px(ci, pos, 0, 0, 16, 1, c.call("glass_edge"))
+			_px(ci, pos, 0, 15, 16, 1, c.call("glass_frame"))
+			_px(ci, pos, 3, 3, 1, 6, c.call("glass_shine"))
+			_px(ci, pos, 5, 2, 1, 3, c.call("glass_shine"))
 		"desk", "my_desk":
-			_px(ci, pos, 1, 5, 14, 9, Color("8a6240"))
-			_px(ci, pos, 1, 12, 14, 2, Color("5e4029"))
-			_px(ci, pos, 4, 1, 8, 7, Color("c9c4b0"))
-			_px(ci, pos, 5, 2, 6, 4, Color("1d2b22"))
-			_px(ci, pos, 6, 3, 3, 1, Color("52ff8a") if tile == "desk" else Color("ffd34d"))
-			_px(ci, pos, 5, 9, 6, 2, Color("b8b3a0"))
+			_px(ci, pos, 1, 5, 14, 9, c.call("desk_wood"))
+			_px(ci, pos, 1, 12, 14, 2, c.call("desk_shade"))
+			_px(ci, pos, 4, 1, 8, 7, c.call("monitor"))
+			_px(ci, pos, 5, 2, 6, 4, c.call("screen"))
+			_px(ci, pos, 6, 3, 3, 1, c.call("screen_text" if tile == "desk" else "my_screen_text"))
+			_px(ci, pos, 5, 9, 6, 2, c.call("keyboard"))
 			if tile == "my_desk":
-				_px(ci, pos, 12, 9, 2, 2, Color("e63946"))
+				_px(ci, pos, 12, 9, 2, 2, c.call("mug"))
 		"shelf":
-			_px(ci, pos, 0, 0, 16, 16, Color("4b3a2a"))
+			_px(ci, pos, 0, 0, 16, 16, c.call("shelf"))
 			for row in [1, 6, 11]:
 				for i in 5:
 					_px(ci, pos, 1 + i * 3, row, 2, 4,
-						[Color("b9a982"), Color("8c4b3f"), Color("4c6a8c"), Color("7d7d5a")][(i + row + variant) % 4])
+						c.call("folder_%d" % (1 + (i + row + variant) % 4)))
 		"sort_table":
-			_px(ci, pos, 0, 3, 16, 11, Color("7b5a3c"))
-			_px(ci, pos, 1, 5, 4, 5, Color("d64045"))
-			_px(ci, pos, 6, 5, 4, 5, Color("3a78d6"))
-			_px(ci, pos, 11, 5, 4, 5, Color("e6c229"))
+			_px(ci, pos, 0, 3, 16, 11, c.call("sort_table"))
+			_px(ci, pos, 1, 5, 4, 5, c.call("tray_red"))
+			_px(ci, pos, 6, 5, 4, 5, c.call("tray_blue"))
+			_px(ci, pos, 11, 5, 4, 5, c.call("tray_yellow"))
 		"plant":
-			_px(ci, pos, 5, 10, 6, 5, Color("a4553a"))
-			_px(ci, pos, 3, 4, 10, 6, Color("2f7d4a"))
-			_px(ci, pos, 6, 1, 4, 5, Color("43a561"))
+			_px(ci, pos, 5, 10, 6, 5, c.call("pot"))
+			_px(ci, pos, 3, 4, 10, 6, c.call("leaf"))
+			_px(ci, pos, 6, 1, 4, 5, c.call("leaf_light"))
 		"elevator":
-			_px(ci, pos, 0, 0, 16, 16, Color("3d3f4a"))
-			_px(ci, pos, 2, 2, 6, 14, Color("a8adbd"))
-			_px(ci, pos, 8, 2, 6, 14, Color("9499aa"))
-			_px(ci, pos, 7, 0, 2, 2, Color("ff5d5d"))
+			_px(ci, pos, 0, 0, 16, 16, c.call("elevator_frame"))
+			_px(ci, pos, 2, 2, 6, 14, c.call("elevator_door"))
+			_px(ci, pos, 8, 2, 6, 14, c.call("elevator_door_alt"))
+			_px(ci, pos, 7, 0, 2, 2, c.call("elevator_lamp"))
 		"cafeteria":
-			_px(ci, pos, 0, 6, 16, 8, Color("b9bfc9"))
-			_px(ci, pos, 0, 12, 16, 2, Color("767d89"))
-			_px(ci, pos, 2, 3, 5, 4, Color("e4572e"))
-			_px(ci, pos, 9, 4, 5, 3, Color("f2c14e"))
+			_px(ci, pos, 0, 6, 16, 8, c.call("counter"))
+			_px(ci, pos, 0, 12, 16, 2, c.call("counter_shade"))
+			_px(ci, pos, 2, 3, 5, 4, c.call("food_a"))
+			_px(ci, pos, 9, 4, 5, 3, c.call("food_b"))
 		"meeting_table":
-			_px(ci, pos, 0, 2, 16, 12, Color("5a3a2b"))
-			_px(ci, pos, 1, 3, 14, 9, Color("744b36"))
-			_px(ci, pos, 3, 5, 4, 3, Color("eeeeee"))
+			_px(ci, pos, 0, 2, 16, 12, c.call("meeting_edge"))
+			_px(ci, pos, 1, 3, 14, 9, c.call("meeting_top"))
+			_px(ci, pos, 3, 5, 4, 3, c.call("meeting_paper"))
 		"boss_desk":
-			_px(ci, pos, 0, 3, 16, 12, Color("4a1f14"))
-			_px(ci, pos, 0, 3, 16, 8, Color("6e3020"))
-			_px(ci, pos, 1, 4, 14, 1, Color("a35a38"))
+			_px(ci, pos, 0, 3, 16, 12, c.call("boss_shade"))
+			_px(ci, pos, 0, 3, 16, 8, c.call("boss_wood"))
+			_px(ci, pos, 1, 4, 14, 1, c.call("boss_light"))
 			if variant % 3 == 1:
-				_px(ci, pos, 4, 5, 6, 4, Color("111118"))
+				_px(ci, pos, 4, 5, 6, 4, c.call("boss_item"))
 		"red_chair":
-			_px(ci, pos, 2, 0, 12, 12, Color("a3101f"))
-			_px(ci, pos, 4, 2, 8, 8, Color("d61f30"))
-			_px(ci, pos, 1, 8, 3, 6, Color("7d0c17"))
-			_px(ci, pos, 12, 8, 3, 6, Color("7d0c17"))
-			_px(ci, pos, 4, 10, 8, 4, Color("c0192a"))
-			_px(ci, pos, 6, 4, 1, 1, Color("7d0c17"))
-			_px(ci, pos, 9, 4, 1, 1, Color("7d0c17"))
+			_px(ci, pos, 2, 0, 12, 12, c.call("chair"))
+			_px(ci, pos, 4, 2, 8, 8, c.call("chair_light"))
+			_px(ci, pos, 1, 8, 3, 6, c.call("chair_dark"))
+			_px(ci, pos, 12, 8, 3, 6, c.call("chair_dark"))
+			_px(ci, pos, 4, 10, 8, 4, c.call("chair_seat"))
+			_px(ci, pos, 6, 4, 1, 1, c.call("chair_dark"))
+			_px(ci, pos, 9, 4, 1, 1, c.call("chair_dark"))
 		"paper":
-			_px(ci, pos, 4, 3, 8, 10, Color("f4f1e4"))
-			_px(ci, pos, 5, 5, 6, 1, Color("8d8d99"))
-			_px(ci, pos, 5, 7, 6, 1, Color("8d8d99"))
-			_px(ci, pos, 5, 9, 4, 1, Color("8d8d99"))
+			_px(ci, pos, 4, 3, 8, 10, c.call("paper"))
+			_px(ci, pos, 5, 5, 6, 1, c.call("paper_ink"))
+			_px(ci, pos, 5, 7, 6, 1, c.call("paper_ink"))
+			_px(ci, pos, 5, 9, 4, 1, c.call("paper_ink"))
 		_:
 			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color.MAGENTA)
 
