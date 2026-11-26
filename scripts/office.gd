@@ -22,6 +22,7 @@ const Layout := preload("res://scripts/layout.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const Canteen := preload("res://scripts/canteen.gd")
+const DayEffects := preload("res://scripts/day_effects.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
@@ -179,14 +180,14 @@ func _process(delta: float) -> void:
 		var input := Vector2.ZERO
 		if not _alive(minigame):
 			input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		player.update(delta, input, map)
+		player.update(delta * DayEffects.speed_mult(), input, map)
 		var gathering: Array = map.cells_of("cafeteria") if lunch.is_open(clock()) else []
 		for employee in people:
 			if not thieves.controls(employee):
 				employee.update(delta, map, player.pos, gathering, coffee_spots)
 		life.update(delta, people)
 		_update_assistant(delta)
-		advance_time(delta)
+		advance_time(delta * DayEffects.time_mult())
 	var target := nearest()
 	prompt.text = "" if target.is_empty() or busy() \
 		else Texts.t("office.prompt", {"what": target["label"]})

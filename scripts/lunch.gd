@@ -5,6 +5,7 @@ extends RefCounted
 
 signal notify(text: String, good: bool)
 
+const DayEffects := preload("res://scripts/day_effects.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 
 var level := 0
@@ -55,6 +56,7 @@ func miss() -> void:
 	if not applies() or eaten or missed:
 		return
 	missed = true
+	DayEffects.lunch_missed()
 	GameState.count("missed_lunch")
 	lost = GameState.add_rep(Balance.LUNCH_MISS_REP)
 	notify.emit(Texts.t("summary.lunch_missed", {"n": lost}), false)
@@ -79,6 +81,7 @@ func eat(meal: String, minutes: int) -> int:
 	if not GameState.pay(cost(meal)):
 		return 0
 	eaten = true
+	DayEffects.lunch_eaten()
 	GameState.count("lunches")
 	GameState.add_suspicion(Balance.LUNCH_SUSPICION)
 	return GameState.add_rep(worth(meal))

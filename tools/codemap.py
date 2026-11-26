@@ -1,0 +1,79 @@
+"""Writes docs/CODEMAP.md: where to change what, and one line per script with its functions.
+Run from the repository root after adding or moving code:  python tools/codemap.py
+"""
+import io
+import os
+import re
+
+HEAD = '''# Карта кода
+
+Сначала эта таблица, потом поиск по имени функции. Не читай большие файлы целиком.
+Файл создаётся командой `python tools/codemap.py`; таблицу правь в `tools/codemap.py`.
+
+## Где что менять
+| Задача | Где |
+|---|---|
+| Числа баланса | `data/balance.gd` (разделы с заголовками) |
+| Тексты | `data/text_parts/<область>_ru.json` и `_en.json` поверх `data/texts_<язык>.json` |
+| Состояние забега, сохранение, понижение, повышение | `autoload/game_state.gd`, `autoload/save_manager.gd` |
+| День в офисе, кнопка действия, камера | `scripts/office.gd` (`nearest`, `interact`, `use_object`, `end_day`) |
+| Стрелки, «!», рамки, полоски над людьми | `scripts/markers.gd` |
+| Поручения и цепочки шагов | `scripts/task_manager.gd`; мини-игры `scripts/activities/`, окно `scripts/minigame.gd` |
+| Сотрудники и их ходьба | `scripts/employee.gd`, `scripts/staff.gd`, `data/staff.json` |
+| Воры / обед и столовая / расправа и подозрения | `scripts/thieves.gd` / `lunch.gd`, `canteen.gd` / `suspicion.gd` |
+| Письмо босса и колесо | `scripts/boss_letter.gd`, `roulette_logic.gd`, экран `roulette.gd` |
+| Костюмы и часы | `scripts/wardrobe.gd`, `watch_face.gd`; витрины `shop_window.gd`, `shop_wardrobe.gd` |
+| Вечерние места | `scripts/shops.gd` (что делает), `street_map.gd` (где стоит), `night_street.gd` |
+| Улица: рисунок, толпа, машины, выход с работы | `street_view.gd`, `street_facades.gd`, `street_crowd.gd`, `street_traffic.gd`, `commute.gd` |
+| Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_art.gd`, `tile_extra.gd`, `lighting.gd`, `office_alive.gd` |
+| Герой и люди на вид | `scripts/looks.gd`, `char_painter.gd`, `autoload/art.gd` |
+| Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
+| Эффекты и качество / настройки игрока | `data/effects.json`, `autoload/effects.gd` / `autoload/config.gd` |
+
+## Правила, о которые легко споткнуться
+- Экран 640×360; вид этажа и улицы увеличен вдвое (`scripts/layout.gd`, `office.to_screen`).
+- Godot запускать с `--quit-after N`; «OK» не считается, если в выводе есть `SCRIPT ERROR`.
+- Сцены меняются только через `GameState.go`.
+
+## Скрипты
+'''
+
+FOLDERS = ['autoload', 'scripts', 'scripts/activities', 'tests']
+
+
+def describe(path):
+    lines = io.open(path, encoding='utf-8').read().split('\n')
+    doc = []
+    for line in lines[:12]:
+        if line.startswith('##'):
+            doc.append(line.lstrip('# ').strip())
+        elif doc:
+            break
+    names = []
+    for line in lines:
+        match = re.match(r'(?:static )?func ([a-z]\w*)\(', line)
+        if match:
+            names.append(match.group(1))
+    return ' '.join(doc), names, len(lines)
+
+
+def main():
+    out = [HEAD]
+    for folder in FOLDERS:
+        out.append('\n### %s/\n' % folder)
+        for name in sorted(os.listdir(folder)):
+            if not name.endswith('.gd'):
+                continue
+            doc, names, length = describe(folder + '/' + name)
+            shown = ', '.join(names[:14]) + (', …' if len(names) > 14 else '')
+            line = '- **%s** (%d) — %s' % (name, length, doc[:170] if doc else '')
+            if shown and folder != 'tests':
+                line += '\n  `%s`' % shown
+            out.append(line + '\n')
+    os.makedirs('docs', exist_ok=True)
+    io.open('docs/CODEMAP.md', 'w', encoding='utf-8', newline='\n').write(''.join(out))
+    print('docs/CODEMAP.md written')
+
+
+if __name__ == '__main__':
+    main()
