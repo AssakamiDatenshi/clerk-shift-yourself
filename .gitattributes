@@ -1,0 +1,6 @@
+# the same line endings in every clone
+* text=auto eol=lf
+*.png binary
+*.wav binary
+*.ogg binary
+*.ttf binary
