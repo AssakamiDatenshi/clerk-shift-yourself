@@ -31,6 +31,7 @@ var hud: Control
 var view: OfficeView          # the floor itself
 var ui := CanvasLayer.new()   # panels and windows, above the floor and its effects
 var markers: Node2D
+var grade: ColorRect
 var camera := Vector2.ZERO
 var modal: Control          # dialog window: the day clock stops
 var minigame: Control       # work mini-game: the clock keeps running
@@ -82,7 +83,7 @@ func _ready() -> void:
 
 
 func _add_grade() -> void:
-	var grade := ColorRect.new()
+	grade = ColorRect.new()
 	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grade.position = VIEW.position
 	grade.size = VIEW.size
@@ -95,6 +96,12 @@ func _add_grade() -> void:
 	layer.layer = 1
 	add_child(layer)
 	layer.add_child(grade)
+	Effects.changed.connect(_apply_effects)
+	_apply_effects()
+
+
+func _apply_effects() -> void:
+	grade.visible = Effects.on("color_grade")
 
 
 func _alive(node: Variant) -> bool:  # may be a freed object
@@ -435,6 +442,9 @@ func _pause_menu() -> void:
 	modal = Dialog.open(self, Texts.t("office.pause_title"), "", [
 		{"text": Texts.t("office.pause_resume")},
 		{"text": Texts.t("office.pause_end_day"), "call": confirm_end_day},
+		{"text": Effects.menu_text(), "call": func():
+			Effects.toggle()
+			_pause_menu()},
 		{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")},
 	])
 

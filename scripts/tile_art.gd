@@ -20,8 +20,8 @@ static func _box(ci: CanvasItem, p: Vector2, x: float, y: float, w: float, h: fl
 
 ## Soft contact shadow at the foot of furniture.
 static func _foot(ci: CanvasItem, p: Vector2, x: float = 2, w: float = 28) -> void:
-	_r(ci, p, x, 29, w, 4, Color(0.03, 0.01, 0.08, 0.22))
-	_r(ci, p, x + 2, 33, w - 4, 1, Color(0.03, 0.01, 0.08, 0.14))
+	if Effects.on("blob_shadows"):
+		ci.draw_texture_rect(Art.shadow_texture(), Rect2(p.x + x - 2, p.y + 25, w + 4, 11), false)
 
 
 static func draw(ci: CanvasItem, tile: String, p: Vector2, level: int, variant: int) -> void:

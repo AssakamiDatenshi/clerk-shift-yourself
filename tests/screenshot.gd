@@ -12,10 +12,13 @@ func _ready() -> void:
 	Stats.path = "user://test_stats.json"
 	SaveManager.path = "user://test_run.json"
 	Stats.load_stats()
+	Effects.path = "user://test_settings.json"
 	GameState.new_run("Артур")
 	GameState.run["level"] = int(args[1])
 	GameState.run["money"] = 500
 	GameState.run["suspicion"] = 35
+	if args.size() > 4:
+		Effects.quality = args[4]
 	var scene: Node = load("res://scenes/%s.tscn" % args[0]).instantiate()
 	add_child(scene)
 	var frames := int(args[3]) if args.size() > 3 else 90

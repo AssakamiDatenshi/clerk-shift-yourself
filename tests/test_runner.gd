@@ -15,6 +15,7 @@ func _ready() -> void:
 	Stats.path = "user://test_stats.json"
 	SaveManager.path = "user://test_run.json"
 	Stats.load_stats()
+	Effects.path = "user://test_settings.json"
 	await _run()
 	SaveManager.delete_run()
 	if FileAccess.file_exists(Stats.path):
@@ -52,6 +53,7 @@ func _run() -> void:
 	await _check_floor_play()
 	await _check_finale()
 	await _check_firing()
+	await _check_effects()
 
 
 func _check_scripts() -> void:
@@ -468,7 +470,7 @@ func _check_firing() -> void:
 		check(GameState.run["rep"] == rep, "firing: a cheat key still works")
 		office._pause_menu()
 		var menu := choice_menu(office.modal)
-		check(menu.options.size() == 3, "firing: no end-of-day option in the pause menu")
+		check(menu.options.size() == 4, "firing: no end-of-day option in the pause menu")
 		menu.index = 1
 		menu.choose()
 		await frames(2)
@@ -514,3 +516,27 @@ func _check_font() -> void:
 		var glyph: Dictionary = glyphs[code]
 		check(int(glyph["top"]) + glyph["rows"].size() <= 11, "font: glyph too tall " + String.chr(code))
 	check(Art.font().get_string_size("Клерк", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 20, "font: not built")
+
+
+## Low quality switches the lights and shadows off in a running office, high brings them back.
+func _check_effects() -> void:
+	var names: Array = Effects.presets["high"].keys()
+	check(Effects.presets["low"].has_all(names), "effects: presets differ")
+	GameState.new_run("Test")
+	Effects.set_quality("high")
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	var lighting: Node = office.view.lighting
+	check(lighting.lights.size() > 10 and lighting.occluders.size() > 20, "effects: no lights")
+	check(lighting.modulate_node.visible and lighting.lights[0]["node"].shadow_enabled, "effects: high is dark")
+	Effects.toggle()
+	check(Effects.quality == "low", "effects: toggle")
+	check(not lighting.modulate_node.visible and not lighting.lights[0]["node"].visible \
+		and not lighting.occluders[0].visible, "effects: low keeps lights on")
+	Effects.load_choice()
+	check(Effects.quality == "low", "effects: choice not saved")
+	Effects.set_quality("high")
+	check(lighting.modulate_node.visible, "effects: high does not return")
+	office.queue_free()
+	await frames(2)

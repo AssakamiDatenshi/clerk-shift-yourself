@@ -11,6 +11,7 @@ config/features=PackedStringArray("4.7")
 
 Balance="*res://data/balance.gd"
 Texts="*res://autoload/texts.gd"
+Effects="*res://autoload/effects.gd"
 Stats="*res://autoload/stats.gd"
 GameState="*res://autoload/game_state.gd"
 SaveManager="*res://autoload/save_manager.gd"

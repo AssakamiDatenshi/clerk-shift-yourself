@@ -4,9 +4,9 @@ extends Node2D
 const UI := preload("res://scripts/ui.gd")
 const Dialog := preload("res://scripts/dialog.gd")
 const Shops := preload("res://scripts/shops.gd")
+const StreetView := preload("res://scripts/street_view.gd")
 
 const WIDTH := 1800.0
-const DOOR_Y := 262.0
 const REACH := 56.0
 const PLACES := [  # id, x, neon colour
 	["bar", 220.0, Color("ff3ea5")], ["watch", 420.0, Color("33e1ff")], ["cards", 620.0, Color("ffd23f")],
@@ -25,18 +25,22 @@ var prompt: Label
 var money: Label
 var toast: Label
 var toast_time := 0.0
-var overlay: Node2D
+var view := StreetView.new()
+var ui := CanvasLayer.new()
+var shade: ColorRect     # darkness of the alley
 
 
 func _ready() -> void:
-	overlay = Node2D.new()
-	overlay.draw.connect(_draw_overlay)
-	add_child(overlay)
-	UI.rect(self, Vector2.ZERO, Vector2(640, 24), Color(0.04, 0.02, 0.1, 0.85))
-	money = UI.label(self, "", Vector2(8, 4), Vector2(400, 16), 11, Color("7dff9a"))
-	UI.label(self, Texts.t("street.hint"), Vector2(220, 5), Vector2(414, 16), 9, UI.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-	prompt = UI.label(self, "", Vector2(0, 338), Vector2(640, 16), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
-	toast = UI.label(self, "", Vector2(0, 30), Vector2(640, 18), 11, Color("9dffb0"), HORIZONTAL_ALIGNMENT_CENTER)
+	add_child(view)
+	view.setup(self)
+	ui.layer = 2
+	add_child(ui)
+	shade = UI.rect(ui, Vector2(0, 24), Vector2(640, 336), Color(0, 0, 0, 0))
+	UI.rect(ui, Vector2.ZERO, Vector2(640, 24), Color(0.04, 0.02, 0.1, 0.85))
+	money = UI.label(ui, "", Vector2(8, 6), Vector2(200, 14), 11, Color("7dff9a"))
+	UI.label(ui, Texts.t("street.hint"), Vector2(180, 6), Vector2(452, 14), 9, UI.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	prompt = UI.label(ui, "", Vector2(0, 336), Vector2(640, 16), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
+	toast = UI.label(ui, "", Vector2(0, 30), Vector2(640, 18), 11, Color("9dffb0"), HORIZONTAL_ALIGNMENT_CENTER)
 	for label in [prompt, toast]:
 		UI.outline(label)
 	Sound.ambience("street")
@@ -95,8 +99,8 @@ func _process(delta: float) -> void:
 	prompt.text = ""
 	if place != "" and not busy():
 		prompt.text = Texts.t("office.prompt", {"what": Texts.t("street.places." + place)})
-	queue_redraw()
-	overlay.queue_redraw()
+	shade.color.a = clampf(dim, 0.0, 1.0)
+	view.update(delta)
 
 
 func nearby() -> String:
@@ -114,6 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action("pause"):
 		modal = Dialog.open(self, Texts.t("office.pause_title"), "", [
 			{"text": Texts.t("common.continue")},
+			{"text": Effects.menu_text(), "call": Effects.toggle},
 			{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")}])
 
 
@@ -126,80 +131,3 @@ func enter(place: String) -> void:
 		show_toast(Texts.t("street.visited"))
 	else:
 		modal = Shops.open(self, place)
-
-
-# ---------------------------------------------------------------- drawing
-
-func _draw() -> void:
-	# sky and far skyline
-	for i in 9:
-		draw_rect(Rect2(0, i * 30, 640, 30), Color("0b0626").lerp(Color("5a1760"), i / 8.0))
-	draw_circle(Vector2(540, 70), 26, Color("ffe3f1"))
-	for i in 40:
-		var star := Vector2((i * 167) % 640, 28 + (i * 71) % 100)
-		if (i + int(time * 2.0)) % 7 != 0:
-			draw_rect(Rect2(star, Vector2(2, 2)), Color(1, 1, 1, 0.6))
-	for i in 40:
-		var x := i * 56.0 - fmod(camera * 0.35, 56.0 * 40)
-		if x < -60 or x > 660:
-			continue
-		var height := 60 + (i * 47) % 100
-		draw_rect(Rect2(x, 262 - height, 50, height), Color("1a0f3d"))
-		for w in 6:
-			if (i * 3 + w) % 4 == 0:
-				draw_rect(Rect2(x + 8 + (w % 3) * 14, 272 - height + int(w / 3.0) * 16, 6, 8), Color("ffb454", 0.55))
-	# pavement and road
-	draw_rect(Rect2(0, 262, 640, 70), Color("2a2340"))
-	draw_rect(Rect2(0, 332, 640, 28), Color("12101f"))
-	draw_rect(Rect2(0, 330, 640, 3), Color("ff3ea5"))
-	for i in 12:
-		var x := fposmod(i * 70.0 - camera, 840.0) - 100.0
-		draw_rect(Rect2(x, 348, 34, 3), Color("c9c2e8", 0.5))
-	draw_set_transform(Vector2(-camera, 0))
-	var font := Art.font()
-	for place in PLACES:
-		_draw_place(place[0], place[1], place[2], font)
-	var way: String = ["down", "left", "right", "up"][dir]
-	Art.draw_character(self, pos - Vector2(16, 30), Art.hero_look(), ("walk_" if anim > 0.0 else "idle_") + way,
-		int((anim if anim > 0.0 else time * 0.4) * 7.0))
-	draw_set_transform(Vector2.ZERO)
-	# a car passes by now and then
-	var car_x := fposmod(time * 170.0, 1500.0) - 300.0
-	Art.draw_car(self, Vector2(car_x, 366), 2, "")
-
-
-func _draw_place(id: String, x: float, neon: Color, font: Font) -> void:
-	var open := is_open(id)
-	var color := neon if open else Color("55516b")
-	var glow := 0.75 + 0.25 * sin(time * 4.0 + x)
-	var sprite := Art.texture("street/" + id)
-	if sprite:
-		draw_texture(sprite, Vector2(x - sprite.get_width() / 2.0, DOOR_Y - sprite.get_height()))
-	elif id == "alley":
-		draw_rect(Rect2(x - 50, 110, 100, 152), Color("05030c"))
-		draw_rect(Rect2(x - 62, 90, 14, 172), Color("241c3d"))
-		draw_rect(Rect2(x + 48, 90, 14, 172), Color("241c3d"))
-		draw_rect(Rect2(x - 20, 236, 22, 26), Color("1d1730"))
-	else:
-		draw_rect(Rect2(x - 72, 110, 144, 152), Color("30254f") if open else Color("26223a"))
-		draw_rect(Rect2(x - 72, 110, 144, 6), color)
-		draw_rect(Rect2(x - 62, 178, 50, 56), Color(color, 0.22 * glow if open else 0.08))
-		draw_rect(Rect2(x + 12, 178, 50, 56), Color(color, 0.22 * glow if open else 0.08))
-		draw_rect(Rect2(x - 12, 212, 24, 50), Color("0d0a18"))
-		draw_rect(Rect2(x - 12, 212, 24, 3), color)
-	var title := Texts.t("street.places." + id)
-	draw_rect(Rect2(x - 54, 128, 108, 28), Color("0a0716"))
-	draw_rect(Rect2(x - 54, 128, 108, 28), Color(color, glow), false, 2.0)
-	draw_string(font, Vector2(x - 54, 150), title, HORIZONTAL_ALIGNMENT_CENTER, 108, 22, color)
-	var note := ""
-	if not open:
-		note = Texts.t("street.locked", {"s": GameState.position_name(Balance.UNLOCK_LEVEL[id])})
-	elif visited.has(id):
-		note = Texts.t("street.visited")
-	if note != "":
-		Art.draw_text(self, Vector2(x - 80, 174), note, 160, Color("d8d4ee"))
-
-
-func _draw_overlay() -> void:
-	if dim > 0.0:
-		overlay.draw_rect(Rect2(0, 24, 640, 336), Color(0, 0, 0, clampf(dim, 0.0, 1.0)))

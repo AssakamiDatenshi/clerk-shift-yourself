@@ -1,0 +1,28 @@
+{
+  "_comment": "Переключатели эффектов. default — качество по умолчанию; выбор игрока в меню запоминается. lights свет, shadows мягкие тени от стен и мебели, blob_shadows круглые тени под людьми и предметами, glow свечение неона, color_grade насыщенность этажей, flicker мерцание мониторов и ламп, particles летающие бумаги и конфетти, ui_animations плавные шкалы и мигание, transitions переходы между экранами.",
+  "default": "high",
+  "presets": {
+    "high": {
+      "lights": true,
+      "shadows": true,
+      "blob_shadows": true,
+      "glow": true,
+      "color_grade": true,
+      "flicker": true,
+      "particles": true,
+      "ui_animations": true,
+      "transitions": true
+    },
+    "low": {
+      "lights": false,
+      "shadows": false,
+      "blob_shadows": true,
+      "glow": false,
+      "color_grade": true,
+      "flicker": false,
+      "particles": false,
+      "ui_animations": false,
+      "transitions": false
+    }
+  }
+}

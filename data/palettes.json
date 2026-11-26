@@ -93,7 +93,12 @@
       "cabinet": "#99a48a",
       "cabinet_dark": "#707a63",
       "sofa": "#8dab8b",
-      "sofa_dark": "#688768"
+      "sofa_dark": "#688768",
+      "ambient": "#c2c8be",
+      "light_ceiling": "#f4f6d8",
+      "light_lamp": "#ffe7a8",
+      "light_window": "#d8f2dc",
+      "light_screen": "#b6f5c8"
     }
   },
   {
@@ -190,7 +195,12 @@
       "cabinet": "#a9bda4",
       "cabinet_dark": "#7b9280",
       "sofa": "#78b894",
-      "sofa_dark": "#528a6c"
+      "sofa_dark": "#528a6c",
+      "ambient": "#c8ced0",
+      "light_ceiling": "#fbf8e0",
+      "light_lamp": "#ffe6a0",
+      "light_window": "#d8f4ff",
+      "light_screen": "#a8ffd0"
     }
   },
   {
@@ -287,7 +297,12 @@
       "cabinet": "#7f96a4",
       "cabinet_dark": "#566a78",
       "sofa": "#2f8fa8",
-      "sofa_dark": "#1f6478"
+      "sofa_dark": "#1f6478",
+      "ambient": "#bcc8d8",
+      "light_ceiling": "#e0f2ff",
+      "light_lamp": "#ffe2a0",
+      "light_window": "#b8e4ff",
+      "light_screen": "#8cf0ff"
     }
   },
   {
@@ -384,7 +399,12 @@
       "cabinet": "#8c5a3c",
       "cabinet_dark": "#643c28",
       "sofa": "#9c2f52",
-      "sofa_dark": "#6c1c38"
+      "sofa_dark": "#6c1c38",
+      "ambient": "#c8b4ac",
+      "light_ceiling": "#ffe4c0",
+      "light_lamp": "#ffc878",
+      "light_window": "#ffb890",
+      "light_screen": "#a8e8d0"
     }
   },
   {
@@ -481,7 +501,12 @@
       "cabinet": "#a04a9c",
       "cabinet_dark": "#70306c",
       "sofa": "#e0186c",
-      "sofa_dark": "#a00c50"
+      "sofa_dark": "#a00c50",
+      "ambient": "#9886c4",
+      "light_ceiling": "#f0d0ff",
+      "light_lamp": "#ffd060",
+      "light_window": "#ff9ad8",
+      "light_screen": "#80f0ff"
     }
   }
 ]

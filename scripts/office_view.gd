@@ -4,6 +4,7 @@ extends Node2D
 
 const TileNode := preload("res://scripts/tile_node.gd")
 const ActorView := preload("res://scripts/actor_view.gd")
+const Lighting := preload("res://scripts/lighting.gd")
 const DIRS := ["down", "left", "right", "up"]
 const PICKUP_SECONDS := 0.45
 
@@ -14,6 +15,7 @@ var actors: Dictionary = {}     # employee id -> ActorView
 var assistant_actor: ActorView
 var _held := 0                  # how many papers the hero held last frame
 var _pickup := 0.0
+var lighting := Lighting.new()
 
 
 func setup(owner_office: Node) -> void:
@@ -62,6 +64,8 @@ func setup(owner_office: Node) -> void:
 	if office.assistant:
 		assistant_actor = ActorView.new()
 		sorted.add_child(assistant_actor)
+	add_child(lighting)
+	lighting.setup(map, level)
 	update(0.0)
 
 
@@ -78,6 +82,7 @@ func _papers() -> int:
 
 func update(delta: float) -> void:
 	position = (office.VIEW.position - office.camera).round()
+	lighting.update(office.time)
 	var player = office.player
 	var papers := _papers()
 	if papers > _held:

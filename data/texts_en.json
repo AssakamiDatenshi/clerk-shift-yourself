@@ -14,7 +14,10 @@
     "continue": "Continue",
     "stats": "Statistics",
     "quit": "Quit",
-    "hint": "Move: WASD or arrows. Action: E or Space. Sound: M."
+    "hint": "Move: WASD or arrows. Action: E or Space. Sound: M.",
+    "quality": "Graphics: {q}",
+    "quality_high": "high",
+    "quality_low": "low"
   },
   "name": {
     "title": "What is your name?",

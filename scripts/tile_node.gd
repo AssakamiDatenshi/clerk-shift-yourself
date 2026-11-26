@@ -16,5 +16,9 @@ func setup(name_of_tile: String, at_level: int, cell: Vector2i, tile_variant: in
 	set_meta("sort_offset", sort_offset)
 
 
+func _ready() -> void:
+	Effects.changed.connect(queue_redraw)
+
+
 func _draw() -> void:
 	Art.draw_tile(self, tile, Vector2(0, -32 + int(get_meta("sort_offset", 0))), level, variant)

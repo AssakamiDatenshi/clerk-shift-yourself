@@ -33,6 +33,7 @@ func _ready() -> void:
 	Stats.path = "user://sim_stats.json"
 	SaveManager.path = "user://sim_run.json"
 	Stats.load_stats()
+	Effects.path = "user://test_settings.json"
 	seed(12345)
 	Sound.process_mode = Node.PROCESS_MODE_DISABLED
 	print("day %d s, %d simulated days per level" % [int(Balance.DAY_SECONDS), DAYS_PER_LEVEL])

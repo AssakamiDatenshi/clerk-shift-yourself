@@ -19,6 +19,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	shadow.texture = Art.shadow_texture()
+	Effects.changed.connect(_apply)
+	_apply()
+
+
+func _apply() -> void:
+	shadow.self_modulate.a = 1.0 if Effects.on("blob_shadows") else 0.0
 
 
 ## Shows an animation of a look at a feet position. A still pose stays on its first frame.
