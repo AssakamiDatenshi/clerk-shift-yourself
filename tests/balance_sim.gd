@@ -79,7 +79,7 @@ func _report(at_level: int) -> float:
 ## Working days needed to save up for every purchase on the floors where it is sold: the salary
 ## minus an ordinary lunch, with nothing else bought.
 func _prices(salaries: Array) -> void:
-	var items: Array = [["watch", "watch", Balance.WATCH_PRICE]]
+	var items: Array = [["watch", "watch", Balance.WATCH_PRICES[1]]]
 	for group in [["cards", Balance.CARD_PRICES], ["barber", Balance.LOOK_PRICES]]:
 		for part in group[1]:
 			for tier in range(1, group[1][part].size()):

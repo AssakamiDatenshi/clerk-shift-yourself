@@ -123,13 +123,29 @@ const LUNCH_GOOD_REP := 12        # добавка за нормальный о�
 const LUNCH_WATCH_REP := 5        # бонус статуса за обед вовремя с часами
 
 # --- Магазины: цена каждой ступени (первая бесплатна, она есть со старта) ---
-const WATCH_PRICE := 350          # часы
+# Часы: модели и цена по ступени (ступень 0 — без часов)
+const WATCHES := [
+	{"id": "watch_plastic_red", "tier": 1}, {"id": "watch_plastic_blue", "tier": 1},
+	{"id": "watch_digital", "tier": 2}, {"id": "watch_calculator", "tier": 2},
+	{"id": "watch_steel", "tier": 3}, {"id": "watch_gold", "tier": 4}, {"id": "watch_chrono", "tier": 5},
+]
+const WATCH_PRICES := [0, 80, 180, 320, 560, 900]
 const CARD_PRICES := {            # визитки
 	"paper":  [0, 250, 700],      # бумага
 	"font":   [0, 220, 600],      # шрифт
 	"emboss": [0, 350, 900],      # тиснение
 }
-const SUIT_PRICES := [0, 450, 1400]  # костюмы
+# Костюмы: модели и цена по ступени (ступень 0 есть со старта)
+const SUITS := [
+	{"id": "suit_start", "tier": 0}, {"id": "suit_grey", "tier": 1}, {"id": "suit_corduroy", "tier": 1},
+	{"id": "suit_navy", "tier": 2}, {"id": "suit_pinstripe", "tier": 2}, {"id": "suit_charcoal", "tier": 3},
+	{"id": "suit_burgundy", "tier": 3}, {"id": "suit_black", "tier": 4}, {"id": "suit_white", "tier": 4},
+]
+const SUIT_PRICES := [0, 150, 300, 550, 900]
+# С какой ступенью костюма и часов можно получить повышение с каждой должности. Пока чего-то не
+# хватает, репутация не доходит до порога повышения.
+const REQUIRED_SUIT := [0, 0, 0, 0, 0]
+const REQUIRED_WATCH := [0, 0, 0, 0, 0]
 const LOOK_PRICES := {            # внешность
 	"hair":    [0, 200, 450],     # причёска
 	"glasses": [0, 260, 600],     # очки
@@ -141,7 +157,8 @@ const LOOK_PRICES := {            # внешность
 const CAR_PRICES := [0, 700, 1800, 2500]   # пешком, «Лада», немец, «Феррари»/«Ламборгини»
 const CAR_MORNING_REP := [0, 0, 0, 0]      # репутация каждое утро за машину (0 — машина только для вида)
 const CARD_REP_BONUS := 0.04      # +4% к получаемой репутации за очко визитки
-const SUIT_REP_BONUS := 0.10      # +10% за ступень костюма
+const SUIT_REP_BONUS := 0.10      # +10% за ступень костюма выше нужной для должности
+const WATCH_REP_BONUS := 0.05     # +5% за ступень часов выше нужной
 const LOOK_REP_BONUS := 0.03      # +3% за ступень причёски, очков, ухода
 
 # --- Ночная улица ---

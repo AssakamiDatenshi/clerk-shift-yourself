@@ -81,7 +81,7 @@ func float_number(text: String, at: Vector2, color: Color, rise: float = FLOAT_R
 
 
 func _hero_on_screen() -> Vector2:
-	return office.VIEW.position + office.player.pos - office.camera + Vector2(0, -16)
+	return office.to_screen(office.player.pos + Vector2(0, -16))
 
 
 ## Compares the office with the last frame and reacts to what has changed.

@@ -28,6 +28,8 @@ func _ready() -> void:
 
 func load_choice() -> void:
 	var saved := str(Config.get_value("quality"))
+	if saved == "low":  # the name of this preset in earlier versions
+		saved = "medium"
 	if presets.has(saved):
 		quality = saved
 
@@ -46,7 +48,7 @@ func set_quality(value: String) -> void:
 
 
 func toggle() -> void:
-	set_quality("low" if quality == "high" else "high")
+	set_quality("medium" if quality == "high" else "high")
 
 
 ## A new screen appears out of darkness ("transitions" effect). Input is never blocked.

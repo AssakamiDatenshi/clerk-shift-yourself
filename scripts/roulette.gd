@@ -4,6 +4,7 @@ extends Control
 const UI := preload("res://scripts/ui.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const Logic := preload("res://scripts/roulette_logic.gd")
+const Wardrobe := preload("res://scripts/wardrobe.gd")
 const SPIN_SECONDS := 4.0
 const TURNS := 5
 const CENTER := Vector2(502, 174)
@@ -44,7 +45,7 @@ func _explain() -> void:
 	UI.label(self, Texts.t("roulette.why"), Vector2(14, 116), Vector2(LEFT_WIDTH, 14), 11, UI.DIM)
 	var values: Dictionary = (GameState.run["counters"] as Dictionary).duplicate()
 	values["card"] = GameState.card_points()
-	values["suit"] = int(GameState.run["suit"])
+	values["suit"] = Wardrobe.tier("suit")
 	var y := 134.0
 	var percent := Logic.percents(share)
 	for sector in Logic.SECTORS:

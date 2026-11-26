@@ -3,6 +3,7 @@ extends RefCounted
 
 const Dialog := preload("res://scripts/dialog.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
+const Wardrobe := preload("res://scripts/wardrobe.gd")
 
 
 static func open(street: Node, place: String) -> Control:
@@ -53,14 +54,7 @@ static func _bar(street: Node) -> Control:
 
 
 static func _watch(street: Node) -> Control:
-	var have: bool = GameState.run["watch"]
-	var options: Array = []
-	if not have:
-		options.append(_purchase(street, "watch", Texts.t("street.watch_buy", {"n": Balance.WATCH_PRICE}),
-			Balance.WATCH_PRICE, func(): GameState.run["watch"] = true))
-	options.append(_back())
-	return Dialog.open(street, Texts.t("street.watch_title"),
-		Texts.t("street.watch_have" if have else "street.watch_text"), options)
+	return _wardrobe(street, "watch", "watch")
 
 
 static func _cards(street: Node) -> Control:
@@ -83,16 +77,26 @@ static func _cards(street: Node) -> Control:
 
 
 static func _atelier(street: Node) -> Control:
-	var tier: int = GameState.run["suit"]
+	return _wardrobe(street, "atelier", "suit")
+
+
+## Plain list of the models; those already owned can be put on again for free.
+static func _wardrobe(street: Node, place: String, kind: String) -> Control:
 	var options: Array = []
-	if tier + 1 < Balance.SUIT_PRICES.size():
-		var price: int = Balance.SUIT_PRICES[tier + 1]
-		options.append(_purchase(street, "atelier", Texts.t("street.atelier_buy",
-			{"item": _item("suit_items", tier + 1), "n": price}), price,
-			func(): GameState.run["suit"] = tier + 1))
+	for model in Wardrobe.models(kind):
+		var id: String = model["id"]
+		if id == Wardrobe.equipped(kind):
+			continue
+		var price := Wardrobe.price_of(kind, id)
+		options.append({"text": "%s - $%d" % [Wardrobe.title(kind, id), price], "enabled": GameState.can_pay(price),
+			"call": func():
+				if Wardrobe.wear(kind, id):
+					street.mark_visited(place)
+					Sound.play("done")})
 	options.append(_back())
-	return Dialog.open(street, Texts.t("street.atelier_title"),
-		Texts.t("street.atelier_text", {"item": _item("suit_items", tier)}), options)
+	var worn := Wardrobe.equipped(kind)
+	return Dialog.open(street, Texts.t("street.%s_title" % place),
+		"" if worn.is_empty() else Wardrobe.title(kind, worn), options)
 
 
 static func _barber(street: Node) -> Control:

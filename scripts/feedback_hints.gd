@@ -4,6 +4,7 @@ extends Control
 ## Remembered in Config under "hints_done" (needs an empty list as its default in
 ## data/settings.json to outlive the game; without it the memory lasts until the game is closed).
 
+const Wardrobe := preload("res://scripts/wardrobe.gd")
 const UI := preload("res://scripts/ui.gd")
 const MEMORY := "hints_done"
 const BOX := Rect2(483, 255, 154, 39)
@@ -105,7 +106,7 @@ func _wanted() -> String:
 	var lunch: RefCounted = office.lunch
 	# without a watch the hero learns about lunch only when his stomach tells him
 	if not learned.has("lunch") and lunch.is_open(office.clock()) and not lunch.eaten \
-			and (GameState.run["watch"] or lunch.hinted):
+			and (Wardrobe.has_watch() or lunch.hinted):
 		return "lunch"
 	if not learned.has("full_hands") and tasks.active.size() >= Balance.MAX_ACTIVE and not target.is_empty() \
 			and target["kind"] == "person" and not tasks.offer_from(target["person"].info["id"]).is_empty():

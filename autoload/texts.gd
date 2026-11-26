@@ -1,7 +1,9 @@
 extends Node
 ## All game texts come from data/texts_<language>.json.
 
-var language := "en"     # "en" or "ru", chosen in the settings (data/settings.json)
+const PARTS := "res://data/text_parts/"
+
+var language := "ru"     # "ru" or "en", chosen in the settings (data/settings.json)
 var data: Dictionary = {}
 
 
@@ -14,8 +16,24 @@ func load_language(code: String) -> void:
 	if parsed is Dictionary:
 		data = parsed
 		language = code
+		# texts of single areas lie in separate files and are laid over the main one
+		for file in DirAccess.get_files_at(PARTS):
+			if file.ends_with("_%s.json" % code):
+				var part = JSON.parse_string(FileAccess.get_file_as_string(PARTS + file))
+				if part is Dictionary:
+					_merge(data, part)
+				else:
+					push_error(PARTS + file + " is broken")
 	else:
 		push_error("data/texts_%s.json is broken" % code)
+
+
+func _merge(into: Dictionary, from: Dictionary) -> void:
+	for key in from:
+		if into.get(key) is Dictionary and from[key] is Dictionary:
+			_merge(into[key], from[key])
+		else:
+			into[key] = from[key]
 
 
 ## Switches the language and remembers it.

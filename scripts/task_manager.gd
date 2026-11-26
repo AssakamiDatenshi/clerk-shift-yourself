@@ -14,6 +14,8 @@ var late := 0
 var earned := 0            # money already paid today
 var ledger := 0            # intern money, paid only if the quota is met
 var offer_timer := 0.0
+var last_done: Dictionary = {}   # the task whose credit a thief may claim
+var _uid := 0
 
 
 func setup(at_level: int, present: Array) -> void:
@@ -87,7 +89,8 @@ func make_task(type: String, giver: String) -> Dictionary:
 			steps = [{"object": "my_desk", "game": "decision"}]
 	# the higher the floor, the tighter the deadline
 	var seconds := roundf(float(rules["time"]) * float(Balance.LEVEL_TIME_MULT[level]))
-	return {"type": type, "giver": giver, "subject": subject, "steps": steps, "step": 0,
+	_uid += 1
+	return {"uid": _uid, "type": type, "giver": giver, "subject": subject, "steps": steps, "step": 0,
 		"time": seconds, "time_left": seconds,
 		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level]), "rep": int(rules["rep"])}
 
@@ -188,6 +191,7 @@ func advance(task: Dictionary) -> void:
 
 func _complete(task: Dictionary) -> void:
 	active.erase(task)
+	last_done = task
 	done += 1
 	GameState.count("tasks")
 	GameState.count("ontime")
@@ -210,6 +214,32 @@ func _fail(task: Dictionary) -> void:
 	GameState.add_rep(Balance.LATE_REP)
 	Sound.play("fail")
 	notify.emit(text, false)
+
+
+## A thief claims the credit for the last finished task: it no longer counts for the quota
+## and its pay is taken back. Returns the task, or empty if there is nothing to claim.
+func take_credit() -> Dictionary:
+	if last_done.is_empty() or done <= 0:
+		return {}
+	var task := last_done
+	last_done = {}
+	done -= 1
+	if level == 0:
+		ledger = maxi(0, ledger - int(task["pay"]))
+	else:
+		earned = maxi(0, earned - int(task["pay"]))
+		GameState.add_money(-int(task["pay"]))
+	return task
+
+
+## A thief walks off with the papers of a task in work. Returns it, or empty.
+func steal_task() -> Dictionary:
+	var open := active.filter(func(task): return not task.get("with_assistant", false))
+	if open.is_empty():
+		return {}
+	var task: Dictionary = open.pick_random()
+	active.erase(task)
+	return task
 
 
 ## End of the day: unfinished tasks are lost, the intern is paid only for a full quota.

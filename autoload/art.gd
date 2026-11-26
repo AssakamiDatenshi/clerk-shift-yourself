@@ -91,7 +91,12 @@ var _frames: Dictionary = {}   # look signature -> SpriteFrames
 
 func hero_look() -> Dictionary:
 	var run: Dictionary = GameState.run
-	var suit := int(run.get("suit", 0))
+	# three placeholder cuts for now: cheap, decent, expensive
+	var worn: String = run.get("suit", "suit_start")
+	var suit := 0
+	for model in Balance.SUITS:
+		if model["id"] == worn:
+			suit = ceili(int(model["tier"]) / 2.0)
 	var look: Dictionary = run.get("look", {"hair": 0, "glasses": 0, "care": 0})
 	var boss := GameState.level() >= 4
 	return {

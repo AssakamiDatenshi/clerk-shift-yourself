@@ -14,7 +14,7 @@
       "shake": true,
       "flash": true
     },
-    "low": {
+    "medium": {
       "lights": false,
       "shadows": false,
       "blob_shadows": true,

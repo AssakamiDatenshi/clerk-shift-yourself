@@ -18,7 +18,11 @@ const Assistant := preload("res://scripts/assistant.gd")
 const Lunch := preload("res://scripts/lunch.gd")
 const OfficeLife := preload("res://scripts/office_life.gd")
 const GradeShader := preload("res://scripts/color_grade.gdshader")
-const VIEW := Rect2(0, 24, 480, 336)  # part of the window that shows the floor
+const Layout := preload("res://scripts/layout.gd")
+const Wardrobe := preload("res://scripts/wardrobe.gd")
+const Thieves := preload("res://scripts/thieves.gd")
+const Canteen := preload("res://scripts/canteen.gd")
+const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair"}
 
@@ -29,6 +33,7 @@ var people: Array = []
 var tasks := TaskManager.new()
 var lunch := Lunch.new()
 var life := OfficeLife.new()
+var thieves := Thieves.new()
 var coffee_spots: Array = []
 var assistant: Assistant
 var hud: Control
@@ -66,8 +71,6 @@ func _ready() -> void:
 	ui.add_child(markers)
 	prompt = UI.label(ui, "", Vector2(0, 342), Vector2(480, 16), 10, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(prompt)
-	UI.rect(ui, Vector2.ZERO, Vector2(640, 24), Color(0.05, 0.05, 0.08))
-	UI.rect(ui, Vector2(480, 24), Vector2(160, 336), Color(0.07, 0.07, 0.11))
 	tasks.setup(level, present)
 	hud = Hud.new()
 	ui.add_child(hud)
@@ -80,6 +83,7 @@ func _ready() -> void:
 		assistant = Assistant.new()
 		assistant.create(map.free_neighbours(map.spawn)[0], map)
 	Sound.ambience("office")
+	thieves.setup(self)
 	_update_camera()
 	view = OfficeView.new()
 	add_child(view)
@@ -134,14 +138,14 @@ static func clock_string(minutes: int) -> String:
 
 ## Exact time is visible only with a watch.
 func time_text() -> String:
-	if GameState.run["watch"]:
+	if Wardrobe.has_watch():
 		return clock_string(clock())
 	return Texts.t("hud.no_watch")
 
 
 func status_text() -> String:
 	var lines: Array = []
-	if lunch.applies() and GameState.run["watch"]:
+	if lunch.applies() and Wardrobe.has_watch():
 		if lunch.eaten:
 			lines.append(Texts.t("hud.lunch_done"))
 		elif lunch.is_open(clock()):
@@ -170,7 +174,8 @@ func _process(delta: float) -> void:
 		player.update(delta, input, map)
 		var gathering: Array = map.cells_of("cafeteria") if lunch.is_open(clock()) else []
 		for employee in people:
-			employee.update(delta, map, player.pos, gathering, coffee_spots)
+			if not thieves.controls(employee):
+				employee.update(delta, map, player.pos, gathering, coffee_spots)
 		life.update(delta, people)
 		_update_assistant(delta)
 		advance_time(delta)
@@ -185,6 +190,7 @@ func _process(delta: float) -> void:
 func advance_time(delta: float) -> void:
 	elapsed += delta
 	tasks.update(delta)
+	thieves.update(delta)
 	lunch.update(clock())
 	if chair_ready() and not chair_announced:
 		chair_announced = true
@@ -287,12 +293,19 @@ func _assistant_dialog() -> void:
 
 
 func _leave_office() -> void:
-	GameState.go("night_street")
+	GameState.go("commute")
 
 
 func _update_camera() -> void:
-	var limit := (map.pixel_size() - VIEW.size).max(Vector2.ZERO)
-	camera = (player.pos - VIEW.size / 2.0).clamp(Vector2.ZERO, limit).round()
+	var seen := VIEW.size / Layout.ZOOM
+	var limit := (map.pixel_size() - seen).max(Vector2.ZERO)
+	# snapped to whole pixels of the screen
+	camera = ((player.pos - seen / 2.0).clamp(Vector2.ZERO, limit) * Layout.ZOOM).round() / Layout.ZOOM
+
+
+## Where a point of the floor (in floor pixels) is on the screen.
+func to_screen(point: Vector2) -> Vector2:
+	return VIEW.position + (point - camera) * Layout.ZOOM
 
 
 # ---------------------------------------------------------------- interaction
@@ -337,6 +350,9 @@ func nearest() -> Dictionary:
 		if score < best_score:
 			best_score = score
 			best = {"kind": "object", "object": object, "label": Texts.t("office." + OBJECT_PROMPTS[object])}
+	var thief := thieves.nearest(player.pos)
+	if not thief.is_empty() and thief["score"] < best_score:
+		best = thief
 	return best
 
 
@@ -352,7 +368,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func interact(target: Dictionary) -> void:
 	if target.is_empty():
 		return
-	if target["kind"] == "assistant":
+	if target["kind"] == "thief":
+		thieves.stop(target)
+	elif target["kind"] == "assistant":
 		_assistant_dialog()
 	elif target["kind"] == "person":
 		var info: Dictionary = target["person"].info
@@ -395,33 +413,7 @@ func use_object(object: String) -> void:
 
 
 func _canteen() -> void:
-	var title := Texts.t("lunch.title")
-	var text := ""
-	if not lunch.applies():
-		text = Texts.t("lunch.intern")
-	elif lunch.eaten:
-		text = Texts.t("lunch.eaten")
-	elif not lunch.is_open(clock()):
-		text = Texts.t("lunch.closed", {"a": clock_string(Balance.LUNCH_START),
-			"b": clock_string(Balance.LUNCH_END)}) if GameState.run["watch"] else Texts.t("lunch.closed_nowatch")
-	if text != "":
-		modal = Dialog.open(self, title, text, [{"text": Texts.t("common.ok")}])
-		return
-	var good_allowed: bool = GameState.run["watch"] and lunch.punctual(clock())
-	var options: Array = [
-		{"text": Texts.t("lunch.good", {"n": Balance.LUNCH_GOOD_COST}),
-			"enabled": good_allowed and GameState.can_pay(Balance.LUNCH_GOOD_COST), "call": _eat.bind("good")},
-		{"text": Texts.t("lunch.cheap", {"n": Balance.LUNCH_CHEAP_COST}),
-			"enabled": GameState.can_pay(Balance.LUNCH_CHEAP_COST), "call": _eat.bind("cheap")},
-		{"text": Texts.t("lunch.tea"), "call": _eat.bind("tea")},
-		{"text": Texts.t("common.back")}]
-	modal = Dialog.open(self, title, Texts.t("lunch.open"), options)
-
-
-func _eat(meal: String) -> void:
-	var rep := lunch.eat(meal, clock())
-	Sound.play("done")
-	hud.toast(Texts.t("lunch.result", {"rep": "%+d" % rep}))
+	modal = Canteen.open(self)
 
 
 func start_minigame(task: Dictionary, game: String) -> void:

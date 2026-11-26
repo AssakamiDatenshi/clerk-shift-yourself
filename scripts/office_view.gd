@@ -3,6 +3,7 @@ extends Node2D
 ## the rules, this node only shows them.
 
 const TileNode := preload("res://scripts/tile_node.gd")
+const Layout := preload("res://scripts/layout.gd")
 const TileArt := preload("res://scripts/tile_art.gd")
 const ActorView := preload("res://scripts/actor_view.gd")
 const Lighting := preload("res://scripts/lighting.gd")
@@ -191,7 +192,8 @@ func _source() -> Vector2:
 
 
 func update(delta: float) -> void:
-	position = (office.VIEW.position - office.camera).round()
+	scale = Vector2.ONE * Layout.ZOOM
+	position = office.to_screen(Vector2.ZERO).round()
 	lighting.update(office.time)
 	papers.update(delta)
 	bubbles.queue_redraw()

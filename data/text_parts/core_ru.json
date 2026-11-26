@@ -1,0 +1,15 @@
+{
+  "menu": {"quality_medium": "среднее"},
+  "wardrobe": {
+    "suit": {
+      "suit_start": "дешёвый костюм", "suit_grey": "серый конторский", "suit_corduroy": "вельветовый пиджак",
+      "suit_navy": "тёмно-синяя двойка", "suit_pinstripe": "костюм в полоску", "suit_charcoal": "графитовый двубортный",
+      "suit_burgundy": "бордовый с жилетом", "suit_black": "чёрный итальянский", "suit_white": "белоснежный курортный"
+    },
+    "watch": {
+      "watch_plastic_red": "красные пластиковые", "watch_plastic_blue": "синие пластиковые",
+      "watch_digital": "электронные", "watch_calculator": "с калькулятором", "watch_steel": "стальные",
+      "watch_gold": "золотые", "watch_chrono": "дорогой хронометр"
+    }
+  }
+}

@@ -46,6 +46,8 @@ func setup(owner_office: Node) -> void:
 	office = owner_office
 	size = Vector2(640, 360)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.rect(self, Vector2.ZERO, Vector2(640, 24), Color(0.05, 0.05, 0.08))
+	UI.rect(self, Vector2(480, 24), Vector2(160, 336), Color(0.07, 0.07, 0.11))
 	UI.label(self, "%s — %s" % [GameState.run["name"], GameState.position_name()],
 		Vector2(6, 0), Vector2(0, 0), 10, UI.ACCENT)
 	UI.label(self, Texts.t("hud.day", {"n": GameState.run["day"]}), Vector2(6, 11), Vector2(0, 0), 9, UI.DIM)

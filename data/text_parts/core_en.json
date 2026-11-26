@@ -1,0 +1,15 @@
+{
+  "menu": {"quality_medium": "medium"},
+  "wardrobe": {
+    "suit": {
+      "suit_start": "cheap suit", "suit_grey": "grey office suit", "suit_corduroy": "corduroy jacket",
+      "suit_navy": "navy two-piece", "suit_pinstripe": "pinstripe suit", "suit_charcoal": "charcoal double-breasted",
+      "suit_burgundy": "burgundy with a vest", "suit_black": "black Italian suit", "suit_white": "white resort suit"
+    },
+    "watch": {
+      "watch_plastic_red": "red plastic watch", "watch_plastic_blue": "blue plastic watch",
+      "watch_digital": "digital watch", "watch_calculator": "calculator watch", "watch_steel": "steel watch",
+      "watch_gold": "gold watch", "watch_chrono": "luxury chronometer"
+    }
+  }
+}

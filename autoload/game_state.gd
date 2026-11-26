@@ -3,6 +3,7 @@ extends Node
 
 const SCENES := "res://scenes/%s.tscn"
 const Suspicion := preload("res://scripts/suspicion.gd")
+const Wardrobe := preload("res://scripts/wardrobe.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
 const TOP_CARS := ["ferrari", "lambo"]
 
@@ -63,9 +64,9 @@ func new_run(hero_name: String) -> void:
 func fresh_run(hero_name: String) -> Dictionary:
 	return {
 		"name": hero_name, "level": 0, "rep": Balance.START_REP, "money": Balance.START_MONEY, "suspicion": 0, "day": 1,
-		"relations": {}, "dead": [], "talked": [], "watch": false,
+		"relations": {}, "dead": [], "talked": [], "watch": "", "watches": [], "letter": {},
 		"card": {"paper": 0, "font": 0, "emboss": 0},
-		"suit": 0, "look": {"hair": 0, "glasses": 0, "care": 0},
+		"suit": "suit_start", "suits": ["suit_start"], "look": {"hair": 0, "glasses": 0, "care": 0},
 		"car": 0, "car_model": "",
 		"pending_kill": "", "roulette": false, "news": [], "warnings": 0,
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
@@ -87,7 +88,7 @@ func clean_name(text: String) -> String:
 ## A run read from disk, safe to play: whatever is missing (an older save) or broken is
 ## taken from a fresh run, numbers are kept inside their ranges.
 func repaired(saved: Dictionary) -> Dictionary:
-	var result: Dictionary = _filled(fresh_run(""), saved)
+	var result: Dictionary = _filled(fresh_run(""), _modern(saved))
 	result["name"] = clean_name(result["name"])
 	result["level"] = clampi(result["level"], 0, positions.size() - 1)
 	result["day"] = maxi(1, result["day"])
@@ -98,7 +99,14 @@ func repaired(saved: Dictionary) -> Dictionary:
 		result["card"][part] = clampi(result["card"][part], 0, Balance.CARD_PRICES[part].size() - 1)
 	for part in Balance.LOOK_PRICES:
 		result["look"][part] = clampi(result["look"][part], 0, Balance.LOOK_PRICES[part].size() - 1)
-	result["suit"] = clampi(result["suit"], 0, Balance.SUIT_PRICES.size() - 1)
+	for kind in Wardrobe.KINDS:
+		var known: Array = Wardrobe.models(kind).map(func(model): return model["id"])
+		var owned: Array = result[Wardrobe.OWNED[kind]].filter(func(id): return id in known)
+		if kind == "suit" and not "suit_start" in owned:
+			owned.append("suit_start")
+		result[Wardrobe.OWNED[kind]] = owned
+		if not result[kind] in owned:
+			result[kind] = "suit_start" if kind == "suit" else ""
 	result["car"] = clampi(result["car"], 0, Balance.CAR_PRICES.size() - 1)
 	if not result["car_model"] in TOP_CARS:
 		result["car_model"] = ""
@@ -110,6 +118,19 @@ func repaired(saved: Dictionary) -> Dictionary:
 	for id in relations.keys():
 		if not (relations[id] is int or relations[id] is float):
 			relations.erase(id)
+	return result
+
+
+## Saves of earlier versions kept a flag for the watch and a number for the suit.
+func _modern(saved: Dictionary) -> Dictionary:
+	var result: Dictionary = saved.duplicate(true)
+	if result.get("watch") is bool:
+		result["watches"] = ["watch_digital"] if result["watch"] else []
+		result["watch"] = "watch_digital" if result["watch"] else ""
+	if result.get("suit") is int or result.get("suit") is float:
+		var old: String = ["suit_start", "suit_navy", "suit_black"][clampi(int(result["suit"]), 0, 2)]
+		result["suits"] = ["suit_start", old]
+		result["suit"] = old
 	return result
 
 
@@ -154,7 +175,7 @@ func card_points() -> int:
 ## Status multiplies the reputation the hero earns.
 func rep_multiplier() -> float:
 	var look: Dictionary = run["look"]
-	return 1.0 + card_points() * Balance.CARD_REP_BONUS + int(run["suit"]) * Balance.SUIT_REP_BONUS 		+ (int(look["hair"]) + int(look["glasses"]) + int(look["care"])) * Balance.LOOK_REP_BONUS
+	return 1.0 + card_points() * Balance.CARD_REP_BONUS + Wardrobe.bonus() 		+ (int(look["hair"]) + int(look["glasses"]) + int(look["care"])) * Balance.LOOK_REP_BONUS
 
 
 ## Returns the reputation really added.
@@ -162,7 +183,10 @@ func add_rep(amount: int) -> int:
 	if amount > 0:
 		amount = roundi(amount * rep_multiplier())
 	var before: int = run["rep"]
-	run["rep"] = maxi(0, before + amount)
+	var after := maxi(0, before + amount)
+	if amount > 0 and not Wardrobe.missing().is_empty():
+		after = mini(after, maxi(before, Wardrobe.rep_cap()))
+	run["rep"] = after
 	return int(run["rep"]) - before
 
 

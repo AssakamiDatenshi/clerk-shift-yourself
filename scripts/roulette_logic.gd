@@ -1,6 +1,7 @@
 extends RefCounted
 ## Odds of the roulette of fate, computed from everything the player did in this run.
 
+const Wardrobe := preload("res://scripts/wardrobe.gd")
 const SECTORS := ["nothing", "demote", "fire"]
 
 
@@ -11,7 +12,7 @@ static func weights(run: Dictionary) -> Dictionary:
 		result[rule[0]] += float(run["counters"][counter]) * rule[1]
 	var card: Dictionary = run["card"]
 	result["nothing"] += (int(card["paper"]) + int(card["font"]) + int(card["emboss"])) * Balance.ROULETTE_PER_CARD
-	result["nothing"] += int(run["suit"]) * Balance.ROULETTE_PER_SUIT
+	result["nothing"] += Wardrobe.tier_of("suit", run["suit"]) * Balance.ROULETTE_PER_SUIT
 	return result
 
 

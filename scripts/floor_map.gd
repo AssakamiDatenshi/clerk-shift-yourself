@@ -7,7 +7,7 @@ const OBJECTS := {
 	"P": "plant", "E": "elevator", "C": "cafeteria", "R": "meeting_table", "W": "boss_desk",
 	"K": "red_chair", "~": "roof_edge", "O": "printer", "H": "cooler", "F": "coffee", "B": "boxes",
 	"Q": "paper_stack", "L": "lamp", "U": "cabinet", "J": "sofa", "V": "window", "N": "board", "Y": "clock",
-	"Z": "door", "I": "sign",
+	"Z": "door", "I": "sign", "X": "copier", "h": "phone", "t": "stamp_desk", "r": "reception", "n": "bin",
 }
 const GROUNDS := {".": "floor", ",": "carpet", "^": "roof_floor", ":": "parquet", ";": "marble", "=": "kitchen"}
 const WALLS := ["wall", "window", "board", "clock", "door", "sign"]  # drawn as parts of a wall

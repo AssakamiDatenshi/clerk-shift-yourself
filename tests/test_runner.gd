@@ -268,7 +268,7 @@ func _check_street() -> void:
 		if street.busy():
 			street.modal.queue_free()
 		await frames(2)
-	check(GameState.run["watch"] and GameState.run["suit"] == 1 and GameState.run["car"] == 1, "street: shopping")
+	check(GameState.run["watch"] != "" and GameState.run["suit"] != "suit_start" and GameState.run["car"] == 1, "street: shopping")
 	check(GameState.card_points() == 1 and GameState.run["pending_kill"] != "", "street: card or target")
 	street.queue_free()
 	await frames(2)
@@ -322,7 +322,7 @@ func _check_career() -> void:
 	check(not GameState.can_promote(), "career: promoted by time or money")
 	# but a card and a suit make earned reputation bigger
 	GameState.run["rep"] = 0
-	GameState.run["suit"] = 2
+	GameState.run["suit"] = "suit_black"
 	check(GameState.add_rep(10) > 10, "career: no bonus for status")
 	GameState.run["rep"] = 100
 	check(GameState.add_rep(Balance.LATE_REP) == int(Balance.LATE_REP), "career: late penalty")
@@ -340,7 +340,7 @@ func _check_floor_play() -> void:
 		GameState.new_run("Test")
 		GameState.run["level"] = level
 		GameState.run["money"] = 1000
-		GameState.run["watch"] = true
+		GameState.run["watch"] = "watch_digital"
 		var tag := "play %d: " % (level + 1)
 		var office: Node = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
@@ -577,7 +577,7 @@ func _check_font() -> void:
 ## Low quality switches the lights and shadows off in a running office, high brings them back.
 func _check_effects() -> void:
 	var names: Array = Effects.presets["high"].keys()
-	check(Effects.presets["low"].has_all(names), "effects: presets differ")
+	check(Effects.presets["medium"].has_all(names), "effects: presets differ")
 	GameState.new_run("Test")
 	Effects.set_quality("high")
 	var office: Node = load("res://scenes/office.tscn").instantiate()
@@ -589,11 +589,11 @@ func _check_effects() -> void:
 	var casting: Array = lighting.lights.filter(func(item): return item["node"].shadow_enabled)
 	check(casting.size() >= 3 and casting.size() <= 16, "effects: %d lights cast shadows" % casting.size())
 	Effects.toggle()
-	check(Effects.quality == "low", "effects: toggle")
+	check(Effects.quality == "medium", "effects: toggle")
 	check(not lighting.modulate_node.visible and not lighting.lights[0]["node"].visible \
 		and not lighting.occluders[0].visible, "effects: low keeps lights on")
 	Effects.load_choice()
-	check(Effects.quality == "low", "effects: choice not saved")
+	check(Effects.quality == "medium", "effects: choice not saved")
 	Effects.set_quality("high")
 	check(lighting.modulate_node.visible, "effects: high does not return")
 	office.queue_free()
@@ -620,7 +620,7 @@ func _check_life() -> void:
 	check(seen.has("drink") and seen.has("talk"), "life: nobody drinks or talks " + str(seen.keys()))
 	office.view.papers.burst(Vector2(100, 100), 3)
 	check(office.view.papers.items.size() >= 3, "life: no flying paper")
-	Effects.set_quality("low")
+	Effects.set_quality("medium")
 	office.view.papers.update(0.1)
 	check(office.view.papers.items.is_empty(), "life: paper flies on low quality")
 	check(GameState.run == before, "life: activities changed the run")
@@ -667,7 +667,7 @@ func _check_damaged_files() -> void:
 	run = GameState.run
 	check(run["level"] == 4 and run["day"] == 1 and run["money"] == 0 and run["suspicion"] == Balance.SUSPICION_MAX,
 		"damaged values: numbers not repaired")
-	check(run["card"]["paper"] == 2 and run["suit"] == 0 and run["car"] == 3 and run["dead"] == [] and run["news"] == []
+	check(run["card"]["paper"] == 2 and run["suit"] == "suit_start" and run["car"] == 3 and run["dead"] == [] and run["news"] == []
 		and run["relations"] == {}, "damaged values: parts not repaired")
 	for scene_name in ["morning", "office", "night_street", "roulette"]:
 		await _show(scene_name)

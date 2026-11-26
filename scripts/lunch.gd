@@ -3,6 +3,8 @@ extends RefCounted
 
 signal notify(text: String, good: bool)
 
+const Wardrobe := preload("res://scripts/wardrobe.gd")
+
 var level := 0
 var eaten := false
 var missed := false
@@ -27,7 +29,7 @@ func update(minutes: int) -> void:
 	if not applies() or eaten:
 		return
 	# without a watch the stomach reminds only when it is too late to be punctual
-	if not hinted and not GameState.run["watch"] and minutes > Balance.LUNCH_START + Balance.LUNCH_PUNCTUAL \
+	if not hinted and not Wardrobe.has_watch() and minutes > Balance.LUNCH_START + Balance.LUNCH_PUNCTUAL \
 			and minutes < Balance.LUNCH_END:
 		hinted = true
 		notify.emit(Texts.t("lunch.hint_nowatch"), false)
@@ -56,7 +58,7 @@ func eat(meal: String, minutes: int) -> int:
 	# any lunch inside the window counts as "not late"
 	var rep: int = Balance.LUNCH_REP + int({"tea": 0, "cheap": Balance.LUNCH_CHEAP_REP,
 		"good": Balance.LUNCH_GOOD_REP}[meal])
-	if GameState.run["watch"] and punctual(minutes):
+	if Wardrobe.has_watch() and punctual(minutes):
 		rep += Balance.LUNCH_WATCH_REP
 	GameState.count("lunches")
 	GameState.add_suspicion(Balance.LUNCH_SUSPICION)
