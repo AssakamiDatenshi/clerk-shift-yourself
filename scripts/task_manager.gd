@@ -9,6 +9,7 @@ var people: Array = []     # person info dictionaries present today (see staff.g
 var offers: Array = []     # waiting to be taken, one per giver
 var active: Array = []
 var done := 0
+var appeared := 0           # assignments that showed up today (for the balance simulator)
 var late := 0
 var earned := 0            # money already paid today
 var ledger := 0            # intern money, paid only if the quota is met
@@ -20,7 +21,7 @@ func setup(at_level: int, present: Array) -> void:
 	people = present
 	for _i in Balance.FIRST_OFFERS:
 		add_offer()
-	offer_timer = Balance.OFFER_INTERVAL
+	offer_timer = Balance.OFFER_INTERVAL[level]
 
 
 func person(id: String) -> Dictionary:
@@ -33,7 +34,7 @@ func person(id: String) -> Dictionary:
 func update(delta: float) -> void:
 	offer_timer -= delta
 	if offer_timer <= 0.0:
-		offer_timer = Balance.OFFER_INTERVAL
+		offer_timer = Balance.OFFER_INTERVAL[level]
 		if offers.size() < Balance.MAX_OFFERS:
 			add_offer()
 	for task in active.duplicate():
@@ -60,6 +61,7 @@ func add_offer(type: String = "", giver: String = "") -> Dictionary:
 		type = (Balance.LEVEL_TASKS[level] as Array).pick_random()
 	var task := make_task(type, giver)
 	offers.append(task)
+	appeared += 1
 	return task
 
 
@@ -83,8 +85,10 @@ func make_task(type: String, giver: String) -> Dictionary:
 		"decision":
 			subject = _random_person([giver])
 			steps = [{"object": "my_desk", "game": "decision"}]
+	# the higher the floor, the tighter the deadline
+	var seconds := roundf(float(rules["time"]) * float(Balance.LEVEL_TIME_MULT[level]))
 	return {"type": type, "giver": giver, "subject": subject, "steps": steps, "step": 0,
-		"time": float(rules["time"]), "time_left": float(rules["time"]),
+		"time": seconds, "time_left": seconds,
 		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level]), "rep": int(rules["rep"])}
 
 
@@ -112,6 +116,7 @@ func trap(giver: String) -> bool:
 	task["time"] *= Balance.TRAP_TIME_MULT
 	task["time_left"] = task["time"]
 	active.append(task)
+	appeared += 1
 	notify.emit(Texts.t("tasks.trap"), false)
 	return true
 

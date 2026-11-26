@@ -159,7 +159,7 @@ func _check_office() -> void:
 	office.use_object("sort_table")
 	check(is_instance_valid(office.minigame), "office: no sort mini-game")
 	var game: Node = office.minigame
-	for _i in Balance.SORT_DOCUMENTS:
+	for _i in int(Balance.SORT_DOCUMENTS[0]):
 		game.press(game.SORT_KEYS[game.current])
 	check(not office.tasks.active.has(sort), "office: sorting did not finish the task")
 	await frames(2)
