@@ -24,6 +24,19 @@ func load_run() -> bool:
 	return true
 
 
+## A warning given in the evening must survive quitting before the next morning:
+## it is written into the saved morning right away.
+func record_warnings(count: int) -> void:
+	if not has_save():
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		parsed["warnings"] = count
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file:
+			file.store_string(JSON.stringify(parsed, "  "))
+
+
 func delete_run() -> void:
 	if has_save():
 		DirAccess.remove_absolute(path)

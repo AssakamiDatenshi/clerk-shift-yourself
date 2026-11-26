@@ -50,6 +50,7 @@ func _run() -> void:
 	await _check_street()
 	await _check_floor_play()
 	await _check_finale()
+	await _check_firing()
 
 
 func _check_scripts() -> void:
@@ -132,7 +133,7 @@ func _check_tasks() -> void:
 		manager.take(slow)
 		manager.update(999.0)
 		check(manager.late == 1, tag + "deadline ignored")
-		while level == 0 and manager.done < Balance.INTERN_QUOTA:
+		while level == 0 and manager.done < int(Balance.DAY_QUOTA[0]):
 			var more := manager.add_offer("deliver", manager.people[2]["id"])
 			manager.take(more)
 			manager.advance(more)
@@ -445,3 +446,51 @@ func _check_palettes() -> void:
 			check(Color.html_is_valid(str(colors[key])), "palettes: bad colour %s on floor %d" % [key, level + 1])
 		if level > 0:
 			check(Art.palettes[level]["saturation"] > Art.palettes[level - 1]["saturation"], "palettes: saturation order")
+
+
+## Days below the quota give warnings; the last one fires the hero. No cheat keys remain.
+func _check_firing() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 1
+	SaveManager.save_run()
+	var fired_before := int(Stats.data["fired"])
+	for attempt in range(1, Balance.MAX_WARNINGS + 1):
+		var office: Node = load("res://scenes/office.tscn").instantiate()
+		add_child(office)
+		await frames(3)
+		var rep: int = GameState.run["rep"]
+		var key := InputEventKey.new()
+		key.keycode = KEY_F1
+		key.physical_keycode = KEY_F1
+		key.pressed = true
+		office._unhandled_input(key)
+		check(GameState.run["rep"] == rep, "firing: a cheat key still works")
+		office._pause_menu()
+		var menu := choice_menu(office.modal)
+		check(menu.options.size() == 3, "firing: no end-of-day option in the pause menu")
+		menu.index = 1
+		menu.choose()
+		await frames(2)
+		check(not office.day_over, "firing: the day ended without a confirmation")
+		menu = choice_menu(office.modal)
+		menu.index = 1
+		menu.choose()
+		await frames(2)
+		check(office.day_over and GameState.warnings() == attempt, "firing: no warning %d" % attempt)
+		check(office.fired == (attempt == Balance.MAX_WARNINGS), "firing: wrong moment %d" % attempt)
+		if attempt < Balance.MAX_WARNINGS:
+			var kept := GameState.warnings()
+			check(SaveManager.load_run() and GameState.warnings() == kept, "firing: warning lost on reload")
+		office.queue_free()
+		await frames(2)
+	check(not SaveManager.has_save() and int(Stats.data["fired"]) == fired_before + 1, "firing: run not closed")
+	# a day that meets the quota costs nothing
+	GameState.new_run("Test")
+	var good: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(good)
+	await frames(3)
+	good.tasks.done = good.quota()
+	good.end_day()
+	check(GameState.warnings() == 0 and not good.fired, "firing: punished a good day")
+	good.queue_free()
+	await frames(2)

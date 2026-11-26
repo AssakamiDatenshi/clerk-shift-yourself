@@ -63,13 +63,7 @@ func _process(delta: float) -> void:
 			"left": GameState.threshold(GameState.level() + 1) - int(run["rep"])})
 	money_label.text = Texts.t("hud.money", {"n": run["money"]})
 	time_label.text = office.time_text()
-	if GameState.level() == 0:
-		quota_label.text = Texts.t("hud.quota", {"a": tasks.done, "b": Balance.INTERN_QUOTA}) \
-			+ "   " + Texts.t("hud.ledger", {"n": tasks.ledger})
-	elif GameState.is_top():
-		quota_label.text = Texts.t("hud.boss", {"a": mini(tasks.done, Balance.BOSS_TASKS), "b": Balance.BOSS_TASKS})
-	else:
-		quota_label.text = ""
+	quota_label.text = Texts.t("hud.quota", {"a": tasks.done, "b": office.quota()})
 	for i in task_rows.size():
 		var row: Label = task_rows[i]
 		row.text = ""

@@ -68,7 +68,6 @@
     "to_next": "to {s}: {left} more",
     "promotion_ready": "enough: promotion in the morning",
     "top": "top of the ladder",
-    "boss": "Business: {a}/{b}",
     "day": "Day {n}",
     "no_watch": "working day",
     "lunch_in": "lunch in {n} min",
@@ -81,7 +80,9 @@
     "ledger": "Due: ${n}",
     "assistant_busy": "Assistant is carrying papers",
     "assistant_free": "Assistant is free",
-    "timer": "{n} s"
+    "timer": "{n} s",
+    "warnings": "Warnings: {n} of {max}",
+    "norm_today": "Today's quota: {n}. Warnings before dismissal: {max}."
   },
   "tasks": {
     "deliver": "Deliver papers: {target}",
@@ -311,15 +312,18 @@
     "shelf_nothing": "Dusty folders. You do not need them now.",
     "desk_nothing": "No work on the computer yet.",
     "meeting_nothing": "No meetings right now.",
-    "exit_title": "Elevator",
-    "exit_text": "Go home early? Unfinished tasks will be lost.",
-    "exit_yes": "Go home",
-    "exit_no": "Stay",
     "pause_title": "Pause",
     "pause_resume": "Back to work",
     "pause_quit": "Main menu (you will return to this morning)",
     "chair_locked": "The chair can wait: business first.",
-    "chair_ready": "All business is done. The chair is waiting."
+    "chair_ready": "All business is done. The chair is waiting.",
+    "pause_end_day": "End the working day",
+    "end_title": "End of the working day",
+    "end_text": "Go home now? Unfinished tasks will be lost.",
+    "end_warning": "Quota not met ({a} of {b}): you will get a warning.",
+    "end_fired": "Quota not met ({a} of {b}). This is the last warning: you will be fired.",
+    "end_yes": "End the day",
+    "end_no": "Stay"
   },
   "summary": {
     "title": "Working day {n} is over",
@@ -329,7 +333,11 @@
     "intern_ok": "Quota met - the payroll is signed.",
     "intern_fail": "Quota not met ({a} of {b}). Interns get nothing for that.",
     "lunch_missed": "Missed lunch: reputation {n}",
-    "go": "Step outside"
+    "go": "Step outside",
+    "quota_fail": "Quota not met: {a} of {b} done.",
+    "warning": "Warning {n} of {max}.",
+    "fired_title": "Dismissal",
+    "fired": "You are fired for poor work. The run is over."
   },
   "lunch": {
     "title": "Canteen",
@@ -474,7 +482,8 @@
     "roulette_soon": "Suspicion has reached its limit.",
     "promotion_soon": "You are called upstairs.",
     "go": "To work",
-    "murder_f": "ANNOUNCEMENT. {name} did not come to work and was found dead."
+    "murder_f": "ANNOUNCEMENT. {name} did not come to work and was found dead.",
+    "warnings": "Warnings for poor work: {n} of {max}."
   },
   "promotion": {
     "title": "PROMOTION",
@@ -525,8 +534,5 @@
     "helper": "{assistant} walks in, as usual.",
     "end": "THE END",
     "summary": "{name} went from intern to boss in {days} days."
-  },
-  "debug": {
-    "hint": "Debug: F1 rep, F2 +$500, F3 susp, F4 end day"
   }
 }

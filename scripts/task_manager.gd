@@ -224,7 +224,7 @@ func finish_day() -> Dictionary:
 	active.clear()
 	offers.clear()
 	var paid := earned
-	var quota_met: bool = done >= Balance.INTERN_QUOTA
+	var quota_met: bool = done >= int(Balance.DAY_QUOTA[level])
 	if level == 0:
 		if quota_met:
 			paid = ledger

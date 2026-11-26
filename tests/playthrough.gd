@@ -203,7 +203,7 @@ func _work(office: Node) -> void:
 		if not check(not tasks.active.has(task), "stuck on a task: " + str(task["type"])):
 			return
 		finished += 1
-	check(finished >= mini(TASKS_PER_DAY, Balance.INTERN_QUOTA), "could not fill a working day")
+	check(finished >= mini(TASKS_PER_DAY, int(Balance.DAY_QUOTA[0])), "could not fill a working day")
 
 
 func _evening(street: Node) -> void:

@@ -42,7 +42,7 @@ func new_run(hero_name: String) -> void:
 		"card": {"paper": 0, "font": 0, "emboss": 0},
 		"suit": 0, "look": {"hair": 0, "glasses": 0, "care": 0},
 		"car": 0, "car_model": "",
-		"pending_kill": "", "roulette": false, "news": [],
+		"pending_kill": "", "roulette": false, "news": [], "warnings": 0,
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
 	}
@@ -174,7 +174,25 @@ func start_new_day() -> void:
 	if car_rep > 0:
 		news.append(Texts.t("morning.car_rep", {"n": add_rep(car_rep)}))
 	news.append_array(Suspicion.resolve())
+	if warnings() > 0:
+		news.append(Texts.t("morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}))
 	run["news"] = news
+
+
+func warnings() -> int:
+	return int(run.get("warnings", 0))
+
+
+## Called when a working day ends below the quota. Returns true if the hero is fired:
+## the run is then recorded in the statistics and its save removed at once.
+func give_warning() -> bool:
+	run["warnings"] = warnings() + 1
+	if warnings() >= Balance.MAX_WARNINGS:
+		Stats.run_ended(run, "fired")
+		SaveManager.delete_run()
+		return true
+	SaveManager.record_warnings(warnings())
+	return false
 
 
 ## Scene that follows the morning news.

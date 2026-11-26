@@ -35,6 +35,7 @@ var prompt: Label
 var time := 0.0
 var elapsed := 0.0          # seconds of the working day
 var day_over := false
+var fired := false
 var chair_announced := false
 
 
@@ -61,6 +62,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(self)
 	tasks.notify.connect(hud.toast)
+	hud.toast(Texts.t("hud.norm_today", {"n": quota(), "max": Balance.MAX_WARNINGS}))
 	lunch.level = level
 	lunch.notify.connect(hud.toast)
 	if level >= Balance.ASSISTANT_FROM_LEVEL:
@@ -124,8 +126,10 @@ func status_text() -> String:
 			lines.append(Texts.t("hud.lunch_in", {"n": Balance.LUNCH_START - clock()}))
 	if assistant:
 		lines.append(Texts.t("hud.assistant_busy" if assistant.is_busy() else "hud.assistant_free"))
-	if debug_enabled():
-		lines.append(Texts.t("debug.hint"))
+	if level == 0:
+		lines.append(Texts.t("hud.ledger", {"n": tasks.ledger}))
+	if GameState.warnings() > 0:
+		lines.append(Texts.t("hud.warnings", {"n": GameState.warnings(), "max": Balance.MAX_WARNINGS}))
 	return "\n".join(lines)
 
 
@@ -180,13 +184,31 @@ func end_day() -> void:
 		Texts.t("summary.late", {"n": result["late"]})]
 	if level == 0:
 		lines.append(Texts.t("summary.intern_ok") if result["quota_met"] \
-			else Texts.t("summary.intern_fail", {"a": result["done"], "b": Balance.INTERN_QUOTA}))
+			else Texts.t("summary.intern_fail", {"a": result["done"], "b": quota()}))
+	elif not result["quota_met"]:
+		lines.append(Texts.t("summary.quota_fail", {"a": result["done"], "b": quota()}))
 	lines.append(Texts.t("summary.pay", {"n": result["pay"]}))
 	lines.append_array(_summary_extra())
-	var next := {"text": Texts.t("summary.go"), "call": _leave_office}
+	var title := Texts.t("summary.title", {"n": GameState.run["day"]})
+	var options: Array = [{"text": Texts.t("summary.go"), "call": _leave_office}]
 	if chair_ready():
-		next = {"text": Texts.t("tasks.chair"), "call": func(): GameState.go("ending")}
-	modal = Dialog.open(self, Texts.t("summary.title", {"n": GameState.run["day"]}), "\n".join(lines), [next])
+		options = [{"text": Texts.t("tasks.chair"), "call": func(): GameState.go("ending")}]
+	elif not result["quota_met"]:
+		fired = GameState.give_warning()
+		lines.append(Texts.t("summary.warning", {"n": GameState.warnings(), "max": Balance.MAX_WARNINGS}))
+		if fired:
+			title = Texts.t("summary.fired_title")
+			lines.append(Texts.t("summary.fired"))
+			options = [{"text": Texts.t("roulette.again"), "call": _restart},
+				{"text": Texts.t("common.to_menu"), "call": func(): GameState.go("menu")}]
+	modal = Dialog.open(self, title, "\n".join(lines), options)
+
+
+## A new run from the very bottom with the same name.
+func _restart() -> void:
+	GameState.new_run(GameState.run["name"])
+	SaveManager.save_run()
+	GameState.go("loading")
 
 
 ## The boss has done enough business to take the red chair.
@@ -295,8 +317,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pause_menu()
 	elif event.is_action("action"):
 		interact(nearest())
-	elif debug_enabled():
-		_debug_key(event.keycode)
 
 
 func interact(target: Dictionary) -> void:
@@ -317,9 +337,7 @@ func interact(target: Dictionary) -> void:
 
 func use_object(object: String) -> void:
 	if object == "elevator":
-		modal = Dialog.open(self, Texts.t("office.exit_title"), Texts.t("office.exit_text"), [
-			{"text": Texts.t("office.exit_no")},
-			{"text": Texts.t("office.exit_yes"), "call": end_day}])
+		confirm_end_day()
 		return
 	if object == "red_chair":
 		if chair_ready():
@@ -404,26 +422,26 @@ func _decide(task: Dictionary) -> void:
 func _pause_menu() -> void:
 	modal = Dialog.open(self, Texts.t("office.pause_title"), "", [
 		{"text": Texts.t("office.pause_resume")},
+		{"text": Texts.t("office.pause_end_day"), "call": confirm_end_day},
 		{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")},
 	])
 
 
-func debug_enabled() -> bool:
-	return Balance.DEBUG_KEYS and OS.is_debug_build()
+## Today's quota of finished tasks.
+func quota() -> int:
+	return int(Balance.DAY_QUOTA[level])
 
 
-## Shortcuts for the designer, only in debug builds.
-func _debug_key(key: Key) -> void:
-	match key:
-		KEY_F1:
-			if not GameState.is_top():
-				GameState.run["rep"] = GameState.threshold(GameState.level() + 1)
-		KEY_F2:
-			GameState.add_money(500)
-		KEY_F3:
-			GameState.add_suspicion(30)
-		KEY_F4:
-			end_day()
+## Leaving early (elevator or the Esc menu): warns what it will cost.
+func confirm_end_day() -> void:
+	var text := Texts.t("office.end_text")
+	if tasks.done < quota() and not chair_ready():
+		var last: bool = GameState.warnings() + 1 >= Balance.MAX_WARNINGS
+		text += "\n" + Texts.t("office.end_fired" if last else "office.end_warning",
+			{"a": tasks.done, "b": quota()})
+	modal = Dialog.open(self, Texts.t("office.end_title"), text, [
+		{"text": Texts.t("office.end_no")},
+		{"text": Texts.t("office.end_yes"), "call": end_day}])
 
 
 # ---------------------------------------------------------------- drawing
