@@ -519,11 +519,7 @@ func _check_font() -> void:
 	check(Art.font().get_string_size("Клерк", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 20, "font: not built")
 	check(is_equal_approx(Art.font().get_height(11), 11.0), "font: lines are %.1f px high" % Art.font().get_height(11))
 	# a window's text must not run into its options
-	var window: Control = load("res://scripts/dialog.gd").open(self, "Заголовок", "один
-два
-три
-четыре
-пять",
+	var window: Control = load("res://scripts/dialog.gd").open(self, "Заголовок", "один\nдва\nтри\nчетыре\nпять",
 		[{"text": "ok"}])
 	await frames(2)  # a wrapped label measures itself after its width is known
 	var labels := window.find_children("*", "Label", false, false)
