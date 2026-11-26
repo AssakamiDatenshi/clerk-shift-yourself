@@ -9,6 +9,7 @@ const Roulette := preload("res://scripts/roulette_logic.gd")
 const BossLetter := preload("res://scripts/boss_letter.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Minigame := preload("res://scripts/minigame.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
 
 var failures: Array = []
 
@@ -278,7 +279,7 @@ func choice_menu(window: Node) -> Node:
 	return window.find_children("*", "VBoxContainer", true, false)[0]
 
 
-## Walks into every place of the street and buys something.
+## Walks into every place of the street and buys something; every purchase asks first.
 func _check_street() -> void:
 	GameState.new_run("Test")
 	GameState.run["level"] = 2
@@ -286,6 +287,21 @@ func _check_street() -> void:
 	var street: Node = load("res://scenes/night_street.tscn").instantiate()
 	add_child(street)
 	await frames(3)
+	# "No" is selected first, takes no money and reopens the shop
+	street.pos.x = street.PLACES.filter(func(place): return place[0] == "bar")[0][1]
+	street.enter("bar")
+	choice_menu(street.modal).choose()
+	await frames(2)
+	check(street.busy() and street.modal.has_meta("confirm"), "street: the bar does not ask")
+	if street.busy() and street.modal.has_meta("confirm"):
+		check(choice_menu(street.modal).index == 0, "street: yes is selected first")
+		choice_menu(street.modal).choose()
+		await frames(2)
+		check(street.busy() and not street.modal.has_meta("confirm") and not street.visited.has("bar")
+			and GameState.run["money"] == 100000, "street: no does not lead back to the bar")
+		if street.busy():
+			street.modal.queue_free()
+			await frames(2)
 	for place in street.PLACES:
 		var id: String = place[0]
 		street.pos.x = place[1]
@@ -299,6 +315,17 @@ func _check_street() -> void:
 				var menu := choice_menu(street.modal)
 				menu.index = 1
 				menu.choose()
+				await frames(2)
+				check(street.busy() and street.modal.has_method("finish"), "street: no scene in the alley")
+				if street.busy() and street.modal.has_method("finish"):
+					street.modal.finish()
+			else:
+				check(street.busy() and street.modal.has_meta("confirm"), "street: no question at " + id)
+				if street.busy() and street.modal.has_meta("confirm"):
+					var ask := choice_menu(street.modal)
+					ask.index = 1
+					ask.choose()
+			await frames(2)
 			check(street.visited.has(id), "street: nothing bought at " + id)
 		street.dim = 0.0
 		if street.busy():
@@ -307,6 +334,7 @@ func _check_street() -> void:
 	check(GameState.run["watch"] != "" and GameState.run["suit"] != "suit_start" and GameState.run["car"] == 1,
 		"street: shopping")
 	check(GameState.card_points() == 1 and GameState.run["pending_kill"] != "", "street: card or target")
+	check(GameState.run["dinner"] and not GameState.run["meds_bought"].is_empty(), "street: dinner or medicine")
 	street.queue_free()
 	await frames(2)
 	GameState.run["level"] = 0
@@ -412,11 +440,14 @@ func _check_floor_play() -> void:
 		GameState.run["watch"] = "watch_digital"
 		GameState.run["watches"] = ["watch_digital"]
 		var tag := "play %d: " % (level + 1)
+		if level >= Balance.ASSISTANT_FROM_LEVEL:
+			check(Cabinet.hire(), tag + "cannot hire the assistant")
 		var office: Node = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await frames(3)
 		office.thieves.crew = []
 		check((office.assistant != null) == (level >= Balance.ASSISTANT_FROM_LEVEL), tag + "assistant presence")
+		check(not office.chair_ready(), tag + "chair open at the start")
 		var done := {}
 		for type in Balance.LEVEL_TASKS[level]:
 			if done.has(type):
@@ -452,19 +483,18 @@ func _check_floor_play() -> void:
 				/ (Balance.DAY_END - Balance.DAY_START)
 			check(office.lunch.is_open(office.clock()), tag + "lunch closed at lunch time")
 			# a colleague with an assignment in the way does not hide the open canteen
-			var counter: Vector2 = office.map.center(office.map.cells_of("cafeteria")[0])
+			var counter: Vector2i = office.map.cells_of("cafeteria")[0]
+			var beside: Array = office.map.free_neighbours(counter).filter(func(cell):
+				return office.map.center(cell).distance_to(office.map.center(counter)) <= Balance.INTERACT_RADIUS)
 			office.tasks.active.clear()
 			office.tasks.offers.clear()
 			office.tasks.add_offer("deliver", office.people[0].info["id"])
 			var home: Vector2 = office.people[0].pos
-			office.player.pos = counter + Vector2(0, 30)
+			office.player.pos = office.map.center(beside[0])
 			office.people[0].pos = office.player.pos + Vector2(10, 0)
 			check(office.nearest().get("object", "") == "cafeteria", tag + "canteen hidden by a colleague")
 			office.people[0].pos = home
-			office.use_object("cafeteria")
-			choice_menu(office.modal).choose()
-			check(office.lunch.eaten and GameState.run["counters"]["lunches"] == 1, tag + "lunch not eaten")
-			await frames(2)
+			await eat_lunch(office, tag)
 		office.queue_free()
 		await frames(2)
 	GameState.new_run("Test")
@@ -475,6 +505,28 @@ func _check_floor_play() -> void:
 	lunch.update(Balance.LUNCH_END + 1)
 	lunch.update(Balance.LUNCH_END + 2)
 	check(GameState.run["counters"]["missed_lunch"] == 1 and GameState.run["rep"] < 100, "lunch: miss")
+
+
+## Joins the queue at the counter, waits for the turn, takes the first meal and plays the
+## counter game.
+func eat_lunch(office: Node, tag: String) -> void:
+	office.use_object("cafeteria")
+	check(office.lunch_queue.has_hero() and not office.busy(), tag + "the hero is not in the queue")
+	for _i in 900:
+		if office.busy() or not office.lunch_queue.has_hero():
+			break
+		office._process(0.1)
+	check(office.busy() and is_instance_valid(office.modal), tag + "the queue never offers the menu")
+	if not office.busy():
+		return
+	choice_menu(office.modal).choose()
+	check(office.lunch.eaten and GameState.run["counters"]["lunches"] == 1, tag + "lunch not eaten")
+	await frames(2)
+	check(is_instance_valid(office.minigame), tag + "no game at the counter")
+	if is_instance_valid(office.minigame):
+		solve(office.minigame)
+	await frames(2)
+	check(not office.lunch_queue.has_hero(), tag + "the hero stays in the queue")
 
 
 ## The chair opens after enough business; the ending records the run and removes the save.
@@ -562,8 +614,20 @@ func _check_palettes() -> void:
 			check(Art.palettes[level]["saturation"] > Art.palettes[level - 1]["saturation"], "palettes: saturation order")
 
 
-## Days below the quota give warnings; the last one fires the hero. No cheat keys remain.
+## Days below the quota give warnings; the last one usually demotes and now and then fires.
+## No cheat keys remain.
 func _check_firing() -> void:
+	GameState.warning_roll = 0.99   # the demotion
+	GameState.new_run("Test")
+	GameState.run["level"] = 2
+	SaveManager.save_run()
+	for attempt in range(1, Balance.MAX_WARNINGS + 1):
+		var fired: bool = GameState.give_warning()
+		check(not fired and GameState.last_penalty == ("demoted" if attempt == Balance.MAX_WARNINGS
+			else "warning"), "firing: wrong penalty %d" % attempt)
+	check(SaveManager.load_run() and GameState.level() == 1 and GameState.warnings() == 0,
+		"firing: the demotion is not on disk")
+	GameState.warning_roll = 0.0    # the dismissal
 	GameState.new_run("Test")
 	GameState.run["level"] = 1
 	SaveManager.save_run()
@@ -598,6 +662,8 @@ func _check_firing() -> void:
 		office.queue_free()
 		await frames(2)
 	check(not SaveManager.has_save() and int(Stats.data["fired"]) == fired_before + 1, "firing: run not closed")
+	check(GameState.last_penalty == "fired", "firing: penalty not named")
+	GameState.warning_roll = -1.0
 	# a day that meets the quota costs nothing
 	GameState.new_run("Test")
 	var good: Node = load("res://scenes/office.tscn").instantiate()
@@ -726,6 +792,9 @@ func _check_damaged_files() -> void:
 	check(run.has_all(GameState.fresh_run("x").keys()), "old save: keys missing")
 	check(run["level"] == 2 and run["counters"]["tasks"] == 7 and run["counters"]["kills"] == 0, "old save: values")
 	check(not run.has("roulette") and run["letter"].get("reason", "") == "rumors", "old save: pending roulette")
+	var seed_value: int = run["seed"]
+	check(SaveManager.load_run() and GameState.run["seed"] == seed_value, "old save: the floors change on reload")
+	run = GameState.run
 	for scene_name in ["morning", "office", "night_street"]:
 		await _show(scene_name)
 	# values of the wrong kind or out of range
@@ -816,6 +885,8 @@ func _check_news() -> void:
 func _check_day_end() -> void:
 	GameState.new_run("Test")
 	GameState.run["level"] = 2
+	GameState.run["money"] = 1000
+	Cabinet.hire()
 	var office: Node = load("res://scenes/office.tscn").instantiate()
 	add_child(office)
 	await frames(3)

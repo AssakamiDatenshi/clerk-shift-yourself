@@ -31,8 +31,12 @@ var shots := ""            # folder for screenshots in the full-day mode
 var clock := 0.0           # game seconds the bot has lived: the watchdog of a day
 var fatal := false         # a day or a screen hangs: the bot gives up
 var wants_kill := false    # one elimination in the alley, as soon as it opens
+var alone := false         # measuring one floor: the red chair is walked to, not taken
+var chair_reached := false
+var avoided: Dictionary = {}  # colleague id -> until when the bot does not go to him for work
 # what the bot did, for the reports
-var tally := {"games": 0, "thieves": 0, "theft": 0, "good_lunch": 0, "cheap_lunch": 0, "tea": 0, "bought": []}
+var tally := {"games": 0, "thieves": 0, "theft": 0, "good_lunch": 0, "cheap_lunch": 0, "tea": 0, "bought": [],
+	"queued": 0, "dinners": 0, "meds": 0, "demoted": 0}
 
 
 func _ready() -> void:
@@ -54,11 +58,11 @@ func _process(delta: float) -> void:
 	# "trace" among the user arguments: where the bot is, every twenty game seconds
 	if int(clock / 20.0) != int((clock - delta) / 20.0) and OS.get_cmdline_user_args().has("trace"):
 		var state := ""
-		if current_file() == "office" and is_instance_valid(office):
+		if is_instance_valid(office):
 			state = "t=%.1f done %d plan %s modal %s mini %s pos %s over %s" % [office.elapsed, office.tasks.done,
 				plan.get("object", plan.get("person", plan.get("thief", "-"))), _window(office.modal),
 				office.minigame.mode if _window(office.minigame) else "-", office.player.pos.round(), office.day_over]
-		if current_file() == "office" and is_instance_valid(office):
+		if is_instance_valid(office):
 			state += " nearest '%s' spot %s cell %s" % [office.nearest().get("label", "-"), plan.get("spot"),
 				plan.get("cell")]
 		printerr("clock %.0f %s %s" % [clock, current_file(), state])
@@ -73,11 +77,14 @@ func remove_files() -> void:
 ## Runs the game faster than real time, unless the engine already runs fixed frames (they
 ## all have exactly the same length).
 func hurry() -> void:
+	# the first frames are uneven even with --fixed-fps
+	for _i in 20:
+		await get_tree().process_frame
 	var deltas: Array = []
-	for _i in 4:
+	for _i in 8:
 		await get_tree().process_frame
 		deltas.append(get_process_delta_time())
-	if deltas.any(func(delta): return delta != deltas[0]):
+	if deltas.any(func(delta): return not is_equal_approx(delta, deltas[0])):
 		Engine.time_scale = SPEED
 
 
@@ -98,13 +105,17 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var level := int(args[0]) if args.size() > 0 else 0
 	var days := int(args[1]) if args.size() > 1 else 2
-	if args.size() > 2:
+	if args.size() > 2 and not args[2] in ["trace"]:
 		shots = args[2]
 		await _full_day()
 		return
+	alone = true
 	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0}
 	for day in days:
 		GameState.new_run("Bot")
+		# the same floors on every run of the bot, a different one each day
+		GameState.run["seed"] = 1000 * (level + 1) + day
+		seed(GameState.run["seed"])
 		equip_for(level)
 		# enough reputation and pocket money that penalties and lunch are not cut off at zero
 		GameState.run["rep"] = GameState.threshold(level) + 20
@@ -113,6 +124,7 @@ func _run() -> void:
 		office = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await _wait(0.2)
+		chair_reached = false
 		await _play_day()
 		if fatal:
 			break
@@ -241,6 +253,7 @@ func _play_day() -> void:
 	var began := clock
 	var report := 25.0
 	plan = {}
+	avoided = {}
 	_last_move = 0.0
 	while is_instance_valid(office) and not office.day_over and not _enough() and not fatal:
 		if shots != "" and office.elapsed >= report:
@@ -258,18 +271,23 @@ func _play_day() -> void:
 		if _window(office.minigame):
 			_hold(KEY_NONE)
 			await _play_minigame(office.minigame)
+			_last_move = office.elapsed
 			continue
 		if _window(office.modal):
 			await _answer_window()
+			_last_move = office.elapsed
+			continue
+		if office.lunch_queue.has_hero():
+			await _stand_in_queue()
 			continue
 		if not _still_valid():
 			plan = _goal()
+			_last_move = office.elapsed
 			if not plan.is_empty():
 				_hold(KEY_NONE)
 				await _wait(0.2 if plan.has("thief") else ORIENT)
-			_last_move = office.elapsed
-			continue
-		if plan.is_empty():
+				continue
+		if plan.is_empty():   # nothing to do right now: always let a frame pass
 			_hold(KEY_NONE)
 			await _wait(0.25)
 			continue
@@ -288,10 +306,28 @@ func _play_day() -> void:
 				plan.get("object", plan.get("person", plan.get("thief"))), plan.get("spot"),
 				office.nearest().get("label", "-")])
 			_last_move = office.elapsed
+			if plan.has("offer"):   # somebody else is in the way: leave that colleague for a while
+				avoided[plan["person"]] = office.elapsed + 8.0
 			plan = {}
 			continue
 		await _go(plan)
 	_hold(KEY_NONE)
+
+
+## In the lunch queue the hero is walked along the line: no movement keys. The action button
+## still catches a thief or serves a colleague a task points at.
+func _stand_in_queue() -> void:
+	_hold(KEY_NONE)
+	plan = {}
+	var kind: String = office.nearest().get("kind", "")
+	if kind == "thief" or kind == "person":
+		await _wait(0.15 if kind == "thief" else REACT)
+		if is_instance_valid(office) and office.lunch_queue.has_hero() and not office.busy() \
+				and office.nearest().get("kind", "") == kind:
+			await _tap(KEY_E)
+			tally["thieves"] += int(kind == "thief")
+	await get_tree().process_frame
+	_last_move = office.elapsed
 
 
 ## Plays the open mini-game with real keys at a human pace. A key whose moment has just come
@@ -358,9 +394,10 @@ func _employee(id: String) -> RefCounted:
 	return null
 
 
-## A subclass can stop the day before it ends (see debug_run.gd).
+## A subclass can stop the day before it ends (see debug_run.gd). A single floor ends at the
+## red chair: taking it would leave the floor for the ending.
 func _enough() -> bool:
-	return false
+	return chair_reached
 
 
 ## The thief who is stealing right now, or "".
@@ -369,6 +406,20 @@ func _thief_at_work() -> String:
 		if thief["phase"] == Thieves.STEAL:
 			return thief["who"].info["id"]
 	return ""
+
+
+## Walks to a thing and presses the action button; true once a window has opened.
+func walk_to(object: String) -> bool:
+	var goal := _step_goal({"step": 0, "steps": [{"object": object}]}, office.map.cell_of(office.player.pos))
+	var began := clock
+	while not office.busy():
+		if clock - began > 30.0:
+			give_up("cannot walk to " + object)
+			return false
+		await _go(goal)
+	_hold(KEY_NONE)
+	await _wait(0.2)
+	return true
 
 
 ## Where to go now: {"cell"} plus what the action button should hit there.
@@ -400,6 +451,8 @@ func _goal() -> Dictionary:
 		var nearest_time := INF
 		var offer_goal: Dictionary = {}
 		for offer in office.tasks.offers:
+			if float(avoided.get(offer["giver"], 0.0)) > office.elapsed:
+				continue
 			var giver := _employee(offer["giver"])
 			var seconds := _seconds(here, office.map.cell_of(giver.pos))
 			# people sit on blocked cells: estimate from the free cell next to them
@@ -415,8 +468,11 @@ func _goal() -> Dictionary:
 	return fallback if best.is_empty() else best
 
 
+## Time to go and join the queue (not while standing in it).
 func _lunch_waits() -> bool:
-	return office.lunch.is_open(office.clock()) and not office.lunch.eaten
+	if office.lunch.is_open(office.clock()) and office.lunch_queue.line.is_empty() and not fatal:
+		give_up("floor %d: the canteen has no place for a queue" % [office.level + 1])
+	return office.lunch_queue.can_join()
 
 
 func _still_valid() -> bool:
@@ -444,7 +500,7 @@ func _step_goal(task: Dictionary, from: Vector2i) -> Dictionary:
 	if step.has("person"):
 		return {"cell": office.map.cell_of(_employee(step["person"]).pos), "person": step["person"]}
 	var cells: Array = office.map.cells_of(step["object"]).filter(
-		func(cell): return not office.map.path_to(from, cell).is_empty())
+		func(cell): return not office.cabinet.hidden(cell) and not office.map.path_to(from, cell).is_empty())
 	if cells.is_empty():
 		give_up("floor %d: no way from %s to %s" % [office.level + 1, from, step["object"]])
 		return {"cell": from, "object": step["object"]}
@@ -470,6 +526,8 @@ func _in_reach(goal: Dictionary) -> bool:
 		return target["kind"] == "thief" and target["person"].info["id"] == goal["thief"]
 	if goal.has("person"):
 		return target["kind"] == "person" and target["person"].info["id"] == goal["person"]
+	if goal["object"] == "cafeteria" and target["kind"] == "queue":
+		return true   # the end of the line is as good as the counter
 	return target["kind"] == "object" and target["object"] == goal["object"]
 
 
@@ -482,32 +540,60 @@ func _spot_for(goal: Dictionary) -> Dictionary:
 
 
 ## Where to stand: {"cell", "point"} of the shortest walk from which the button picks the
-## goal. A seated colleague next to another one, or next to furniture that a task is waiting
-## at, has to be approached from a side where the button picks the right one.
+## goal. Every free point within reach of the target is a candidate: a seated colleague next
+## to another one, or next to furniture that a task is waiting at, has to be approached from a
+## side where the button picks the right one.
 func _spot(goal: Dictionary) -> Dictionary:
 	var here: Vector2i = office.map.cell_of(office.player.pos)
-	var best := {"cell": goal["cell"], "point": office.map.center(goal["cell"])}
-	var shortest := INF
-	# any cell of the thing will do: another piece may have the better side
-	var targets: Array = office.map.cells_of(goal["object"]) if goal.has("object") else [goal["cell"]]
-	for target in targets:
-		var around: Array = office.map.free_neighbours(target)
-		if not office.map.is_solid(target):
-			around.push_front(target)
-		for cell in around:
+	var centers: Array = []
+	if goal.has("object"):   # any cell of the thing will do: another piece may have the better side
+		# the few nearest pieces are enough (an archive has dozens of shelves)
+		var near: Array = []
+		for cell in office.map.cells_of(goal["object"]):
 			var length: int = office.map.path_to(here, cell).size()
-			if length == 0 or length >= shortest:
-				continue
-			var lean := Vector2(target - cell)
-			var aside := Vector2(lean.y, lean.x)
-			for shift in [lean * 7.0, Vector2.ZERO, lean * 7.0 + aside * 6.0, lean * 7.0 - aside * 6.0,
-					aside * 6.0, -aside * 6.0]:
-				var point: Vector2 = office.map.center(cell) + shift - Vector2(0, 4)
-				if office.map.rect_free(Rect2(point + Vector2(-9, 0), Vector2(18, 12))) and _would_reach(goal, point):
-					shortest = length
-					best = {"cell": cell, "point": point}
-					break
-	return best
+			if length > 0 and not office.cabinet.hidden(cell):
+				near.append([length, office.map.center(cell)])
+		near.sort_custom(func(a, b): return a[0] < b[0])
+		centers = near.slice(0, 4).map(func(entry): return entry[1])
+	else:
+		centers.append(_employee(goal.get("person", goal.get("thief", ""))).pos)
+	var lengths := {}
+	var candidates: Array = []   # [cost, point, cell]
+	for center in centers:
+		for y in range(-7, 8):
+			for x in range(-7, 8):
+				var point: Vector2 = center + Vector2(x, y) * 6.0
+				if point.distance_to(center) > Balance.INTERACT_RADIUS - 1.0 \
+						or not office.map.rect_free(Rect2(point + Vector2(-9, 0), Vector2(18, 12))):
+					continue
+				var cell: Vector2i = office.map.cell_of(point)
+				if not lengths.has(cell):
+					lengths[cell] = office.map.path_to(here, cell).size()
+				if lengths[cell] == 0:
+					continue
+				candidates.append([lengths[cell] * 100.0 + point.distance_to(office.map.center(cell)), point, cell])
+	candidates.sort_custom(func(a, b): return a[0] < b[0])
+	var fallback := {}
+	for candidate in candidates:
+		if not _would_reach(goal, candidate[1]):
+			continue
+		var found := {"cell": candidate[2], "point": candidate[1]}
+		# best a point that still works when the walk ends a few pixels beside it
+		if _reaches_around(goal, candidate[1], 6.0):
+			return found
+		if fallback.is_empty():
+			fallback = found
+	if not fallback.is_empty():
+		return fallback
+	# nowhere right now: walk up to the target and look again as people move
+	return {"cell": goal["cell"], "point": office.map.center(goal["cell"])}
+
+
+## Does the button pick the goal at the point and a few pixels around it? A walk made of key
+## presses does not end on an exact pixel.
+func _reaches_around(goal: Dictionary, at: Vector2, margin: float) -> bool:
+	return [Vector2.ZERO, Vector2(margin, 0), Vector2(-margin, 0), Vector2(0, margin), Vector2(0, -margin)].all(
+		func(shift): return _would_reach(goal, at + shift))
 
 
 func _would_reach(goal: Dictionary, at: Vector2) -> bool:
@@ -524,6 +610,10 @@ func _would_reach(goal: Dictionary, at: Vector2) -> bool:
 func _go(goal: Dictionary) -> void:
 	if _in_reach(goal):
 		_hold(KEY_NONE)
+		if alone and goal.has("chair"):
+			chair_reached = true
+			print("  the red chair is reached at t=%.0f with %d tasks done" % [office.elapsed, office.tasks.done])
+			return
 		await _wait(0.15 if goal.has("thief") else REACT)
 		if is_instance_valid(office) and _in_reach(goal) and not office.day_over:
 			var caught: bool = goal.has("thief")
@@ -543,19 +633,42 @@ func _go(goal: Dictionary) -> void:
 			# stand slightly above the centre so the feet stay inside the cell
 			point = path[1] - Vector2(0, 4)
 	var offset: Vector2 = point - office.player.pos
-	if offset.length() < 4.0:
+	# one frame of walking: nothing closer than that can be aimed at
+	var step: float = maxf(4.0, Balance.PLAYER_SPEED * get_process_delta_time() + 1.0)
+	if here == spot["cell"] and offset.length() < step:
 		# arrived and still out of reach (somebody moved): look again
 		goal.erase("spot")
 		_hold(KEY_NONE)
 		await get_tree().process_frame
 		return
-	if absf(offset.x) > absf(offset.y):
+	var sideways := absf(offset.x) > absf(offset.y)
+	if here != spot["cell"]:
+		# first get into line with the way, so that no corner of the furniture is in it
+		var way: Vector2i = office.map.cell_of(point + Vector2(0, 4)) - here
+		if way.x != 0 and absf(offset.y) > step:
+			sideways = false
+		elif way.y != 0 and absf(offset.x) > step:
+			sideways = true
+	if absf(offset.y) < step * 0.5:
+		sideways = true
+	elif absf(offset.x) < step * 0.5:
+		sideways = false
+	# a corner in the way: the other direction first
+	if not _step_free(sideways, offset, step) and _step_free(not sideways, offset, step):
+		sideways = not sideways
+	if sideways:
 		_hold(KEY_RIGHT if offset.x > 0 else KEY_LEFT)
 	else:
 		_hold(KEY_DOWN if offset.y > 0 else KEY_UP)
-	if OS.get_cmdline_user_args().has("dbg") and office.elapsed - _last_move > 2.8:
-		printerr("   pos %s point %s here %s spot %s held %s" % [office.player.pos, point, here, spot, held.keys()])
 	await get_tree().process_frame
+
+
+## Is there room for one step of the hero along the given axis?
+func _step_free(sideways: bool, offset: Vector2, step: float) -> bool:
+	var way := Vector2(signf(offset.x), 0) if sideways else Vector2(0, signf(offset.y))
+	if way == Vector2.ZERO:
+		return false
+	return office.map.rect_free(Rect2(office.player.pos + way * (step - 1.0) + Vector2(-9, 0), Vector2(18, 12)))
 
 
 # ---------------------------------------------------------------- the evening
@@ -592,6 +705,13 @@ func street_walk(street: Node, place: String) -> bool:
 	return true
 
 
+## Answers "yes" if a purchase asks for it: "no" is selected first.
+func say_yes(street: Node) -> void:
+	await _wait(0.2)
+	if _window(street.modal) and street.modal.has_meta("confirm"):
+		await choose_line(street, 1)
+
+
 ## Walks to a place and opens its window.
 func street_enter(street: Node, place: String) -> bool:
 	if not await street_walk(street, place):
@@ -626,6 +746,7 @@ func buy_model(street: Node, kind: String, id: String) -> bool:
 		await _tap(KEY_RIGHT)
 	var money: int = GameState.run["money"]
 	await choose_line(street, 0)
+	await say_yes(street)
 	await _wait(0.2)
 	await street_leave(street)
 	if Wardrobe.equipped(kind) != id:
@@ -670,6 +791,12 @@ func _evening(street: Node) -> void:
 		errands.append(["cars", "option", 0])
 	if wants_kill and street.is_open("alley") and Suspicion.can_eliminate(GameState.level()):
 		errands.append(["alley", "kill", 0])
+	if street.is_open("food") and spare >= Balance.DINNER_COST:
+		spare -= Balance.DINNER_COST
+		errands.append(["food", "dinner", 0])
+	if int(tally["meds"]) == 0 and street.is_open("pharmacy") and spare >= int(Balance.MED_PRICES["vitamins"]):
+		spare -= int(Balance.MED_PRICES["vitamins"])
+		errands.append(["pharmacy", "med", 2])
 	var order := {}
 	for entry in street.PLACES:
 		order[entry[0]] = entry[1]
@@ -680,11 +807,18 @@ func _evening(street: Node) -> void:
 		match errand[1]:
 			"watch", "suit":
 				await buy_model(street, errand[1], errand[2])
-			"pay", "option":
+			"pay", "option", "dinner", "med":
 				if await street_enter(street, errand[0]):
+					var before: int = GameState.run["money"]
 					await choose_line(street, errand[2])
+					await say_yes(street)
 					await _wait(0.2)
 					await street_leave(street)
+					var paid := int(GameState.run["money"]) < before
+					if errand[1] == "dinner":
+						tally["dinners"] += int(paid)
+					elif errand[1] == "med":
+						tally["meds"] += int(paid)
 			"kill":
 				if await street_enter(street, "alley"):
 					var targets: Array = Suspicion.targets(GameState.level())
@@ -696,7 +830,9 @@ func _evening(street: Node) -> void:
 					await choose_line(street, line)
 					await _wait(0.2)
 					await choose_line(street, 1)   # yes
-					await _wait(2.0)
+					await _wait(1.0)
+					await _tap(KEY_E)              # the scene is skipped
+					await _wait(1.0)
 					await street_leave(street)
 					if str(GameState.run["pending_kill"]).is_empty():
 						give_up("alley: the target was not chosen")

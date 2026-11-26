@@ -9,6 +9,7 @@ const Staff := preload("res://scripts/staff.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const TaskManager := preload("res://scripts/task_manager.gd")
 const Minigame := preload("res://scripts/minigame.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const KEYCODES := {"move_left": KEY_LEFT, "move_up": KEY_UP, "move_right": KEY_RIGHT, "move_down": KEY_DOWN,
 	"action": KEY_E, "pause": KEY_ESCAPE}
@@ -360,6 +361,9 @@ func _start(type: String) -> Dictionary:
 
 func _check_interruptions() -> void:
 	await _new_office(2, ["report", "meeting", "copier", "phone"])
+	GameState.run["money"] = 1000
+	check(Cabinet.hire(), "assistant: cannot be hired")
+	office.cabinet.sync_assistant()
 	# Esc closes the window, the task stays and can be started again; the day goes on
 	var task := await _start("report")
 	var elapsed: float = office.elapsed

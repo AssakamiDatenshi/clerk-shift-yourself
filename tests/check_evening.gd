@@ -260,6 +260,15 @@ func _office() -> void:
 	await _frames(3)
 
 
+## Every purchase asks first, with "no" selected.
+func _say_yes(street: Node) -> void:
+	await _frames(5)
+	check(street.busy() and street.modal.has_meta("confirm"), "no question before the purchase")
+	await _key(KEY_S)
+	await _key(KEY_E)
+	await _frames(5)
+
+
 func _street() -> void:
 	GameState.new_run("Артур")
 	GameState.run["level"] = 2
@@ -281,9 +290,11 @@ func _street() -> void:
 		await _shot("shop_" + place)
 		if place == "food":
 			await _key(KEY_E)
+			await _say_yes(street)
 			check(GameState.run["dinner"] and street.visited.has("food") and not street.busy(), "dinner")
 		else:
 			await _key(KEY_E)
+			await _say_yes(street)
 			check(DayEffects.bought("sedative") and street.busy(), "pharmacy: first purchase")
 			await _frames(30)
 			await _shot("shop_pharmacy_after")

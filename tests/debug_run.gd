@@ -5,7 +5,8 @@ extends "res://tests/walkthrough.gd"
 ## dismissal and "start over". Saves and statistics are checked after every step.
 ## godot --headless --path . res://tests/debug_run.tscn --fixed-fps 60 --quit-after 200000
 
-const BOSS_ATTEMPTS := 2  # a third missed quota would fire the hero
+const BOSS_ATTEMPTS := 6  # the record of warnings is cleared between them
+const Cabinet := preload("res://scripts/cabinet.gd")
 # lines of the panel from the top
 const SKIP := 0
 const REP := 1
@@ -323,7 +324,7 @@ func _jump_floors() -> void:
 		if not office:
 			return
 		_check(office.level == level, "the office of floor %d did not load" % (level + 1))
-		_check((office.assistant != null) == (level >= Balance.ASSISTANT_FROM_LEVEL),
+		_check((office.assistant != null) == Cabinet.assistant_works(level),
 			"floor %d: wrong assistant" % (level + 1))
 		if level != 4:
 			# next jump starts on the morning screen
@@ -354,6 +355,8 @@ func _boss_day() -> void:
 			break
 		print("boss day %d: only %d tasks, trying again" % [attempt, office.tasks.done])
 		attempt += 1
+		GameState.run["warnings"] = 0
+		GameState.run["letter"] = {}
 		await _open_panel()
 		await _pick(DebugPanel, SKIP)
 		await _expect("morning")

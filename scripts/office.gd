@@ -276,7 +276,9 @@ func _restart() -> void:
 
 ## The boss has done enough business to take the red chair.
 func chair_ready() -> bool:
-	return GameState.is_top() and tasks.done >= Balance.BOSS_TASKS
+	# the level of this floor, not of the run: the chair only exists up here
+	return level >= GameState.positions.size() - 1 and tasks.done >= Balance.BOSS_TASKS \
+		and not map.cells_of("red_chair").is_empty()
 
 
 func _summary_extra() -> Array:

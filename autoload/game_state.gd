@@ -159,6 +159,11 @@ func _modern(saved: Dictionary) -> Dictionary:
 	if roulette is bool and roulette and (not letter is Dictionary or letter.is_empty()):
 		result["letter"] = {"reason": "rumors"}
 	result.erase("roulette")
+	# A save without a seed must build the same floors on every load, also before the next
+	# morning writes the seed down: it is derived from something the run never changes.
+	var seed_value: Variant = result.get("seed")
+	if not (seed_value is int or seed_value is float):
+		result["seed"] = str(result.get("name", "")).hash()
 	return result
 
 

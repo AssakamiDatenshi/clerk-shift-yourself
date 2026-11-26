@@ -266,7 +266,8 @@ func _check_rush(level: int, run_seed: int) -> void:
 	for employee in office.people:
 		walkers[employee] = employee.walker
 		homes[employee] = employee.pos
-	office.player.pos = office.map.center(office.map.spawn)
+	# far from everybody: a colleague with business for an idle hero rightly waits beside him
+	office.player.pos = Vector2(-1000, -1000)
 	_at(Balance.LUNCH_START)
 	step()
 	check(queue.members.size() == _colleagues().size(), tag + "not everybody was called")

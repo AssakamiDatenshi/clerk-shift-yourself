@@ -37,7 +37,7 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (476) — State of the current run and the rules that change it.
+- **game_state.gd** (481) — State of the current run and the rules that change it.
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -45,7 +45,7 @@
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, mute_text, volume_text, play, ambience, stream`
 - **stats.gd** (112) — Run statistics. They survive failures and new games.
   `defaults, load_stats, save_stats, run_started, reached_level, demoted, run_ended`
-- **texts.gd** (70) — All game texts come from data/texts_<language>.json.
+- **texts.gd** (71) — All game texts come from data/texts_<language>.json.
   `load_language, set_language, raw, balance_args, t`
 
 ### scripts/
@@ -117,7 +117,7 @@
   `setup, find_line, point_at, tail_distance, tail_point, controls, update, can_join, has_hero, ahead, join, leave, take_escape, choose, …`
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
-- **markers.gd** (279) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
+- **markers.gd** (286) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
 - **menu.gd** (68) — The title screen: the logo over the living night city and the main menu.
 - **minigame.gd** (215) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
@@ -128,7 +128,7 @@
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (215) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
   `setup`
-- **office.gd** (563) — One working day on an office floor.
+- **office.gd** (565) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, to_screen, nearest, interact, …`
 - **office_alive.gd** (68) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -140,7 +140,7 @@
   `update, burst`
 - **pixel_font.gd** (106) — Builds a crisp bitmap font from assets/fonts/pixel_font.txt.
   `glyphs, build`
-- **player.gd** (44) — The hero: four-direction movement with simple tile collisions.
+- **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
 - **promotion.gd** (142) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
 - **reprisal.gd** (373) — The reprisal in the alley, shown as a short scene over the street: the one who walks in, the one who follows, their shadows on the brick wall, the blow only as a shadow a
@@ -229,18 +229,18 @@
 ### tests/
 - **balance_sim.gd** (635) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, lunch, thieves - and whole careers with 
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
-- **check_characters.gd** (282) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
-- **check_evening.gd** (330) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
+- **check_characters.gd** (287) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
+- **check_evening.gd** (341) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
 - **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
-- **check_lunch.gd** (547) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
+- **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -
 - **check_rules.gd** (658) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
 - **check_ui.gd** (222) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (95) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
-- **check_work.gd** (606) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
-- **debug_run.gd** (454) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
-- **playthrough.gd** (542) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
+- **check_work.gd** (610) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
+- **debug_run.gd** (457) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
+- **playthrough.gd** (643) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (951) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
-- **walkthrough.gd** (769) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree
+- **test_runner.gd** (1022) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **walkthrough.gd** (905) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

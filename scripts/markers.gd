@@ -264,6 +264,8 @@ func _corners(rect: Rect2, color: Color) -> void:
 
 ## A thick pulsing arrow with a dark and a white rim, so that it reads on every floor.
 func _arrow(tip: Vector2, way: Vector2, pulse: float) -> void:
+	if way.is_zero_approx():
+		return
 	var size := 0.92 + 0.22 * pulse
 	var side := way.orthogonal()
 	var shape := PackedVector2Array()
@@ -275,4 +277,9 @@ func _arrow(tip: Vector2, way: Vector2, pulse: float) -> void:
 		draw_circle(corner, 4.0, OUTLINE)
 	draw_polyline(ring, OUTLINE, 8.0)
 	draw_polyline(ring, Color.WHITE, 3.5)
-	draw_colored_polygon(shape, ARROW.lerp(ARROW_HOT, pulse))
+	# the fill as two convex pieces: the outline as one polygon fails to triangulate at some
+	# angles (its collinear points), and then the arrow is drawn empty
+	var fill := ARROW.lerp(ARROW_HOT, pulse)
+	draw_colored_polygon(PackedVector2Array([shape[0], shape[1], shape[6]]), fill)
+	var back := way * 1.5 * size   # the shaft reaches a little into the head: no seam
+	draw_colored_polygon(PackedVector2Array([shape[2] + back, shape[3], shape[4], shape[5] + back]), fill)

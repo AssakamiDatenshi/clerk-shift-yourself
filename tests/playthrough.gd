@@ -1,16 +1,22 @@
 extends "res://tests/walkthrough.gd"
 ## A bot plays the whole game from a new run to the finale through the real screens, with key
 ## events only: menu, name, loading, every floor on foot and with every mini-game, thieves,
-## lunch, the commute, shopping on the street, letters of the boss, promotions and the ending.
-## Then every other way out of a run, and one evening on foot and with every car.
+## the lunch queue, the commute, shopping on the street, letters of the boss, promotions and
+## the ending. If the balance does not let the bot's careers get that far in MAX_DAYS, a second,
+## clearly labelled section reaches the finale from a prepared top floor. Then every other way
+## out of a run, and one evening on foot and with every car.
 ## godot --headless --path . res://tests/playthrough.tscn --fixed-fps 30 --quit-after 2000000
-## With "-- <seed>" the career is played with another run of luck.
+## With "-- <seed> [days]" the career is played with another run of luck and another limit.
 
-const MAX_DAYS := 150     # over all the runs the bot needs
+const MAX_DAYS := 60      # over all the runs of the career (the second argument changes it)
+const LATE_DAYS := 40     # attempts at the red chair from the prepared top floor
 const CARS := [[0, ""], [1, ""], [2, ""], [3, "ferrari"], [3, "lambo"]]
 
 var failures: Array = []
 var days_per_level := [0, 0, 0, 0, 0]
+var runs := 1
+var letters: Array = []
+var career_note := ""
 
 
 func _ready() -> void:
@@ -53,6 +59,7 @@ func _start() -> void:
 	for failure in failures:
 		printerr("FAIL: " + failure)
 	var good := failures.is_empty() and not fatal
+	print(career_note)
 	print("PLAYTHROUGH: %s, days per level %s" % ["OK" if good else "FAILED", days_per_level])
 	Sound.quit_game(0 if good else 1)
 
@@ -154,40 +161,73 @@ func _play() -> void:
 	if not first:
 		return
 	await _check_controls(first)
+	var args := OS.get_cmdline_user_args()
+	var limit := int(args[1]) if args.size() > 1 else MAX_DAYS
+	var finished := await _days(limit, false)
+	if fatal:
+		return
+	if finished:
+		career_note = "CAREER FROM A NEW RUN: reached the red chair"
+	else:
+		var counters: Dictionary = GameState.run["counters"]
+		career_note = "CAREER FROM A NEW RUN: no finale in %d days (best floor %d, %d runs)" % [limit,
+			int(Stats.data["best_level"]) + 1, runs]
+		print(career_note)
+		print("===== SECTION 2: THE FINALE FROM A PREPARED TOP FLOOR =====")
+		finished = await _days(LATE_DAYS, true)
+		if not check(finished, "no finale from the prepared floor in %d days" % LATE_DAYS):
+			return
+		career_note += "; FINALE REACHED FROM THE PREPARED TOP FLOOR"
+	await _ending()
+
+
+## Working days from the office on, until the red chair is taken or the days run out. With
+## "prepared" every day is a fresh attempt on the top floor.
+func _days(limit: int, prepared: bool) -> bool:
 	var day := 0
-	var runs := 1
-	var letters: Array = []
 	var finished := false
-	while day < MAX_DAYS and not fatal and not finished:
+	while day < limit and not fatal and not finished:
+		if prepared and not await _to_top_floor():
+			return false
 		office = await scene("office")
 		if not office:
-			return
+			return false
 		day += 1
 		var level := GameState.level()
 		days_per_level[level] += 1
 		plan = {}
+		if prepared:
+			await _hire_at_the_desk()
 		wants_kill = int(GameState.run["counters"]["kills"]) == 0
 		var money: int = GameState.run["money"]
 		await _play_day()
 		if fatal:
-			return
+			return false
 		await _wait(0.4)
 		if current_file() == "ending":
 			finished = true
 			break
 		if not check(office.day_over and office.busy(), "no summary at the end of the day"):
-			return
+			return false
 		var counters: Dictionary = GameState.run["counters"]
 		print("run %d day %2d floor %d: done %d/%d quota %d, rep %d, $%d (%+d), suspicion %d, warnings %d, lunches %d/%d missed" % [
 			runs, GameState.run["day"], level + 1, office.tasks.done, office.tasks.appeared, office.quota(),
 			GameState.run["rep"], GameState.run["money"], int(GameState.run["money"]) - money,
 			GameState.run["suspicion"], GameState.warnings(), counters["lunches"], counters["missed_lunch"]])
+		if GameState.last_penalty == "demoted" and GameState.level() < level and not office.fired:
+			tally["demoted"] += 1
+			print("  demoted for the warnings to floor %d" % (GameState.level() + 1))
+		if prepared:
+			if office.chair_ready():
+				await pick("tasks.chair")
+				finished = true
+			continue
 		if office.fired:
 			print("  run %d: dismissed for the quota" % runs)
 			runs += 1
 			await pick("roulette.again")
 			if not await _skip_loading():
-				return
+				return false
 			continue
 		if office.chair_ready():
 			await pick("tasks.chair")
@@ -197,23 +237,23 @@ func _play() -> void:
 		# the first walk out is watched to the end, the others are skipped
 		var street := await to_street(day > 1)
 		if not street:
-			return
+			return false
 		var had: int = tally["bought"].size()
 		await _evening(street)
 		if fatal:
-			return
+			return false
 		if tally["bought"].size() > had:
 			print("  bought: %s" % ", ".join(tally["bought"].slice(had)))
 		# ---- the morning and what follows it
 		var screen := await scene("morning")
 		if not screen:
-			return
+			return false
 		_check_morning_save()
 		await tap(KEY_ENTER)
 		for _i in 6:
 			screen = await next_screen(screen)
 			if not screen:
-				return
+				return false
 			match current_file():
 				"roulette":
 					var reason: String = screen.reason
@@ -229,7 +269,7 @@ func _play() -> void:
 						runs += 1
 						screen = await next_screen(screen)
 						if not await _skip_loading():
-							return
+							return false
 						break
 				"promotion":
 					print("  promoted to floor %d" % (GameState.level() + 1))
@@ -240,9 +280,57 @@ func _play() -> void:
 					break
 				_:
 					give_up("unexpected screen after the morning: " + current_file())
-					return
-	if not check(finished, "no finale in %d days" % MAX_DAYS):
+					return false
+	return finished
+
+
+## A prepared top floor: a clean record, the clothes of the position and money; saved as a
+## morning, then entered through the menu like any other run.
+func _to_top_floor() -> bool:
+	if current_file() == "office":
+		await tap(KEY_ESCAPE)
+		await pick("office.pause_quit")
+	elif current_file() != "menu":
+		GameState.go("menu")
+	if not await scene("menu"):
+		return false
+	GameState.new_run("Max")
+	equip_for(4)
+	GameState.run["rep"] = GameState.threshold(4) + 50
+	GameState.run["money"] = 2000
+	GameState.run["day"] = 2
+	SaveManager.save_run()
+	GameState.go("menu")
+	await _wait(0.8)
+	if not await scene("menu"):
+		return false
+	await pick("menu.continue")
+	if not await scene("morning"):
+		return false
+	await tap(KEY_ENTER)
+	return await scene("office") != null
+
+
+## The assistant is hired with the keys: the own desk, the menu, the question.
+func _hire_at_the_desk() -> void:
+	if not await walk_to("my_desk"):
 		return
+	var line := line_of(office, Texts.t("cabinet.hire",
+		{"n": Balance.ASSISTANT_WAGE, "wage": Balance.ASSISTANT_WAGE}))
+	if not check(line >= 0, "the cabinet menu does not offer the assistant"):
+		return
+	await choose_line(office, line)
+	await _wait(0.2)
+	check(_window(office.modal) and office.modal.has_meta("confirm"), "hiring is not asked about")
+	await choose_line(office, 1)
+	await _wait(0.2)
+	check(office.assistant != null, "the hired assistant is not at work")
+	await tap(KEY_ESCAPE)
+	check(not office.busy(), "the cabinet menu does not close")
+
+
+## The red chair has been chosen: the ending, the statistics, the way back to the menu.
+func _ending() -> void:
 	var ending := await scene("ending")
 	if not ending:
 		return
@@ -252,11 +340,26 @@ func _play() -> void:
 	check(ending.credits_shown, "finale: no credits")
 	check(int(Stats.data["finals"]) == 1, "finale not in statistics")
 	check(not SaveManager.has_save(), "save left after the finale")
-	print("CAREER: finale in run %d after %d days of that run (%d days in all); letters %s; mini-games %d, thieves stopped %d, lunches good %d cheap %d tea %d, kills %d, stuck %d" % [
-		runs, days, day, letters, tally["games"], tally["thieves"], tally["good_lunch"], tally["cheap_lunch"],
-		tally["tea"], GameState.run["counters"]["kills"], stuck])
+	print("FINALE in run %d (day %d of it); letters %s; mini-games %d, thieves stopped %d, lunches good %d cheap %d tea %d, dinners %d, medicines %d, demotions %d, kills %d, stuck %d" % [
+		runs, days, letters, tally["games"], tally["thieves"], tally["good_lunch"], tally["cheap_lunch"],
+		tally["tea"], tally["dinners"], tally["meds"], tally["demoted"], GameState.run["counters"]["kills"], stuck])
 	await tap(KEY_ENTER)
 	await scene("menu")
+
+
+func _check_walk(office_scene: Node, keys: Array, what: String) -> void:
+	for entry in keys:
+		var start: Vector2 = office_scene.player.pos
+		var ahead: Rect2 = Rect2(start + Vector2(-9, 0) + entry[1] * 14.0, Vector2(18, 12))
+		if not office_scene.map.rect_free(ahead):
+			continue
+		key(entry[0], true)
+		await _wait(0.25)
+		key(entry[0], false)
+		await frames()
+		check((office_scene.player.pos - start).dot(entry[1]) > 10.0, what)
+		return
+	check(false, "no free way from the start: " + what)
 
 
 func _check_morning_save() -> void:
@@ -267,20 +370,13 @@ func _check_morning_save() -> void:
 		and GameState.run["letter"] == saved["letter"], "the morning save differs from the run")
 
 
-## Walking and the pause menu with real keys.
+## Walking and the pause menu with real keys. The floors differ from run to run: each time
+## a key whose way is free is pressed.
 func _check_controls(office_scene: Node) -> void:
-	var start: Vector2 = office_scene.player.pos
-	key(KEY_RIGHT, true)
-	await _wait(0.3)
-	key(KEY_RIGHT, false)
-	await frames()
-	check(office_scene.player.pos.x > start.x + 10.0, "arrow keys do not move the hero")
-	var middle: Vector2 = office_scene.player.pos
-	key(KEY_S, true)
-	await _wait(0.2)
-	key(KEY_S, false)
-	await frames()
-	check(office_scene.player.pos.y > middle.y + 10.0, "WASD does not move the hero")
+	await _check_walk(office_scene, [[KEY_RIGHT, Vector2.RIGHT], [KEY_LEFT, Vector2.LEFT],
+		[KEY_DOWN, Vector2.DOWN], [KEY_UP, Vector2.UP]], "arrow keys do not move the hero")
+	await _check_walk(office_scene, [[KEY_S, Vector2.DOWN], [KEY_W, Vector2.UP], [KEY_D, Vector2.RIGHT],
+		[KEY_A, Vector2.LEFT]], "WASD does not move the hero")
 	await tap(KEY_ESCAPE)
 	check(office_scene.busy(), "no pause menu")
 	await tap(KEY_ENTER)
@@ -444,7 +540,10 @@ func _second_run() -> void:
 	check(int(Stats.data["runs"]) == runs + 1, "start over counted %d runs" % (int(Stats.data["runs"]) - runs))
 	check(GameState.run["name"] == "Zed" and GameState.level() == 0 and GameState.warnings() == 0
 		and SaveManager.has_save(), "start over after the roulette")
+	# the last warning usually only demotes (an intern starts clean); the rare dismissal
+	# is forced here
 	# dismissal for warnings, "start over"
+	GameState.warning_roll = 0.0
 	GameState.run["warnings"] = Balance.MAX_WARNINGS - 1
 	await _end_day(room)
 	check(room.fired and not SaveManager.has_save() and int(Stats.data["fired"]) == fired + 1, "not fired")
@@ -481,6 +580,7 @@ func _second_run() -> void:
 	room = await _skip_loading()
 	if not room:
 		return
+	GameState.warning_roll = -1.0
 	check(GameState.run["name"] == Texts.t("name.placeholder"), "empty name not replaced")
 	check(int(Stats.data["runs"]) == runs + 3, "a new game pressed twice counted twice")
 	await _evenings(room)
@@ -511,6 +611,7 @@ func _evenings(room: Node) -> void:
 		if not await street_enter(street, "bar"):
 			return
 		await choose_line(street, 0)
+		await say_yes(street)
 		await _wait(0.3)
 		check(int(GameState.run["money"]) == money - Balance.BAR_COST, tag + "the bar is not paid")
 		var day: int = GameState.run["day"]

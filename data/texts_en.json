@@ -516,7 +516,7 @@
       ],
       [
         "Meetings and signatures in the glass meeting rooms.",
-        "Your assistant carries one delivery at a time. Its deadline then stops.",
+        "Hire an assistant in your own office for ${assistant_wage} a day. He carries one paper errand at a time; its deadline stops.",
         "The car dealer is open in the evening."
       ],
       [
@@ -596,7 +596,7 @@
     "report": "Sit at your computer and type",
     "meeting": "Run the meeting at the table",
     "lunch": "Lunch time: head to the canteen",
-    "assistant": "Your assistant can carry papers for you",
+    "assistant": "The assistant you hired can carry papers",
     "quota_met": "Quota met. Esc lets you end the day",
     "deadline": "A deadline is running out!",
     "full_hands": "Hands full: finish a task first"

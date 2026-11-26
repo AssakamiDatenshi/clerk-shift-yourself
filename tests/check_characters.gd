@@ -157,6 +157,11 @@ func _check_shops() -> void:
 				await get_tree().process_frame
 				street.modal.finish()   # the scene in the alley
 			await get_tree().process_frame
+			if street.busy() and street.modal.has_meta("confirm"):   # every purchase asks first
+				check(_menu(street.modal).index == 0, "yes is selected first: " + id)
+				_menu(street.modal).index = 1
+				_menu(street.modal).choose()
+				await get_tree().process_frame
 			check(street.visited.has(id), "nothing bought: " + id)
 			if id == "pharmacy":   # it stays open for the other medicines
 				await _key(KEY_ESCAPE)

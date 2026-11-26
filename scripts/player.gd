@@ -34,7 +34,8 @@ func update(delta: float, input: Vector2, map: FloorMap) -> void:
 	var side := Vector2(0, signf(middle.y - pos.y)) if input.x != 0 else Vector2(signf(middle.x - pos.x), 0)
 	var ahead := map.cell_of(pos) + Vector2i(input)
 	if side != Vector2.ZERO and not map.is_solid(ahead):
-		var nudge: Vector2 = side * minf(Balance.PLAYER_SPEED * delta, pos.distance_to(middle))
+		# never past the middle: on a long frame the overshoot could hit the other side
+		var nudge: Vector2 = side * minf(Balance.PLAYER_SPEED * delta, absf((middle - pos).dot(side)))
 		if _free(pos + nudge, map):
 			pos += nudge
 

@@ -61,6 +61,7 @@ func balance_args() -> Dictionary:
 		"suspicion_max": Balance.SUSPICION_MAX,
 		"bonus_cost": -int(Balance.DECISIONS["bonus"]["money"]),
 		"boss_tasks": Balance.BOSS_TASKS,
+		"assistant_wage": Balance.ASSISTANT_WAGE,
 	}
 
 
