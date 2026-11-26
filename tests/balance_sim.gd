@@ -9,7 +9,7 @@ const TaskManager := preload("res://scripts/task_manager.gd")
 const Lunch := preload("res://scripts/lunch.gd")
 const STEP := 0.1
 const DAYS_PER_LEVEL := 40
-const CAREERS := 12
+const CAREERS := 120
 const MAX_CAREER_DAYS := 80
 # react: pause at every interaction; walk: detour factor; key/doc/hit: seconds per press in
 # mini-games; hold: tasks carried at once
@@ -69,32 +69,47 @@ func _report(at_level: int) -> void:
 		sum["pay"], sum["rep"], 100.0 * sum["quota"]])
 
 
-## Whole runs without shopping (only the bar and lunch): days to reach the finale.
+## Whole runs without shopping (only the bar and lunch): how often they reach the finale
+## before the warnings for a missed quota end them, and in how many days.
 func _careers(skill_name: String) -> void:
 	var totals: Array = []
 	var per_level := [0.0, 0.0, 0.0, 0.0, 0.0]
 	var money := 0.0
+	var fired := 0
+	var fired_on := [0, 0, 0, 0, 0]
 	for _career in CAREERS:
 		GameState.new_run("Sim")
 		var days := 0
 		var finished := false
-		while days < MAX_CAREER_DAYS and not finished:
+		var out := false
+		while days < MAX_CAREER_DAYS and not finished and not out:
 			days += 1
 			var at_level := GameState.level()
 			per_level[at_level] += 1.0 / CAREERS
 			var result := day(at_level)
 			finished = at_level == 4 and result["done"] >= Balance.BOSS_TASKS
+			if not finished and result["quota"] < 1.0:
+				out = GameState.give_warning()
+				if out:
+					fired += 1
+					fired_on[at_level] += 1
+					break
 			if GameState.pay(Balance.BAR_COST):
 				GameState.visit_bar()
 			GameState.start_new_day()
 			GameState.promote()
 		money += float(GameState.run["money"]) / CAREERS
-		totals.append(days if finished else MAX_CAREER_DAYS)
+		if finished:
+			totals.append(days)
 	totals.sort()
+	if totals.is_empty():
+		totals = [0]
 	var minutes: float = totals[totals.size() / 2] * (Balance.DAY_SECONDS + 35.0) / 60.0
 	var shares := per_level.map(func(value): return snappedf(value, 0.1))
-	print("career %s: median %d days (about %.0f min), min %d, max %d, days per level %s, money left %.0f" % [
-		skill_name, totals[totals.size() / 2], minutes, totals.front(), totals.back(), shares, money])
+	var won := 0 if totals == [0] else totals.size()
+	print("career %s: finale %d%%, fired %d%% (by floor %s); finished runs: median %d days (about %.0f min); days per level %s, money left %.0f" % [
+		skill_name, roundi(100.0 * won / CAREERS), roundi(100.0 * fired / CAREERS), fired_on,
+		totals[totals.size() / 2], minutes, shares, money])
 
 
 # ---------------------------------------------------------------- one day

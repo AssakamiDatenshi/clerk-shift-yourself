@@ -2,6 +2,8 @@ extends Node
 ## A bot plays real working days in the real office by pressing keys: walks along the floor,
 ## talks, takes assignments, plays the sorting game. Checks the balance simulator in the game.
 ## godot --headless --path . res://tests/walkthrough.tscn -- [level 0..4] [days]
+## With a folder as the third argument (run without --headless) it plays one day through the
+## real scenes - office, evening street, bar, home, next morning - and saves screenshots there.
 ## Runs SPEED times faster than real time (game time and the bot are scaled together).
 
 # a person, not a machine: looks around before going, hesitates before pressing
@@ -18,6 +20,7 @@ var plan: Dictionary = {}  # the goal the bot is walking to; kept until it is re
 var _last_pos := Vector2.ZERO
 var _last_move := 0.0
 var stuck := 0
+var shots := ""            # folder for screenshots in the full-day mode
 
 
 func _ready() -> void:
@@ -33,6 +36,10 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var level := int(args[0]) if args.size() > 0 else 0
 	var days := int(args[1]) if args.size() > 1 else 2
+	if args.size() > 2:
+		shots = args[2]
+		await _full_day()
+		return
 	var total_done := 0
 	var total_appeared := 0
 	for day in days:
@@ -98,6 +105,8 @@ func _play_day() -> void:
 	var deadline := Time.get_ticks_msec() + int(Balance.DAY_SECONDS * 3000.0 / SPEED)
 	var report := 25.0
 	while not office.day_over:
+		if shots != "" and office.elapsed >= report:
+			await _shot("day_%d" % int(report))
 		if office.elapsed >= report:
 			report += 25.0
 			print("  t=%.0f done %d active %d" % [office.elapsed, office.tasks.done, office.tasks.active.size()])
@@ -275,3 +284,75 @@ func _go(goal: Dictionary) -> void:
 	else:
 		_hold(KEY_DOWN if offset.y > 0 else KEY_UP)
 	await get_tree().process_frame
+
+
+func _shot(file: String) -> void:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	image.resize(image.get_width() * 2, image.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	image.save_png("%s/%s.png" % [shots, file])
+
+
+func _scene(wanted: String) -> Node:
+	for _i in 3000:
+		var current := get_tree().current_scene
+		if current and current.scene_file_path.ends_with("/%s.tscn" % wanted) and current.is_node_ready():
+			await _wait(0.8)
+			return current
+		await get_tree().process_frame
+	printerr("FAIL: scene never appeared: " + wanted)
+	get_tree().quit(1)
+	return null
+
+
+## Holds the right arrow until the hero stands at a place of the street.
+func _stroll(street: Node, place: String) -> void:
+	_hold(KEY_RIGHT)
+	while street.nearby() != place:
+		await get_tree().process_frame
+	await _wait(0.1)
+	_hold(KEY_NONE)
+
+
+func _full_day() -> void:
+	reparent(get_tree().root)
+	get_tree().current_scene = null
+	GameState.new_run("Артур")
+	SaveManager.save_run()
+	GameState.go("office")
+	office = await _scene("office")
+	await _shot("day_start")
+	await _play_day()
+	print("FULL DAY office: done %d of %d, quota %d, money %d, reputation %d" % [office.tasks.done,
+		office.tasks.appeared, office.quota(), GameState.run["money"], GameState.run["rep"]])
+	await _wait(0.5)
+	await _shot("summary")
+	await _tap(KEY_E)  # step outside
+	var street := await _scene("night_street")
+	await _stroll(street, "bar")
+	await _shot("street_bar")
+	var money: int = GameState.run["money"]
+	await _tap(KEY_E)
+	await _wait(0.3)
+	await _tap(KEY_E)
+	await _wait(0.3)
+	print("FULL DAY bar: paid %d" % (money - int(GameState.run["money"])))
+	await _stroll(street, "cars")
+	await _shot("street_cars")
+	await _stroll(street, "home")
+	await _tap(KEY_E)
+	await _wait(0.3)
+	await _tap(KEY_E)  # sleep
+	await _scene("morning")
+	await _wait(2.0)
+	await _shot("morning_after")
+	await _tap(KEY_E)
+	var next := await _scene("office")
+	await _shot("day_two")
+	print("FULL DAY OK: day %d began, warnings %d, save exists %s" % [GameState.run["day"], GameState.warnings(),
+		SaveManager.has_save()])
+	next.queue_free()
+	for file in [Stats.path, SaveManager.path]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+	get_tree().quit()

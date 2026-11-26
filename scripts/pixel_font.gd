@@ -26,7 +26,7 @@ static func glyphs() -> Dictionary:
 	return result
 
 
-static func build(fallback: Font) -> FontFile:
+static func build() -> FontFile:
 	var all := glyphs()
 	var codes: Array = all.keys()
 	var atlas := Image.create_empty(COLUMNS * CELL_WIDTH, ceili(codes.size() / float(COLUMNS)) * (SIZE + 1),
@@ -67,6 +67,4 @@ static func build(fallback: Font) -> FontFile:
 	font.set_glyph_size(0, key, 32, Vector2.ZERO)
 	font.set_glyph_uv_rect(0, key, 32, Rect2())
 	font.set_glyph_texture_idx(0, key, 32, 0)
-	if fallback:
-		font.fallbacks = [fallback]
 	return font

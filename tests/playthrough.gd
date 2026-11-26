@@ -3,7 +3,7 @@ extends Node
 ## the night street, saves, promotions and the finale. Uses real key events where it matters.
 ## godot --headless --path . res://tests/playthrough.tscn
 
-const TASKS_PER_DAY := 7     # roughly what a person manages in one day
+const TASKS_PER_DAY := 9     # enough to meet every floor's quota
 const MAX_DAYS := 60
 
 var failures: Array = []

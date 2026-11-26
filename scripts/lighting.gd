@@ -39,10 +39,14 @@ func setup(map: RefCounted, at_level: int) -> void:
 	level = at_level
 	modulate_node.color = Art.color(level, "ambient")
 	add_child(modulate_node)
-	# ceiling lamps on a grid
+	# ceiling lamps on a grid; shadow casting lights are the costly part, so only every
+	# third ceiling lamp casts them
+	var ceiling := 0
 	for y in range(2, map.height - 1, CEILING_STEP.y):
 		for x in range(3, map.width - 2, CEILING_STEP.x):
-			add_light(Vector2(x * 32 + 16, y * 32 + 16), "light_ceiling", 0.42, 2.1, "ceiling", true)
+			add_light(Vector2(x * 32 + 16, y * 32 + 16), "light_ceiling", 0.42, 2.1, "ceiling",
+				ceiling % 3 == 0)
+			ceiling += 1
 	for cell in map.objects:
 		var object: String = map.objects[cell]
 		var at := Vector2(cell * 32)

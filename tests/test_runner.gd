@@ -517,6 +517,19 @@ func _check_font() -> void:
 		var glyph: Dictionary = glyphs[code]
 		check(int(glyph["top"]) + glyph["rows"].size() <= 11, "font: glyph too tall " + String.chr(code))
 	check(Art.font().get_string_size("Клерк", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 20, "font: not built")
+	check(is_equal_approx(Art.font().get_height(11), 11.0), "font: lines are %.1f px high" % Art.font().get_height(11))
+	# a window's text must not run into its options
+	var window: Control = load("res://scripts/dialog.gd").open(self, "Заголовок", "один
+два
+три
+четыре
+пять",
+		[{"text": "ok"}])
+	var labels := window.find_children("*", "Label", false, false)
+	var body: Label = labels[1]
+	var menu := window.find_children("*", "VBoxContainer", false, false)[0] as Control
+	check(body.position.y + body.get_minimum_size().y <= menu.position.y, "font: window text overlaps the options")
+	window.queue_free()
 
 
 ## Low quality switches the lights and shadows off in a running office, high brings them back.
@@ -531,6 +544,8 @@ func _check_effects() -> void:
 	var lighting: Node = office.view.lighting
 	check(lighting.lights.size() > 10 and lighting.occluders.size() > 20, "effects: no lights")
 	check(lighting.modulate_node.visible and lighting.lights[0]["node"].shadow_enabled, "effects: high is dark")
+	var casting: Array = lighting.lights.filter(func(item): return item["node"].shadow_enabled)
+	check(casting.size() >= 3 and casting.size() <= 16, "effects: %d lights cast shadows" % casting.size())
 	Effects.toggle()
 	check(Effects.quality == "low", "effects: toggle")
 	check(not lighting.modulate_node.visible and not lighting.lights[0]["node"].visible \

@@ -24,7 +24,7 @@ var _font: Font
 func _ready() -> void:
 	palettes = JSON.parse_string(FileAccess.get_file_as_string("res://data/palettes.json"))
 	var custom := "res://assets/fonts/main.ttf"
-	_font = load(custom) if ResourceLoader.exists(custom) else PixelFont.build(ThemeDB.fallback_font)
+	_font = load(custom) if ResourceLoader.exists(custom) else PixelFont.build()
 	# everything that draws text without an explicit font uses it too
 	ThemeDB.fallback_font = _font
 	ThemeDB.fallback_font_size = FONT_SIZE
