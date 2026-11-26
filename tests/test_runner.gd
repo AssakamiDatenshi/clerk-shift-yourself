@@ -529,7 +529,10 @@ func _check_font() -> void:
 	var labels := window.find_children("*", "Label", false, false)
 	var body: Label = labels[1]
 	var menu := window.find_children("*", "VBoxContainer", false, false)[0] as Control
-	check(body.position.y + body.get_minimum_size().y <= menu.position.y, "font: window text overlaps the options")
+	# the lines really laid out, not the cached minimum size (stale right after a fresh clone)
+	var text_height := body.get_line_count() * (body.get_line_height() + body.get_theme_constant("line_spacing"))
+	check(body.get_line_count() == 5 and body.position.y + text_height <= menu.position.y,
+		"font: window text overlaps the options")
 	window.queue_free()
 
 
