@@ -58,7 +58,10 @@ Layout: Horizontal Strip, по тегу на файл.
 
 `floor.png`, `carpet.png`, `roof_floor.png`, `roof_edge.png`, `wall.png`, `glass.png`, `desk.png`,
 `my_desk.png`, `shelf.png`, `sort_table.png`, `plant.png`, `elevator.png`, `cafeteria.png`,
-`meeting_table.png`, `boss_desk.png`, `red_chair.png`, `paper.png`, `axe.png`
+`meeting_table.png`, `boss_desk.png`, `red_chair.png`, `paper.png`, `axe.png`, `wall_top.png`,
+`parquet.png`, `marble.png`, `kitchen.png`, `trim_top.png`, `trim_left.png`, `office_chair.png`,
+`printer.png`, `cooler.png`, `coffee.png`, `boxes.png`, `paper_stack.png`, `lamp.png`, `cabinet.png`,
+`sofa.png`, `window.png`, `board.png`, `clock.png`, `door.png`, `sign.png`
 
 ## Улица и машины: `assets/sprites/street/`
 `bar.png`, `watch.png`, `cards.png`, `atelier.png`, `barber.png`, `cars.png`, `alley.png`,
@@ -66,7 +69,7 @@ Layout: Horizontal Strip, по тегу на файл.
 `car_1.png` («Лада»), `car_2.png` (немец), `car_ferrari.png`, `car_lambo.png` — машины, смотрят вправо.
 
 ## Карты этажей: `data/floors/floor_N.txt`
-Текст 30×21 символ, один символ на клетку.
+Текст 24×17 символов, один символ на клетку.
 
 | Символ | Что | Символ | Что |
 |---|---|---|---|
@@ -79,6 +82,14 @@ Layout: Horizontal Strip, по тегу на файл.
 | `C` | стойка столовой | `R` | переговорный стол |
 | `W` | стол босса | `K` | красное кресло |
 | `P` | растение | `s` | сидящий сотрудник |
+| `O` | принтер | `H` | кулер |
+| `F` | кофемашина | `B` | коробки |
+| `Q` | стопки бумаг | `L` | торшер |
+| `U` | картотека | `J` | диван |
+| `V` | окно в стене | `N` | доска объявлений |
+| `Y` | часы на стене | `Z` | дверь |
+| `I` | указатель | `:` | паркет |
+| `;` | мрамор | `=` | кухонная плитка |
 | `w` | ходящий сотрудник | `a`, `b` | ключевые персонажи |
 
 ## Звуки: `assets/sounds/`

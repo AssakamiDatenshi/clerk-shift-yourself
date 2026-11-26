@@ -4,6 +4,7 @@ extends Node
 
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const Painter := preload("res://scripts/char_painter.gd")
+const TileArt := preload("res://scripts/tile_art.gd")
 const CELL := 32
 const FONT_SIZE := 11  # the pixel font; bigger text uses whole multiples
 const SPRITES := "res://assets/sprites/"
@@ -217,11 +218,6 @@ func draw_character(ci: CanvasItem, pos: Vector2, look: Dictionary, anim: String
 
 # ---------------------------------------------------------------- tiles
 
-## One "art pixel" of the simple placeholders is 2x2 screen pixels.
-func _px(ci: CanvasItem, pos: Vector2, x: int, y: int, w: int, h: int, color: Color) -> void:
-	ci.draw_rect(Rect2(pos + Vector2(x * 2, y * 2), Vector2(w * 2, h * 2)), color)
-
-
 ## Colour of a floor object, editable in data/palettes.json.
 func color(level: int, key: String) -> Color:
 	var value: Variant = palettes[level]["colors"].get(key)
@@ -238,131 +234,7 @@ func draw_tile(ci: CanvasItem, tile: String, pos: Vector2, level: int = 0, varia
 	if custom:
 		ci.draw_texture(custom, pos + Vector2(0, CELL - custom.get_height()))
 		return
-	var c := func(key: String) -> Color: return color(level, key)
-	match tile:
-		"floor":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("floor_alt" if variant % 2 else "floor"))
-			_px(ci, pos, (variant * 5) % 14, (variant * 11) % 14, 1, 1, c.call("floor").darkened(0.25))
-		"carpet":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("carpet"))
-			_px(ci, pos, 3, 3, 2, 2, c.call("carpet_spot"))
-			_px(ci, pos, 11, 11, 2, 2, c.call("carpet_spot"))
-		"roof_floor":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("roof_floor"))
-			_px(ci, pos, 0, 15, 16, 1, c.call("roof_line"))
-			_px(ci, pos, 15, 0, 1, 16, c.call("roof_line"))
-		"roof_edge":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("night_sky"))
-			_px(ci, pos, 2, 6 + variant % 6, 5, 10 - variant % 6, c.call("skyline_far"))
-			_px(ci, pos, 9, 3 + variant % 8, 5, 13 - variant % 8, c.call("skyline_near"))
-			_px(ci, pos, 3, 11, 1, 1, c.call("window_warm"))
-			_px(ci, pos, 11, 12, 1, 1, c.call("window_neon"))
-		"wall":
-			var wall: Color = c.call("wall")
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), wall.darkened(0.35))
-			_px(ci, pos, 0, 0, 16, 10, wall.darkened(0.15))
-			_px(ci, pos, 0, 0, 16, 1, wall)
-			_px(ci, pos, 0, 10, 16, 1, wall.darkened(0.55))
-		"glass":
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), c.call("glass"))
-			_px(ci, pos, 0, 0, 16, 1, c.call("glass_edge"))
-			_px(ci, pos, 0, 15, 16, 1, c.call("glass_frame"))
-			_px(ci, pos, 3, 3, 1, 6, c.call("glass_shine"))
-			_px(ci, pos, 5, 2, 1, 3, c.call("glass_shine"))
-		"desk":
-			# the monitor stands between the employee (above) and the camera: we see its back;
-			# the picture reaches 16 px into the cell above
-			var wood: Color = c.call("desk_wood")
-			var shade: Color = c.call("desk_shade")
-			var case_colour: Color = c.call("monitor")
-			ci.draw_rect(Rect2(pos + Vector2(1, 2), Vector2(30, 14)), wood)
-			ci.draw_rect(Rect2(pos + Vector2(1, 2), Vector2(30, 2)), wood.lightened(0.25))
-			ci.draw_rect(Rect2(pos + Vector2(1, 16), Vector2(30, 13)), shade)
-			ci.draw_rect(Rect2(pos + Vector2(3, 19), Vector2(26, 1)), shade.darkened(0.3))
-			ci.draw_rect(Rect2(pos + Vector2(2, 29), Vector2(3, 3)), shade.darkened(0.45))
-			ci.draw_rect(Rect2(pos + Vector2(27, 29), Vector2(3, 3)), shade.darkened(0.45))
-			ci.draw_rect(Rect2(pos + Vector2(8, -10), Vector2(16, 17)), Color(0.07, 0.05, 0.1))
-			ci.draw_rect(Rect2(pos + Vector2(9, -9), Vector2(14, 15)), case_colour.darkened(0.12))
-			ci.draw_rect(Rect2(pos + Vector2(9, -9), Vector2(14, 2)), case_colour.lightened(0.15))
-			for row in 3:
-				ci.draw_rect(Rect2(pos + Vector2(12, -4 + row * 3), Vector2(8, 1)), case_colour.darkened(0.45))
-			ci.draw_rect(Rect2(pos + Vector2(20, 3), Vector2(1, 1)), c.call("screen_text"))
-			ci.draw_rect(Rect2(pos + Vector2(14, 7), Vector2(4, 4)), case_colour.darkened(0.4))
-			ci.draw_rect(Rect2(pos + Vector2(11, 11), Vector2(10, 2)), case_colour.darkened(0.3))
-			match variant % 4:
-				0:
-					ci.draw_rect(Rect2(pos + Vector2(2, 6), Vector2(5, 7)), c.call("paper"))
-					ci.draw_rect(Rect2(pos + Vector2(3, 8), Vector2(3, 1)), c.call("paper_ink"))
-				1:
-					ci.draw_rect(Rect2(pos + Vector2(25, 7), Vector2(4, 5)), c.call("mug"))
-				2:
-					ci.draw_rect(Rect2(pos + Vector2(25, 4), Vector2(5, 3)), c.call("paper"))
-					ci.draw_rect(Rect2(pos + Vector2(24, 7), Vector2(5, 3)), c.call("folder_1"))
-		"my_desk":
-			_px(ci, pos, 0, 6, 16, 8, c.call("desk_wood"))
-			_px(ci, pos, 0, 6, 16, 1, c.call("desk_wood").lightened(0.25))
-			_px(ci, pos, 0, 12, 16, 3, c.call("desk_shade"))
-			_px(ci, pos, 3, -2, 10, 9, c.call("monitor"))
-			_px(ci, pos, 4, -1, 8, 6, c.call("screen"))
-			_px(ci, pos, 5, 0, 4, 1, c.call("my_screen_text"))
-			_px(ci, pos, 5, 2, 6, 1, c.call("my_screen_text").darkened(0.25))
-			_px(ci, pos, 7, 7, 2, 1, c.call("monitor").darkened(0.3))
-			_px(ci, pos, 4, 9, 7, 2, c.call("keyboard"))
-			_px(ci, pos, 12, 9, 2, 2, c.call("mug"))
-		"office_chair":
-			ci.draw_rect(Rect2(pos + Vector2(6, 8), Vector2(20, 18)), Color(0.07, 0.05, 0.1))
-			ci.draw_rect(Rect2(pos + Vector2(7, 9), Vector2(18, 16)), c.call("elevator_frame"))
-			ci.draw_rect(Rect2(pos + Vector2(8, 10), Vector2(16, 2)), c.call("elevator_frame").lightened(0.3))
-		"shelf":
-			_px(ci, pos, 0, 0, 16, 16, c.call("shelf"))
-			for row in [1, 6, 11]:
-				for i in 5:
-					_px(ci, pos, 1 + i * 3, row, 2, 4,
-						c.call("folder_%d" % (1 + (i + row + variant) % 4)))
-		"sort_table":
-			_px(ci, pos, 0, 3, 16, 11, c.call("sort_table"))
-			_px(ci, pos, 1, 5, 4, 5, c.call("tray_red"))
-			_px(ci, pos, 6, 5, 4, 5, c.call("tray_blue"))
-			_px(ci, pos, 11, 5, 4, 5, c.call("tray_yellow"))
-		"plant":
-			_px(ci, pos, 5, 10, 6, 5, c.call("pot"))
-			_px(ci, pos, 3, 4, 10, 6, c.call("leaf"))
-			_px(ci, pos, 6, 1, 4, 5, c.call("leaf_light"))
-		"elevator":
-			_px(ci, pos, 0, 0, 16, 16, c.call("elevator_frame"))
-			_px(ci, pos, 2, 2, 6, 14, c.call("elevator_door"))
-			_px(ci, pos, 8, 2, 6, 14, c.call("elevator_door_alt"))
-			_px(ci, pos, 7, 0, 2, 2, c.call("elevator_lamp"))
-		"cafeteria":
-			_px(ci, pos, 0, 6, 16, 8, c.call("counter"))
-			_px(ci, pos, 0, 12, 16, 2, c.call("counter_shade"))
-			_px(ci, pos, 2, 3, 5, 4, c.call("food_a"))
-			_px(ci, pos, 9, 4, 5, 3, c.call("food_b"))
-		"meeting_table":
-			_px(ci, pos, 0, 2, 16, 12, c.call("meeting_edge"))
-			_px(ci, pos, 1, 3, 14, 9, c.call("meeting_top"))
-			_px(ci, pos, 3, 5, 4, 3, c.call("meeting_paper"))
-		"boss_desk":
-			_px(ci, pos, 0, 3, 16, 12, c.call("boss_shade"))
-			_px(ci, pos, 0, 3, 16, 8, c.call("boss_wood"))
-			_px(ci, pos, 1, 4, 14, 1, c.call("boss_light"))
-			if variant % 3 == 1:
-				_px(ci, pos, 4, 5, 6, 4, c.call("boss_item"))
-		"red_chair":
-			_px(ci, pos, 2, 0, 12, 12, c.call("chair"))
-			_px(ci, pos, 4, 2, 8, 8, c.call("chair_light"))
-			_px(ci, pos, 1, 8, 3, 6, c.call("chair_dark"))
-			_px(ci, pos, 12, 8, 3, 6, c.call("chair_dark"))
-			_px(ci, pos, 4, 10, 8, 4, c.call("chair_seat"))
-			_px(ci, pos, 6, 4, 1, 1, c.call("chair_dark"))
-			_px(ci, pos, 9, 4, 1, 1, c.call("chair_dark"))
-		"paper":
-			_px(ci, pos, 4, 3, 8, 10, c.call("paper"))
-			_px(ci, pos, 5, 5, 6, 1, c.call("paper_ink"))
-			_px(ci, pos, 5, 7, 6, 1, c.call("paper_ink"))
-			_px(ci, pos, 5, 9, 4, 1, c.call("paper_ink"))
-		_:
-			ci.draw_rect(Rect2(pos, Vector2(32, 32)), Color.MAGENTA)
+	TileArt.draw(ci, tile, pos, level, variant)
 
 
 var _shadow: Texture2D

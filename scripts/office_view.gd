@@ -22,6 +22,18 @@ func setup(owner_office: Node) -> void:
 	var level: int = office.level
 	var ground := Node2D.new()
 	add_child(ground)
+	var trims := Node2D.new()   # thresholds where one floor covering meets another
+	add_child(trims)
+	for y in map.height:
+		for x in map.width:
+			var cell := Vector2i(x, y)
+			for side in [["trim_top", Vector2i.UP], ["trim_left", Vector2i.LEFT]]:
+				var other: Vector2i = cell + side[1]
+				if map.grounds.has(other) and map.grounds[other] != map.grounds[cell] \
+						and not map.is_wall(cell) and not map.is_wall(other):
+					var trim := TileNode.new()
+					trim.setup(side[0], level, cell, 0)
+					trims.add_child(trim)
 	sorted.y_sort_enabled = true
 	add_child(sorted)
 	for y in map.height:
@@ -31,8 +43,12 @@ func setup(owner_office: Node) -> void:
 			floor_tile.setup(map.grounds[cell], level, cell, (x * 7 + y * 3) % 8)
 			ground.add_child(floor_tile)
 			if map.objects.has(cell):
+				var tile: String = map.objects[cell]
+				# a wall shows its face only when there is room in front of it
+				if map.is_wall(cell) and map.is_wall(cell + Vector2i.DOWN):
+					tile = "wall_top"
 				var object := TileNode.new()
-				object.setup(map.objects[cell], level, cell, (x * 5 + y) % 8)
+				object.setup(tile, level, cell, (x * 5 + y * 3) % 8)
 				sorted.add_child(object)
 	for employee in office.people:
 		if not employee.walker:

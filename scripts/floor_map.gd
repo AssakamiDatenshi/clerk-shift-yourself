@@ -5,9 +5,12 @@ const CELL := 32
 const OBJECTS := {
 	"#": "wall", "G": "glass", "D": "desk", "M": "my_desk", "S": "shelf", "T": "sort_table",
 	"P": "plant", "E": "elevator", "C": "cafeteria", "R": "meeting_table", "W": "boss_desk",
-	"K": "red_chair", "~": "roof_edge",
+	"K": "red_chair", "~": "roof_edge", "O": "printer", "H": "cooler", "F": "coffee", "B": "boxes",
+	"Q": "paper_stack", "L": "lamp", "U": "cabinet", "J": "sofa", "V": "window", "N": "board", "Y": "clock",
+	"Z": "door", "I": "sign",
 }
-const GROUNDS := {".": "floor", ",": "carpet", "^": "roof_floor"}
+const GROUNDS := {".": "floor", ",": "carpet", "^": "roof_floor", ":": "parquet", ";": "marble", "=": "kitchen"}
+const WALLS := ["wall", "window", "board", "clock", "door", "sign"]  # drawn as parts of a wall
 
 var width := 0
 var height := 0
@@ -85,6 +88,11 @@ func cell_of(point: Vector2) -> Vector2i:
 
 func pixel_size() -> Vector2:
 	return Vector2(width, height) * CELL
+
+
+## Is there a wall (with or without something hanging on it) in this cell?
+func is_wall(cell: Vector2i) -> bool:
+	return cell.y >= height or WALLS.has(objects.get(cell, ""))
 
 
 ## All cells with the given object.

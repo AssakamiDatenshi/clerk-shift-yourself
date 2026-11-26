@@ -81,7 +81,7 @@ func _check_floors() -> void:
 		var map := FloorMap.new()
 		map.load_floor(GameState.position_floor(level))
 		var tag := "floor %d: " % (level + 1)
-		check(map.width == 30 and map.height == 21, tag + "size")
+		check(map.width == 24 and map.height == 17, tag + "size")
 		var people := Staff.list(level)
 		check(people.size() >= 10, tag + "not enough people")
 		for person in people:
