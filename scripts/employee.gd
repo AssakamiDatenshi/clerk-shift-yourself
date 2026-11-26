@@ -11,6 +11,9 @@ var anim := 0.0
 var walker := false
 var path := PackedVector2Array()
 var wait := 0.0
+var activity := ""        # what is seen: "", "drink", "talk", "rest"
+var activity_time := 0.0
+var to_coffee := false    # walking to a coffee machine or a cooler
 
 
 func setup(person: Dictionary, map: FloorMap) -> void:
@@ -29,20 +32,42 @@ func frame() -> int:
 	return int(anim * 1.5) % 2  # sitting people type slowly
 
 
+## Starts a visible activity for a while.
+func act(what: String, seconds: float) -> void:
+	activity = what
+	activity_time = seconds
+	if walker:
+		path = PackedVector2Array()
+
+
 ## gathering: canteen cells; during lunch walking people drift there (a clue without a watch).
-func update(delta: float, map: FloorMap, hero: Vector2, gathering: Array = []) -> void:
+## spots: coffee machines and coolers.
+func update(delta: float, map: FloorMap, hero: Vector2, gathering: Array = [], spots: Array = []) -> void:
 	anim += delta
+	activity_time -= delta
+	if activity_time <= 0.0:
+		activity = ""
 	if not walker:
 		return
 	# stop next to the hero so that talking is easy
 	if pos.distance_to(hero) < 30.0:
 		anim = 0.0
 		return
+	if activity != "":
+		anim = 0.0
+		return
 	if path.is_empty():
 		anim = 0.0
+		if to_coffee:
+			to_coffee = false
+			act("drink", 3.0)
+			return
 		wait -= delta
 		if wait <= 0.0:
 			var goal := map.random_free_cell() if gathering.is_empty() else gathering.pick_random() as Vector2i
+			if gathering.is_empty() and not spots.is_empty() and randf() < 0.35:
+				goal = spots.pick_random()
+				to_coffee = true
 			path = map.path_to(map.cell_of(pos), goal)
 			wait = 1.0 + randf() * 3.0
 		return

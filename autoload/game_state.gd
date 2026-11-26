@@ -33,6 +33,7 @@ func go(scene: String) -> void:
 		push_warning("Scene is not made yet: " + scene)
 		path = SCENES % "menu"
 	get_tree().change_scene_to_file.call_deferred(path)
+	Effects.fade_in.call_deferred()
 
 
 func new_run(hero_name: String) -> void:
@@ -173,7 +174,9 @@ func start_new_day() -> void:
 	var car_rep: int = Balance.CAR_MORNING_REP[int(run["car"])]
 	if car_rep > 0:
 		news.append(Texts.t("morning.car_rep", {"n": add_rep(car_rep)}))
-	news.append_array(Suspicion.resolve())
+	var announcement: Array = Suspicion.resolve()
+	run["alarm"] = "" if announcement.is_empty() else announcement[0]
+	news.append_array(announcement)
 	if warnings() > 0:
 		news.append(Texts.t("morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}))
 	run["news"] = news

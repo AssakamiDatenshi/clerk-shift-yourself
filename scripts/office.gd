@@ -15,6 +15,7 @@ const Markers := preload("res://scripts/markers.gd")
 const OfficeView := preload("res://scripts/office_view.gd")
 const Assistant := preload("res://scripts/assistant.gd")
 const Lunch := preload("res://scripts/lunch.gd")
+const OfficeLife := preload("res://scripts/office_life.gd")
 const GradeShader := preload("res://scripts/color_grade.gdshader")
 const VIEW := Rect2(0, 24, 480, 336)  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
@@ -26,6 +27,8 @@ var player := Player.new()
 var people: Array = []
 var tasks := TaskManager.new()
 var lunch := Lunch.new()
+var life := OfficeLife.new()
+var coffee_spots: Array = []
 var assistant: Assistant
 var hud: Control
 var view: OfficeView          # the floor itself
@@ -48,6 +51,7 @@ func _ready() -> void:
 	level = GameState.level()
 	map.load_floor(GameState.position_floor(level))
 	player.pos = map.center(map.spawn)
+	coffee_spots = map.cells_of("coffee") + map.cells_of("cooler")
 	var present := Staff.alive(level)
 	for person in present:
 		var employee := Employee.new()
@@ -163,7 +167,8 @@ func _process(delta: float) -> void:
 		player.update(delta, input, map)
 		var gathering: Array = map.cells_of("cafeteria") if lunch.is_open(clock()) else []
 		for employee in people:
-			employee.update(delta, map, player.pos, gathering)
+			employee.update(delta, map, player.pos, gathering, coffee_spots)
+		life.update(delta, people)
 		_update_assistant(delta)
 		advance_time(delta)
 	var target := nearest()

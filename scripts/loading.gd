@@ -18,7 +18,11 @@ func _ready() -> void:
 	UI.label(self, Texts.t("loading.skip"), Vector2(0, 336), Vector2(640, 16), 9, UI.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in 46:
 		papers.append({"x": 200.0 + randf() * 210.0, "y": -40.0 - i * 24.0 * randf() - i * 6.0,
-			"speed": 90.0 + randf() * 70.0, "rest": 262.0 - minf(i * 1.6, 80.0) + randf() * 14.0, "landed": false})
+			"speed": 90.0 + randf() * 70.0, "rest": 262.0 - minf(i * 1.6, 80.0) + randf() * 14.0, "landed": false,
+			"turn": randf_range(-0.5, 0.5)})
+	if not Effects.on("particles"):
+		for paper in papers:
+			paper["y"] = paper["rest"]
 
 
 func _process(delta: float) -> void:
@@ -50,14 +54,19 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 270, 640, 50), Color(0.16, 0.16, 0.2))
 	var shake := Vector2(2, 0) if int(time * 6) % 2 == 0 else Vector2.ZERO
 	# the nerd and the desk, drawn at triple size
-	draw_set_transform(Vector2(260, 150), 0.0, Vector2(3, 3))
+	draw_set_transform(Vector2(260, 128), 0.0, Vector2(3, 3))
 	# the nerd sits behind the monitor, facing us
 	Art.draw_character(self, Vector2(0, -2) + shake / 2.0, Art.hero_look(), "desk", int(time * 6.0))
 	Art.draw_tile(self, "desk", Vector2(0, 24))
 	Art.draw_tile(self, "desk", Vector2(-40, 24), 0, 1)
 	draw_set_transform(Vector2.ZERO)
 	for paper in papers:
-		var sway := sin(time * 4.0 + paper["x"]) * 8.0 if not paper["landed"] else 0.0
-		Art.draw_tile(self, "paper", Vector2(paper["x"] + sway, paper["y"]).round())
+		var flying: bool = not paper["landed"] and Effects.on("particles")
+		var sway := sin(time * 4.0 + paper["x"]) * 12.0 if flying else 0.0
+		var turn: float = time * 5.0 * paper["turn"] * 2.0 if flying else paper["turn"]
+		var width := maxf(0.25, absf(cos(time * 6.0 + paper["x"]))) if flying else 1.0
+		draw_set_transform(Vector2(paper["x"] + sway + 16, paper["y"] + 16).round(), turn, Vector2(width, 1))
+		Art.draw_tile(self, "paper", Vector2(-16, -16))
+	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(170, 308, 300, 10), Color(0.2, 0.2, 0.26))
 	draw_rect(Rect2(172, 310, 296 * clampf(time / DURATION, 0.0, 1.0), 6), UI.ACCENT)

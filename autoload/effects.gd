@@ -9,6 +9,7 @@ const PRESETS := "res://data/effects.json"
 var path := "user://settings.json"
 var presets: Dictionary = {}
 var quality := "high"
+var _fade: ColorRect
 
 
 func _ready() -> void:
@@ -42,6 +43,22 @@ func set_quality(value: String) -> void:
 
 func toggle() -> void:
 	set_quality("low" if quality == "high" else "high")
+
+
+## A new screen appears out of darkness ("transitions" effect).
+func fade_in() -> void:
+	if not on("transitions"):
+		return
+	if not _fade:
+		var layer := CanvasLayer.new()
+		layer.layer = 100
+		add_child(layer)
+		_fade = ColorRect.new()
+		_fade.size = Vector2(640, 360)
+		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_fade)
+	_fade.color = Color(0.02, 0.0, 0.05, 1.0)
+	create_tween().tween_property(_fade, "color:a", 0.0, 0.4)
 
 
 ## Menu line that shows and switches the quality.

@@ -5,6 +5,8 @@ extends Node2D
 const TileNode := preload("res://scripts/tile_node.gd")
 const ActorView := preload("res://scripts/actor_view.gd")
 const Lighting := preload("res://scripts/lighting.gd")
+const Papers := preload("res://scripts/papers.gd")
+const DrawNode := preload("res://scripts/draw_node.gd")
 const DIRS := ["down", "left", "right", "up"]
 const PICKUP_SECONDS := 0.45
 
@@ -16,6 +18,8 @@ var assistant_actor: ActorView
 var _held := 0                  # how many papers the hero held last frame
 var _pickup := 0.0
 var lighting := Lighting.new()
+var papers := Papers.new()
+var bubbles: Node2D            # speech bubbles over chatting people
 
 
 func setup(owner_office: Node) -> void:
@@ -64,6 +68,10 @@ func setup(owner_office: Node) -> void:
 	if office.assistant:
 		assistant_actor = ActorView.new()
 		sorted.add_child(assistant_actor)
+	for cell in map.cells_of("desk") + map.cells_of("printer") + map.cells_of("paper_stack"):
+		papers.sources.append(Vector2(cell * 32) + Vector2(16, 8))
+	add_child(papers)
+	bubbles = DrawNode.make(self, _draw_bubbles)
 	add_child(lighting)
 	lighting.setup(map, level)
 	update(0.0)
@@ -83,6 +91,8 @@ func _papers() -> int:
 func update(delta: float) -> void:
 	position = (office.VIEW.position - office.camera).round()
 	lighting.update(office.time)
+	papers.update(delta)
+	bubbles.queue_redraw()
 	var player = office.player
 	var papers := _papers()
 	if papers > _held:
@@ -105,14 +115,20 @@ func update(delta: float) -> void:
 		var actor: Node2D = actors[employee.info["id"]]
 		if employee.walker:
 			var walking: bool = not employee.path.is_empty()
-			actor.pose(employee.look, ("walk_" if walking else "idle_") + DIRS[employee.dir],
+			var standing: String = ("walk_" if walking else "idle_") + DIRS[employee.dir]
+			actor.pose(employee.look, employee.activity if employee.activity in ["drink", "talk"] else standing,
 				employee.pos + Vector2(0, 8))
 			actor.shadow.visible = true
 		else:
 			# seated: lower than standing, hidden behind the desk below the shoulders
 			var below: Vector2i = office.map.cell_of(employee.pos) + Vector2i.DOWN
 			var typing: bool = office.map.objects.get(below, "") == "desk"
-			actor.pose(employee.look, "desk" if typing else "idle_down", employee.pos + Vector2(0, 12))
+			var doing: String = "desk" if typing else "idle_down"
+			if employee.activity in ["drink", "talk"]:
+				doing = employee.activity
+			elif employee.activity == "rest":
+				doing = "idle_down"
+			actor.pose(employee.look, doing, employee.pos + Vector2(0, 12))
 			actor.shadow.visible = false
 	if assistant_actor:
 		var assistant = office.assistant
@@ -121,3 +137,17 @@ func update(delta: float) -> void:
 		var assistant_anim: String = ("carry_" if assistant.is_busy() else "walk_" if walking else "idle_") + direction
 		assistant_actor.pose(assistant.look, assistant_anim, assistant.pos + Vector2(0, 8),
 			walking or not assistant.is_busy())
+
+
+func _draw_bubbles(ci: CanvasItem) -> void:
+	for employee in office.people:
+		if employee.activity != "talk":
+			continue
+		var at: Vector2 = (employee.pos + Vector2(8, -30)).round()
+		ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(18, 11)), Color("17121f"))
+		ci.draw_rect(Rect2(at, Vector2(16, 9)), Color("fdfbf2"))
+		ci.draw_rect(Rect2(at + Vector2(2, 9), Vector2(3, 3)), Color("17121f"))
+		ci.draw_rect(Rect2(at + Vector2(3, 9), Vector2(1, 2)), Color("fdfbf2"))
+		for i in 3:
+			var up := 1.0 if int(office.time * 6.0) % 3 == i else 0.0
+			ci.draw_rect(Rect2(at + Vector2(3 + i * 4, 4 - up), Vector2(2, 2)), Color("4a3a66"))

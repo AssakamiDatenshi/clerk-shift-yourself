@@ -16,6 +16,9 @@ var angle := 0.0
 var final_angle := 0.0
 var time := -1.0          # negative until the letter is sent
 var last_tick := 0
+var clock := 0.0
+var flash := 0.0          # after the result
+var wobble := 0.0         # the pointer kicks on every tick
 var menu: VBoxContainer
 var result_label: Label
 
@@ -24,9 +27,10 @@ func _ready() -> void:
 	Sound.ambience("")
 	share = Logic.chances(GameState.run)
 	UI.label(self, Texts.t("roulette.title"), Vector2(0, 14), Vector2(640, 28), 20, Color("ff6b6b"), HORIZONTAL_ALIGNMENT_CENTER)
-	UI.rect(self, Vector2(30, 60), Vector2(270, 180), Color("f4f1e4"))
-	UI.label(self, Texts.t("roulette.letter", {"name": GameState.run["name"], "position": GameState.position_name()}),
-		Vector2(46, 76), Vector2(238, 150), 11, Color("1c1c24"))
+	var paper := UI.rect(self, Vector2(30, 60), Vector2(270, 180), Color("f4f1e4"))
+	UI.label(paper, Texts.t("roulette.letter", {"name": GameState.run["name"], "position": GameState.position_name()}),
+		Vector2(16, 16), Vector2(238, 150), 11, Color("1c1c24"))
+	UI.slide_in(paper, 0.1, Vector2(-320, 0))
 	var percent := {}
 	for sector in share:
 		percent[sector] = roundi(share[sector] * 100.0)
@@ -66,6 +70,9 @@ func spin(roll: float = -1.0) -> void:
 
 
 func _process(delta: float) -> void:
+	clock += delta
+	flash = maxf(0.0, flash - delta)
+	wobble = maxf(0.0, wobble - delta * 6.0)
 	if time >= 0.0 and time < SPIN_SECONDS:
 		time = minf(SPIN_SECONDS, time + delta)
 		angle = final_angle * (1.0 - pow(1.0 - time / SPIN_SECONDS, 3.0))
@@ -73,6 +80,7 @@ func _process(delta: float) -> void:
 		if tick != last_tick:
 			last_tick = tick
 			Sound.play("tick")
+			wobble = 1.0
 		if time >= SPIN_SECONDS:
 			_show_result()
 	queue_redraw()
@@ -84,6 +92,7 @@ func _show_result() -> void:
 		key += "_intern"
 	result_label.text = Texts.t(key)
 	Sound.play("done" if outcome == "nothing" else "fail")
+	flash = 0.8
 	if outcome == "fire":
 		_set_menu([
 			{"text": Texts.t("roulette.again"), "call": _restart},
@@ -101,6 +110,16 @@ func _restart() -> void:
 
 func _draw() -> void:
 	var start := -PI / 2.0 + angle
+	draw_rect(Rect2(0, 0, 640, 360), Color("140a20"))
+	var shake := Vector2.ZERO
+	if flash > 0.0 and Effects.on("transitions"):
+		draw_rect(Rect2(0, 0, 640, 360), Color(COLORS[outcome], flash * 0.45))
+		if outcome != "nothing":
+			shake = Vector2(sin(flash * 70.0), cos(flash * 55.0)) * flash * 7.0
+	draw_set_transform(shake.round())
+	if Effects.on("lights"):
+		for ring in 4:
+			draw_circle(CENTER, RADIUS + 22 - ring * 4, Color(1.0, 0.4, 0.5, 0.045))
 	for sector in Logic.SECTORS:
 		var sweep: float = share[sector] * TAU
 		var points := PackedVector2Array([CENTER])
@@ -111,6 +130,14 @@ func _draw() -> void:
 		Art.draw_text(self, middle + Vector2(-60, 4), Texts.t("roulette.sectors." + sector), 120, Color.WHITE)
 		start += sweep
 	draw_arc(CENTER, RADIUS, 0.0, TAU, 64, Color("f4f1e4"), 3.0)
+	if Effects.on("ui_animations"):  # lamps running round the rim
+		for i in 24:
+			var lit := (i + int(clock * (14.0 if time >= 0.0 and time < SPIN_SECONDS else 4.0))) % 3 == 0
+			draw_circle(CENTER + Vector2.from_angle(i * TAU / 24.0) * (RADIUS + 8), 3,
+				Color("fff2a0") if lit else Color("6a4a30"))
 	draw_circle(CENTER, 8, Color("f4f1e4"))
 	var tip := CENTER + Vector2(0, -RADIUS + 10)
-	draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-10, -24), tip + Vector2(10, -24)]), Color.WHITE)
+	var kick := wobble * 6.0 if Effects.on("ui_animations") else 0.0
+	draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-10 - kick, -24), tip + Vector2(10 - kick, -24)]),
+		Color.WHITE)
+	draw_set_transform(Vector2.ZERO)

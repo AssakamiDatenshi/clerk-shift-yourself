@@ -24,6 +24,19 @@ static func label(parent: Node, text: String, pos: Vector2, size: Vector2, font_
 	return node
 
 
+## Slides and fades a control into its place ("transitions" effect).
+static func slide_in(control: Control, delay: float = 0.0, offset: Vector2 = Vector2(0, 12)) -> void:
+	if not Effects.on("transitions"):
+		return
+	var target := control.position
+	control.position = target + offset
+	control.modulate.a = 0.0
+	var tween := control.create_tween()
+	tween.tween_interval(delay + 0.001)
+	tween.tween_property(control, "position", target, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(control, "modulate:a", 1.0, 0.25)
+
+
 ## Dark outline for text drawn over the game world.
 static func outline(label_node: Label) -> void:
 	label_node.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))

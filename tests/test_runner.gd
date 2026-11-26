@@ -54,6 +54,7 @@ func _run() -> void:
 	await _check_finale()
 	await _check_firing()
 	await _check_effects()
+	await _check_life()
 
 
 func _check_scripts() -> void:
@@ -538,5 +539,34 @@ func _check_effects() -> void:
 	check(Effects.quality == "low", "effects: choice not saved")
 	Effects.set_quality("high")
 	check(lighting.modulate_node.visible, "effects: high does not return")
+	office.queue_free()
+	await frames(2)
+
+
+## Colleagues drink, talk and type; papers fly only with particles; activities change nothing.
+func _check_life() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 1
+	Effects.set_quality("high")
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	var before: Dictionary = GameState.run.duplicate(true)
+	var seen := {}
+	for _i in 1200:
+		office.life.update(0.1, office.people)
+		for employee in office.people:
+			employee.update(0.1, office.map, Vector2(-500, -500), [], office.coffee_spots)
+			if employee.activity != "":
+				seen[employee.activity] = true
+		office.view.update(0.1)
+	check(seen.has("drink") and seen.has("talk"), "life: nobody drinks or talks " + str(seen.keys()))
+	office.view.papers.burst(Vector2(100, 100), 3)
+	check(office.view.papers.items.size() >= 3, "life: no flying paper")
+	Effects.set_quality("low")
+	office.view.papers.update(0.1)
+	check(office.view.papers.items.is_empty(), "life: paper flies on low quality")
+	check(GameState.run == before, "life: activities changed the run")
+	Effects.set_quality("high")
 	office.queue_free()
 	await frames(2)
