@@ -14,6 +14,7 @@
 | Поручения и цепочки шагов | `scripts/task_manager.gd`; мини-игры `scripts/activities/`, окно `scripts/minigame.gd` |
 | Сотрудники и их ходьба | `scripts/employee.gd`, `scripts/staff.gd`, `data/staff.json` |
 | Воры / обед и столовая / расправа и подозрения | `scripts/thieves.gd` / `lunch.gd`, `canteen.gd` / `suspicion.gd` |
+| Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json`; арт `tools/aseprite/make_cutscene.lua` |
 | Письмо босса и колесо | `scripts/boss_letter.gd`, `roulette_logic.gd`, экран `roulette.gd` |
 | Костюмы и часы | `scripts/wardrobe.gd`, `watch_face.gd`; витрины `shop_window.gd`, `shop_wardrobe.gd` |
 | Вечерние места | `scripts/shops.gd` (что делает), `street_map.gd` (где стоит), `night_street.gd` |
@@ -150,7 +151,7 @@
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
 - **promotion.gd** (142) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
-- **reprisal.gd** (726) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
+- **reprisal.gd** (730) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
 - **roulette.gd** (282) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
@@ -181,7 +182,7 @@
   `setup, light, walk_left, clear, active_count, fill, step, honk`
 - **street_view.gd** (373) — The evening street of the eighties: sky, one unbroken line of houses with neon shop fronts, pavements full of people, two lanes of traffic, lights and glow. Visual only: 
   `setup, apply, update`
-- **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. Nothing violent is ever shown.
+- **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
 - **synth.gd** (502) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
   `render, samples, to_wav`
@@ -243,8 +244,8 @@
 - **check_art.gd** (201) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (287) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
-- **check_cutscene.gd** (404) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
-- **check_evening.gd** (341) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
+- **check_cutscene.gd** (419) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
+- **check_evening.gd** (333) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
 - **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -

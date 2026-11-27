@@ -160,10 +160,41 @@ slice `origin` прижимается к низу своей клетки. Ст�
 `clerk.png` (256×256, значок окна) и `clerk.ico` (значок ярлыка). Обе рисует
 `python tools/make_icon.py`; положив свои файлы с теми же именами, скрипт больше не запускай.
 
+## Сцена расправы: `assets/sprites/cutscene/`
+Исходники — `art_src/cutscene/*.aseprite`, генератор `tools/aseprite/make_cutscene.lua`
+(`generate.ps1 -Name cutscene`, затем `export_all.ps1 -Only cutscene`). Все длительности и силы —
+в `data/cutscene.json`. Запасной отрисовки кодом нет: файлы лежат в репозитории.
+
+| Файл (`.png`) | Размер | Что это |
+|---|---|---|
+| `alley` | 320×180 | переулок на общем плане |
+| `alley_glow` | 320×180 | свечение неона (прибавляется поверх, эффект `glow`) |
+| `wall` | 320×180 | кирпичная стена с тенями |
+| `wall_blur` | 320×180 | размытый задний план крупных планов |
+| `vignette` | 320×180 | затемнение по краям |
+| `puff` | 16×16 | клуб пара |
+| `splat/s0` … `splat/s3` | 80×80 | пятна крови на стене и «на объективе» |
+| `face_splash` | 128×150 | брызги на лице героя |
+| `axe`, `axe_blade`, `axe_hand` | 180×180 | топор, маска отблеска (белая по лезвию), рука в рукаве |
+| `shadow_raise`, `shadow_strike`, `shadow_stand`, `shadow_victim` | 150×180 | тела теней; срез `head` (64×54) — куда ставится голова |
+
+**Лица** (все 128×150, накладываются друг на друга снизу вверх):
+`hair_back/s3,s5,s6,s10,s11,s12,s13`; `body/<верх>` (`shirt`, `stripes`, `check`, `vest`,
+`cardigan`, `jacket`, `suspenders`, `sweater`, `blouse`) и `body/suit_start` … `body/suit_white`;
+`extra/scarf`, `bowtie`, `badge`; `head/male`, `head/female`; `extra/freckles`, `tired`;
+`beard/b1`–`b3`; `mouth/calm`, `calm_smile`, `calm_grim`, `smirk`, `wild`, `surprise`, `fear`;
+`eyes/calm`, `smirk`, `wild`, `surprise`, `fear` и те же с `_f`; `glasses/g1`–`g5`;
+`brows/calm`, `calm_grim`, `smirk`, `wild`, `surprise`, `fear`; `hair/s0`–`s13`;
+`extra/headband`, `earrings`, `pencil`, `sweat`.
+
+Детали лица, `body`, `extra` и `axe_hand` нарисованы ключевыми цветами из `data/cutscene.json`
+(`keys`) и их оттенками (темнее на 45% и 22%, светлее на 22% и 45%): игра заменяет их цветами
+человека из `scripts/looks.gd`. Любой другой цвет остаётся как нарисован.
+
 ## Что нельзя заменить файлом
-Сцены загрузки, утра, финала, расправы в переулке, окна магазинов, дневной свет, стрелка и «!»
+Сцены загрузки, утра, финала, окна магазинов, дневной свет, стрелка и «!»
 и картинки мини-игр собраны кодом (`scripts/shop_art.gd`, `scripts/activities/`,
-`scripts/reprisal.gd`, `scripts/daylight.gd`). В них подставляются твои персонажи, столы,
+`scripts/daylight.gd`). В них подставляются твои персонажи, столы,
 бумага, машины и топор, остальное рисуется кодом.
 
 ## Карты этажей: `data/floors/`
@@ -208,6 +239,10 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `steps` | шаги, около 3.4 с | финал |
 | `tension` | нарастание, около 2 с | финал |
 | `axe` | удар за кадром | финал |
+| `alley_steps` | шаги по мокрому асфальту, около 3 с | сцена расправы |
+| `breath` | дыхание, около 2,6 с | сцена расправы |
+| `swing` | свист топора, 0,3 с | сцена расправы |
+| `hit` | удар, после него тишина | сцена расправы |
 
 Имена петель (`hum`, `crowd`, `city`, `music`) зацикливаются сами.
 

@@ -993,7 +993,7 @@ func _check_settings() -> void:
 		menu.choose()
 		await frames(2)
 		var window: Node = screen.modal
-		check(choice_menu(window).options.size() == 6, "settings: options in " + scene_name)
+		check(choice_menu(window).options.size() == 7, "settings: options in " + scene_name)
 		await _escape()
 		check(not is_instance_valid(window), "settings: Esc does not close in " + scene_name)
 		var windows := screen.find_children("*", "VBoxContainer", true, false).filter(
@@ -1006,7 +1006,7 @@ func _check_settings() -> void:
 	var holder := Node.new()
 	add_child(holder)
 	var window: Control = settings.open(holder, Callable(), true)
-	check(choice_menu(window).options.size() == 7, "settings: main menu options")
+	check(choice_menu(window).options.size() == 8, "settings: main menu options")
 	var heard: Array = []
 	var listen := func(key: String): heard.append(Config.get_value(key))
 	Config.changed.connect(listen)

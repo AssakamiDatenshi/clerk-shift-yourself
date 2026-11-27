@@ -1,0 +1,90 @@
+{
+  "_comment": "Сцена расправы в переулке (scripts/reprisal.gd). Всё время — в секундах настоящего времени (замедление на длину сцены не влияет). Планы идут по порядку: общий, лица, топор, удар, реакция. Сумма сейчас 14.3 с (задумано 10–15 с). Масштабы zoom: 1.0 — кадр целиком, 1.2 — на 20% ближе; focus — точка кадра 320x180, на которой держится камера.",
+
+  "frame": {
+    "_comment": "bars — высота кинополос сверху и снизу (пиксели экрана 640x360); vignette — сила затемнения по краям (0..1); fade_in — проявление в начале; deaf — столько секунд в начале пропуск не срабатывает (чтобы клавиша подтверждения не пропустила сцену).",
+    "bars": 36,
+    "vignette": 0.85,
+    "fade_in": 0.5,
+    "deaf": 0.35
+  },
+
+  "wide": {
+    "_comment": "План 1, общий: длительность и наезд камеры. stop — когда оба останавливаются друг напротив друга.",
+    "seconds": 3.0,
+    "stop": 2.2,
+    "zoom": [1.04, 1.28],
+    "focus": [[160, 90], [160, 108]]
+  },
+
+  "faces": {
+    "_comment": "План 2, лица. Склейки по порядку: who — pair (оба), hero или victim; seconds — длина склейки; hero и victim — выражения (hero: calm, smirk, wild; victim: calm, surprise, fear); after — через сколько секунд выражение внутри склейки меняется на then. zoom — наезд внутри каждой склейки.",
+    "cuts": [
+      {"who": "pair", "seconds": 1.0, "hero": "calm", "victim": "calm"},
+      {"who": "hero", "seconds": 0.7, "hero": "calm"},
+      {"who": "victim", "seconds": 1.0, "victim": "calm", "after": 0.4, "then": "surprise"},
+      {"who": "hero", "seconds": 0.9, "hero": "calm", "after": 0.35, "then": "smirk"},
+      {"who": "victim", "seconds": 1.0, "victim": "surprise", "after": 0.3, "then": "fear"}
+    ],
+    "zoom": [1.0, 1.09],
+    "close_scale": 1.5,
+    "pair_scale": 1.0
+  },
+
+  "axe": {
+    "_comment": "План 3, топор. rise — за сколько секунд он поднимается в кадр; glint_at — когда по лезвию пробегает отблеск, glint_seconds — как долго, glint_again — пауза до второго отблеска.",
+    "seconds": 2.2,
+    "rise": 1.6,
+    "glint_at": 0.9,
+    "glint_seconds": 0.45,
+    "glint_again": 0.3,
+    "zoom": [1.0, 1.08],
+    "backdrop": 0.6
+  },
+
+  "impact": {
+    "_comment": "План 4, удар. at — момент удара от начала плана; swing — за сколько до него опускается топор. flash_frames — сколько кадров держится белая вспышка; freeze и freeze_scale — остановка кадра: длительность и масштаб времени; slow и slow_scale — замедление после неё. shake — тряска в пикселях экрана, shake_seconds — за сколько затухает. drops — число капель, splats — пятен на стене, lens — пятен «на объективе».",
+    "seconds": 1.9,
+    "at": 0.55,
+    "swing": 0.14,
+    "flash_frames": 2,
+    "freeze": 0.22,
+    "freeze_scale": 0.02,
+    "slow": 0.85,
+    "slow_scale": 0.3,
+    "shake": 11.0,
+    "shake_seconds": 0.5,
+    "drops": 70,
+    "splats": 4,
+    "lens": 3,
+    "zoom": [1.06, 1.16]
+  },
+
+  "reaction": {
+    "_comment": "План 5. face — крупный план лица героя; shadow — тени на стене после него; fade — быстрое затемнение в конце тени. silhouette — сколько при выключенной крови лицо остаётся чёрным силуэтом после белой вспышки.",
+    "face": 1.6,
+    "shadow": 1.0,
+    "fade": 0.45,
+    "silhouette": 0.4,
+    "zoom": [1.0, 1.1],
+    "face_scale": 1.5
+  },
+
+  "soft_flash": 0.5,
+  "particles": {
+    "_comment": "Только при высоком качестве (эффект particles).",
+    "rain": 110,
+    "steam": 34
+  },
+  "keys": {
+    "_comment": "Ключевые цвета деталей портретов: в исходниках art_src/cutscene они нарисованы этими цветами (и их тенями), игра заменяет их на цвета человека из scripts/looks.gd. Менять только вместе с генератором tools/aseprite/make_cutscene.lua.",
+    "skin": "#c87850",
+    "hair": "#6e5428",
+    "shirt": "#3264b4",
+    "accent": "#8c328c",
+    "inner": "#aaaa8c",
+    "tie": "#28906e",
+    "lip": "#be465a",
+    "extra": "#d29614"
+  }
+}

@@ -1,7 +1,7 @@
 extends Node
 ## Game settings: defaults from data/settings.json, the player's choices on top of them in
 ## user://settings.json.
-## Keys: language, quality, volume, muted, fullscreen, debug_panel, hints_done.
+## Keys: language, quality, volume, muted, fullscreen, debug_panel, blood, hints_done.
 
 signal changed(key: String)
 

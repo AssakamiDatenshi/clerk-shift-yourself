@@ -3,6 +3,7 @@ extends Node
 ## (scripts/synth.gd). The placeholders are prepared on a worker thread at the start, so
 ## nothing stutters when a sound is first needed. Press M to mute.
 ## One-shots: click, tick, done, fail, promotion, steps, tension, axe (events),
+## alley_steps, breath, swing, hit (the scene in the alley),
 ## type, paper, phone (office), laugh, cheer, glass, car, horn (evening street).
 ## Loops: hum (office), crowd, city, music (evening street).
 
@@ -16,7 +17,8 @@ const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -15.0,
 	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
 	"promotion": -10.0, "crowd": -13.0, "city": -17.0, "music": -15.0,
 	"laugh": -10.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
-	"steps": -10.0, "tension": -13.0, "axe": -4.0}
+	"steps": -10.0, "tension": -13.0, "axe": -4.0,
+	"alley_steps": -9.0, "breath": -12.0, "swing": -7.0, "hit": -2.0}
 const LOOPS := ["hum", "crowd", "city", "music"]
 const AMBIENCE_LOOPS := {"office": ["hum"], "street": ["crowd", "city", "music"]}
 ## Random pitch spread, so that a repeated sound does not sound mechanical.
@@ -203,6 +205,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## A sound of an event or of the interface.
 func play(sound: String) -> void:
 	_start(_players, sound, 0.0)
+
+
+## Stops every one-shot at once: a scene that wants silence. Loops are left to ambience().
+func hush() -> void:
+	for player in _players + _ambient:
+		player.stop()
 
 
 ## Starts a one-shot on a free player of the pool (or on the one busy the longest).

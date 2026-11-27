@@ -59,7 +59,8 @@
     "food_yes": "Have dinner, ${n}",
     "food_done": "A good dinner. It will help tomorrow."
   },
-  "reprisal": {
-    "skip": "E — skip"
+  "settings": {
+    "blood_on": "Blood: on",
+    "blood_off": "Blood: off"
   }
 }

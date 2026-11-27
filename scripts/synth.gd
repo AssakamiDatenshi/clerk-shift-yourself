@@ -316,6 +316,45 @@ func _make_axe() -> void:
 	_burst(0.2, 0.05, 800.0, 5000.0, 0.6, 0.012)
 
 
+# ---------------------------------------------------------------- the scene in the alley
+
+## Two people on wet asphalt: slow heels, a splash of the sole after each.
+func _make_alley_steps() -> void:
+	_length(3.0)
+	for i in 6:
+		var at := 0.06 + i * 0.47 + (0.09 if i % 2 else 0.0)
+		var near := 0.5 + i * 0.09
+		_tone(at, 0.09, 150.0, 70.0, 0.5 * near, 0, 0.022)
+		_burst(at, 0.05, 700.0, 3200.0, 0.8 * near, 0.01)
+		_burst(at + 0.03, 0.16, 2200.0, 7000.0, 0.22 * near, 0.04)
+
+
+## Slow breathing close by: in, out, in, out.
+func _make_breath() -> void:
+	_length(2.6)
+	for i in 2:
+		var at := 0.05 + i * 1.3
+		_burst(at, 0.5, 500.0, 2100.0, 0.7, 0.0, true)
+		_burst(at + 0.62, 0.6, 250.0, 1100.0, 1.0, 0.0, true)
+
+
+## The swing: air rushing past, rising.
+func _make_swing() -> void:
+	_length(0.34)
+	_burst(0.0, 0.3, 700.0, 2600.0, 0.8, 0.0, true)
+	_burst(0.1, 0.22, 2000.0, 7000.0, 0.7, 0.0, true)
+	_tone(0.02, 0.28, 280.0, 900.0, 0.12, 0, 0.0, 0.18)
+
+
+## One heavy blow and its short tail; the scene is silent after it.
+func _make_hit() -> void:
+	_length(0.8)
+	_tone(0.0, 0.7, 120.0, 30.0, 1.0, 0, 0.17)
+	_burst(0.0, 0.4, 40.0, 420.0, 2.2, 0.06)
+	_burst(0.0, 0.04, 900.0, 5200.0, 0.8, 0.01)
+	_burst(0.05, 0.3, 300.0, 1500.0, 0.5, 0.07)
+
+
 # ---------------------------------------------------------------- office
 
 ## One key of a mechanical keyboard: the press, the thud and the release.

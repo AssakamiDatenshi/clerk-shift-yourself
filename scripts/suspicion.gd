@@ -1,6 +1,6 @@
 extends RefCounted
 ## Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the
-## reputation it frees. Nothing violent is ever shown.
+## reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal.gd.
 
 const Staff := preload("res://scripts/staff.gd")
 const Thieves := preload("res://scripts/thieves.gd")

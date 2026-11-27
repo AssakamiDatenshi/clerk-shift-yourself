@@ -310,19 +310,13 @@ func _street() -> void:
 	await _key(KEY_E)
 	check(street.busy() and street.modal.get_script() == Reprisal, "no scene in the alley")
 	check(GameState.run["pending_kill"] == target["id"], "the target is not planned")
+	# its own shots and pictures are checked in tests/check_cutscene
 	var scene: Control = street.modal
-	if not folder.is_empty():
-		scene.set_process(false)
-		for moment in [1.0, 2.4, 3.15, 4.1, 4.52, 4.66, 5.6]:
-			scene.time = moment - 0.001
-			scene._process(0.001)
-			await _frames(3)
-			await _shot("alley_%03d" % roundi(moment * 100))
-		scene.time = 0.0
-		scene.set_process(true)
 	var started := 0.0
-	while is_instance_valid(scene) and not scene.done and started < 9.0:
+	while is_instance_valid(scene) and not scene.done and started < 30.0:
 		await get_tree().process_frame
+		if not is_instance_valid(scene):
+			break
 		started += get_process_delta_time()
 		if DisplayServer.get_name() == "headless":
 			scene._process(0.1)
