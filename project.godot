@@ -5,6 +5,7 @@ config_version=5
 
 config/name="Clerk"
 run/main_scene="res://scenes/menu.tscn"
+config/icon="res://assets/icon/clerk.png"
 config/features=PackedStringArray("4.7")
 
 [autoload]

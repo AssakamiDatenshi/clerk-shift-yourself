@@ -227,7 +227,7 @@
   `setup, press, hint, draw`
 
 ### tests/
-- **balance_sim.gd** (635) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, lunch, thieves - and whole careers with 
+- **balance_sim.gd** (757) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (287) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
 - **check_evening.gd** (341) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
@@ -243,4 +243,4 @@
 - **playthrough.gd** (643) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
 - **test_runner.gd** (1022) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
-- **walkthrough.gd** (905) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree
+- **walkthrough.gd** (970) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

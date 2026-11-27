@@ -109,13 +109,21 @@ Layout: Horizontal Strip, по тегу на файл.
 **Под потолком** (поверх людей, рисунок выше своей клетки): `decor_pendant`, `decor_tube`,
 `decor_chandelier`, `decor_fan`, `decor_garland`.
 
+**Кабинет:** `cabinet_door` (запертая дверь с замком), `side_window` (окно в боковой стене),
+`decor_station_mark` (свободное место под стойку), `decor_hero_mat`, `decor_hero_rug` (коврики),
+`decor_nameplate` (табличка у двери).
+
+## Блюда на раздаче: `assets/sprites/lunch/`
+`dish_soup`, `dish_cutlet`, `dish_steak`, `dish_salad`, `dish_cake`, `dish_compote`, `dish_tea`,
+`dish_bun` (`.png`, 32×32, без анимации).
+
 ## Улица: `assets/sprites/street/`
 Размеры в пикселях мира (на экране вдвое крупнее), привязка — низ по центру.
 
 - Здания: `office.png` (200×132); `bar`, `watch`, `cards`, `atelier`, `barber`, `cars`,
-  `home.png` (ширина 120, высота 64–112); `alley.png` (60×114).
-- Соседние дома: `house_video`, `house_pizza`, `house_cinema` (ширина 90), `house_photo`,
-  `house_pharmacy`, `house_post` (60), `house_6`, `house_10` (60), `house_14` (90),
+  `home.png` (ширина 120, высота 64–112); `alley.png` (60×114); `food.png` (закусочная) и
+  `pharmacy.png` (аптека).
+- Соседние дома: `house_video`, `house_cinema` (ширина 90), `house_photo`, `house_post` (60), `house_6`, `house_10` (60), `house_14` (90),
   `house_17.png` (80). Неоновые вывески рисуются поверх.
 - Предметы: `lamp.png`, `traffic_light_0.png` (зелёный), `traffic_light_1.png` (жёлтый),
   `traffic_light_2.png` (красный), `bin`, `hydrant`, `mailbox`, `booth`, `newsbox.png`.
@@ -131,14 +139,21 @@ Layout: Horizontal Strip, по тегу на файл.
 - `icon_<имя>.png` 9×9: `star`, `coin`, `eye`, `lock`, `sun`, `sunrise`, `moon`, `fork`, `case`,
   `check`, `cross`, `mail`, `warn`, `clock`, `person`, `suit`, `trophy`, `arrow`.
 
+## Иконка игры: `assets/icon/`
+`clerk.png` (256×256, значок окна) и `clerk.ico` (значок ярлыка). Обе рисует
+`python tools/make_icon.py`; положив свои файлы с теми же именами, скрипт больше не запускай.
+
 ## Что нельзя заменить файлом
-Сцены загрузки, утра, финала, окна магазинов и картинки мини-игр собраны кодом
-(`scripts/shop_art.gd`, `scripts/activities/`). В них подставляются твои персонажи, столы,
+Сцены загрузки, утра, финала, расправы в переулке, окна магазинов, дневной свет, стрелка и «!»
+и картинки мини-игр собраны кодом (`scripts/shop_art.gd`, `scripts/activities/`,
+`scripts/reprisal.gd`, `scripts/daylight.gd`). В них подставляются твои персонажи, столы,
 бумага, машины и топор, остальное рисуется кодом.
 
 ## Карты этажей: `data/floors/`
-`floor_N.txt` — предметы и люди (20×14 символов, этаж 5 — 20×16), `floor_N_ground.txt` — покрытия
-пола, `floor_N_decor.txt` — украшения. Один символ на клетку.
+Этажи каждого забега собираются кодом (`scripts/floor_gen.gd`). Файлы здесь — запасные
+планы на случай, если план не соберётся: `floor_N.txt` — предметы и люди (20×14 символов, этаж
+5 — 20×16), `floor_N_ground.txt` — покрытия пола, `floor_N_decor.txt` — украшения. Один символ
+на клетку.
 
 Предметы — буквы из списка выше, плюс: `.` пусто, `#` стена, `G` стеклянная стена, `~` край крыши,
 `V` окно в стене, `Z` дверь, `@` старт героя, `s` сидящий сотрудник, `w` ходящий, `a` и `b`

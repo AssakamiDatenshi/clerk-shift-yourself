@@ -12,11 +12,16 @@ const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
 
-# a person, not a machine: looks around before going, hesitates before pressing
+# an attentive person, not a machine: looks around before going, hesitates before pressing,
+# goes to lunch when the queue is short and plans the round of assignments
 const ORIENT := 0.9       # seconds to choose where to go next and find the arrow
 const REACT := 0.5        # pause before pressing the action button
 const KEY_PAUSE := 0.45   # seconds per press in a mini-game
 const HOLD := 3           # tasks carried at once
+# what the bot expects a mini-game to take it, seconds (decisions stop the clock)
+const GAME_SECONDS := {"sort": 3.5, "file": 4.0, "copier": 6.5, "report": 5.0, "stamp": 3.0, "phone": 3.5,
+	"coffee": 4.0, "paper": 3.0, "jam": 3.5, "meeting": 4.0, "contract": 5.5}
+const SHORT_QUEUE := 2    # colleagues still to be served at which the bot joins the line
 const SPEED := 4.0
 const ARROW_KEYS := {"move_left": KEY_LEFT, "move_up": KEY_UP, "move_down": KEY_DOWN, "move_right": KEY_RIGHT,
 	"action": KEY_E}
@@ -31,8 +36,9 @@ var shots := ""            # folder for screenshots in the full-day mode
 var clock := 0.0           # game seconds the bot has lived: the watchdog of a day
 var fatal := false         # a day or a screen hangs: the bot gives up
 var wants_kill := false    # one elimination in the alley, as soon as it opens
-var alone := false         # measuring one floor: the red chair is walked to, not taken
+var alone := false         # measuring one floor: the red chair is only noted
 var chair_reached := false
+var spent: Dictionary = {}   # seconds of the working days by what the bot was doing
 var avoided: Dictionary = {}  # colleague id -> until when the bot does not go to him for work
 # what the bot did, for the reports
 var tally := {"games": 0, "thieves": 0, "theft": 0, "good_lunch": 0, "cheap_lunch": 0, "tea": 0, "bought": [],
@@ -101,6 +107,7 @@ func equip_for(level: int) -> void:
 
 
 func _run() -> void:
+	Engine.max_fps = 0
 	await hurry()
 	var args := OS.get_cmdline_user_args()
 	var level := int(args[0]) if args.size() > 0 else 0
@@ -110,7 +117,7 @@ func _run() -> void:
 		await _full_day()
 		return
 	alone = true
-	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0}
+	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0, "lunches": 0}
 	for day in days:
 		GameState.new_run("Bot")
 		# the same floors on every run of the bot, a different one each day
@@ -124,6 +131,10 @@ func _run() -> void:
 		office = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await _wait(0.2)
+		# measuring only: the floor is not redrawn, so the days run several times faster
+		office.view.visible = false
+		office.markers.visible = false
+		office.hud.visible = false
 		chair_reached = false
 		await _play_day()
 		if fatal:
@@ -138,6 +149,7 @@ func _run() -> void:
 		total["pay"] += pay
 		total["rep"] += gained
 		total["quota"] += int(met)
+		total["lunches"] += int(GameState.run["counters"]["lunches"])
 		print("day %d: appeared %d, done %d, late or unfinished %d, share %d%%, salary %d, reputation %+d, quota %d %s" % [
 			day + 1, tasks.appeared, tasks.done,
 			GameState.run["counters"]["late"] + GameState.run["counters"]["failed"],
@@ -150,6 +162,9 @@ func _run() -> void:
 		level + 1, total["done"], total["appeared"], roundi(100.0 * total["done"] / maxi(1, total["appeared"])),
 		float(total["done"]) / days, float(total["pay"]) / days, float(total["rep"]) / days, total["quota"], days,
 		tally["games"], tally["thieves"], tally["theft"], stuck, " HUNG" if fatal else ""])
+	var parts: Array = spent.keys().map(func(what): return "%s %.1f" % [what, spent[what] / days])
+	print("TIME floor %d, seconds a day: %s; lunches %d of %d days" % [level + 1, ", ".join(parts),
+		total["lunches"], days])
 	remove_files()
 	Sound.quit_game(1 if fatal else 0)
 
@@ -268,10 +283,13 @@ func _play_day() -> void:
 				window, office.minigame.mode if _window(office.minigame) else "-", _goal(),
 				office.nearest().get("label", "-")])
 			break
+		var from: float = office.elapsed
 		if _window(office.minigame):
+			var what: String = "counter" if office.lunch_queue.has_hero() else "games"
 			_hold(KEY_NONE)
 			await _play_minigame(office.minigame)
 			_last_move = office.elapsed
+			_spend(what, from)
 			continue
 		if _window(office.modal):
 			await _answer_window()
@@ -279,6 +297,7 @@ func _play_day() -> void:
 			continue
 		if office.lunch_queue.has_hero():
 			await _stand_in_queue()
+			_spend("queue", from)
 			continue
 		if not _still_valid():
 			plan = _goal()
@@ -286,10 +305,12 @@ func _play_day() -> void:
 			if not plan.is_empty():
 				_hold(KEY_NONE)
 				await _wait(0.2 if plan.has("thief") else ORIENT)
+				_spend("thinking", from)
 				continue
 		if plan.is_empty():   # nothing to do right now: always let a frame pass
 			_hold(KEY_NONE)
 			await _wait(0.25)
+			_spend("idle", from)
 			continue
 		if plan.has("person"):
 			var walker := _employee(plan["person"])
@@ -310,8 +331,15 @@ func _play_day() -> void:
 				avoided[plan["person"]] = office.elapsed + 8.0
 			plan = {}
 			continue
+		var what: String = "lunch walk" if plan.has("lunch") else "thief" if plan.has("thief") else "walking"
 		await _go(plan)
+		_spend(what, from)
 	_hold(KEY_NONE)
+
+
+func _spend(what: String, from: float) -> void:
+	if is_instance_valid(office):
+		spent[what] = float(spent.get(what, 0.0)) + office.elapsed - from
 
 
 ## In the lunch queue the hero is walked along the line: no movement keys. The action button
@@ -394,10 +422,9 @@ func _employee(id: String) -> RefCounted:
 	return null
 
 
-## A subclass can stop the day before it ends (see debug_run.gd). A single floor ends at the
-## red chair: taking it would leave the floor for the ending.
+## A subclass can stop the day before it ends (see debug_run.gd).
 func _enough() -> bool:
-	return chair_reached
+	return false
 
 
 ## The thief who is stealing right now, or "".
@@ -422,20 +449,41 @@ func walk_to(object: String) -> bool:
 	return true
 
 
-## Where to go now: {"cell"} plus what the action button should hit there.
+## Seconds the rest of a task takes, walking from a cell.
+func _need(task: Dictionary, from: Vector2i) -> float:
+	var total := 0.0
+	for i in range(task["step"], task["steps"].size()):
+		var step: Dictionary = task["steps"][i]
+		var goal := _step_goal({"step": 0, "steps": [step]}, from)
+		var end := _beside(from, goal["cell"])
+		total += _seconds(from, end) + ORIENT + REACT + float(GAME_SECONDS.get(step.get("game", ""), 0.0))
+		from = end
+	return total
+
+
+## Where to go now: {"cell"} plus what the action button should hit there. The most urgent
+## assignment that can still be made, a step on the way first if it costs the urgent one
+## nothing, or one more assignment if it fits.
 func _goal() -> Dictionary:
 	var here: Vector2i = office.map.cell_of(office.player.pos)
 	var thief := _thief_at_work()
 	if not thief.is_empty():
 		return {"cell": office.map.cell_of(_employee(thief).pos), "thief": thief}
-	if office.chair_ready():
+	# measuring one floor the day is worked to its end: the chair is only noted
+	if office.chair_ready() and alone and not chair_reached:
+		chair_reached = true
+		print("  the red chair is open at t=%.0f" % office.elapsed)
+	if office.chair_ready() and not alone:
 		return _step_goal({"step": 0, "steps": [{"object": "red_chair"}]}, here).merged({"chair": true})
-	# lunch comes first as soon as the canteen opens
+	# lunch comes first as soon as the line is short enough
 	if _lunch_waits():
 		return _step_goal({"step": 0, "steps": [{"object": "cafeteria"}]}, here).merged({"lunch": true})
-	var best: Dictionary = {}
-	var best_slack := INF
+	var urgent: Dictionary = {}
+	var urgent_slack := INF
+	var near: Dictionary = {}
+	var near_seconds := 2.0
 	var fallback: Dictionary = {}
+	var queued := 0.0
 	for task in office.tasks.active:
 		if task.get("with_assistant", false) or office.tasks.copier_phase(task) == "wait":
 			continue
@@ -443,36 +491,57 @@ func _goal() -> Dictionary:
 		goal["task"] = task
 		goal["step"] = task["step"]
 		fallback = goal
-		var slack: float = task["time_left"] - _seconds(here, goal["cell"]) * (task["steps"].size() - task["step"])
-		if slack > -1.0 and slack < best_slack:
-			best_slack = slack
-			best = goal
+		var need := _need(task, here)
+		var slack: float = task["time_left"] - need
+		if slack < -1.0:
+			continue
+		queued += need
+		if slack < urgent_slack:
+			urgent_slack = slack
+			urgent = goal
+		var walk := _seconds(here, _beside(here, goal["cell"]))
+		if walk < near_seconds:
+			near_seconds = walk
+			near = goal
 	if office.tasks.active.size() < HOLD:
-		var nearest_time := INF
+		var best_score := INF
 		var offer_goal: Dictionary = {}
 		for offer in office.tasks.offers:
 			if float(avoided.get(offer["giver"], 0.0)) > office.elapsed:
 				continue
-			var giver := _employee(offer["giver"])
-			var seconds := _seconds(here, office.map.cell_of(giver.pos))
+			var cell: Vector2i = office.map.cell_of(_employee(offer["giver"]).pos)
 			# people sit on blocked cells: estimate from the free cell next to them
-			var beside := _beside(here, office.map.cell_of(giver.pos))
-			var after := _seconds(beside, _step_goal(offer, beside)["cell"])
-			if after * offer["steps"].size() > offer["time"] * 0.75:
+			var beside := _beside(here, cell)
+			var walk := _seconds(here, beside) + REACT + ORIENT
+			var need := _need(offer, beside)
+			if walk * 0.3 + need + queued * 0.6 > offer["time"] * 0.95 					or office.elapsed + walk + need > Balance.DAY_SECONDS + 1.0:
 				continue
-			if seconds < nearest_time and (best.is_empty() or seconds < best_slack * 0.5):
-				nearest_time = seconds
-				offer_goal = {"cell": office.map.cell_of(giver.pos), "person": offer["giver"], "offer": offer}
-		if not offer_goal.is_empty() and (best.is_empty() or nearest_time < 5.0):
+			if not urgent.is_empty() and walk > urgent_slack * 0.7:
+				continue
+			var score := walk + need * 0.5
+			if score < best_score:
+				best_score = score
+				offer_goal = {"cell": cell, "person": offer["giver"], "offer": offer}
+		if not offer_goal.is_empty() and (urgent.is_empty() or best_score < 9.0):
 			return offer_goal
-	return fallback if best.is_empty() else best
+	if not near.is_empty() and urgent_slack > near_seconds + 5.0:
+		return near
+	return fallback if urgent.is_empty() else urgent
 
 
 ## Time to go and join the queue (not while standing in it).
 func _lunch_waits() -> bool:
 	if office.lunch.is_open(office.clock()) and office.lunch_queue.line.is_empty() and not fatal:
 		give_up("floor %d: the canteen has no place for a queue" % [office.level + 1])
-	return office.lunch_queue.can_join()
+	if not office.lunch_queue.can_join():
+		return false
+	# an attentive player works on while the colleagues crowd at the counter
+	var waiting: int = office.lunch_queue.members.filter(
+		func(member): return member["state"] != office.lunch_queue.BACK).size()
+	var here: Vector2i = office.map.cell_of(office.player.pos)
+	var walk := _seconds(here, _beside(here, office.map.cells_of("cafeteria")[0]))
+	var left: float = (Balance.LUNCH_END - office.clock()) * Balance.DAY_SECONDS / (Balance.DAY_END - Balance.DAY_START)
+	return waiting <= SHORT_QUEUE or left < walk * 1.15 + 2.0
 
 
 func _still_valid() -> bool:
@@ -610,10 +679,6 @@ func _would_reach(goal: Dictionary, at: Vector2) -> bool:
 func _go(goal: Dictionary) -> void:
 	if _in_reach(goal):
 		_hold(KEY_NONE)
-		if alone and goal.has("chair"):
-			chair_reached = true
-			print("  the red chair is reached at t=%.0f with %d tasks done" % [office.elapsed, office.tasks.done])
-			return
 		await _wait(0.15 if goal.has("thief") else REACT)
 		if is_instance_valid(office) and _in_reach(goal) and not office.day_over:
 			var caught: bool = goal.has("thief")
