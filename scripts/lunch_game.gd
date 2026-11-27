@@ -119,22 +119,24 @@ func draw() -> void:
 	_draw_order()
 	for i in SHELVES.size():
 		var y: float = SHELVES[i]
-		box(Rect2(62, y - 20, 356, 36), Color(0.12, 0.1, 0.18) if i == shelf else Color(0.09, 0.08, 0.14))
-		box(Rect2(62, y + 10, 356, 6), Color("7c8494"))
-		box(Rect2(62, y + 10, 356, 2), Color("c9d1de"))
+		if not Art.blit(window, "lunch/shelf", Vector2(62, y - 20), 1 if i == shelf else 0):
+			box(Rect2(62, y - 20, 356, 36), Color(0.12, 0.1, 0.18) if i == shelf else Color(0.09, 0.08, 0.14))
+			box(Rect2(62, y + 10, 356, 6), Color("7c8494"))
+			box(Rect2(62, y + 10, 356, 2), Color("c9d1de"))
 		# the belt runs with the dishes
 		var shift := fposmod(-time * Balance.LUNCH_GAME_SPEED, 24.0)
 		for step in 15:
 			var x := 62.0 + step * 24.0 + shift
-			if x < 416.0:
+			if x < 416.0 and not Art.blit(window, "lunch/belt", Vector2(roundf(x), y + 13)):
 				box(Rect2(roundf(x), y + 13, 2, 3), Color("4a5060"))
 	# the tray
 	var at: float = SHELVES[shelf]
 	var reach := Balance.LUNCH_GAME_REACH
 	var ready := not _in_reach().is_empty()
 	frame_box(Rect2(TRAY_X - reach, at - 19, reach * 2.0, 34), Color.WHITE if ready else GOLD)
-	box(Rect2(TRAY_X - 19, at + 8, 38, 5), Color("a85a32"))
-	box(Rect2(TRAY_X - 19, at + 8, 38, 1), Color("e0915c"))
+	if not Art.blit(window, "lunch/tray", Vector2(TRAY_X, at + 8).round()):
+		box(Rect2(TRAY_X - 19, at + 8, 38, 5), Color("a85a32"))
+		box(Rect2(TRAY_X - 19, at + 8, 38, 1), Color("e0915c"))
 	for dish in dishes:
 		if _on_counter(dish):
 			_dish(Vector2(roundf(x_of(dish)), SHELVES[dish["shelf"]]), dish["name"])
@@ -152,12 +154,16 @@ func _draw_order() -> void:
 		var dish: String = order[i]
 		var left := 64.0 + i * wide
 		var taken := got.has(dish)
-		box(Rect2(left + 1, 103, wide - 3, 22), Color("1d4a2e") if taken else DARK)
+		var cell := Rect2(left + 1, 103, wide - 3, 22)
+		var framed := Art.patch(window, "lunch/order_cell", Rect2(cell.position.round(), cell.size.round()),
+			1 if taken else 0)
+		if not framed:
+			box(cell, Color("1d4a2e") if taken else DARK)
 		_dish(Vector2(left + 17, 114), dish, 0.75)
 		window.draw_string(Art.font(), Vector2(left + 33, 118).round(), Texts.t("lunch.dish." + dish),
 			HORIZONTAL_ALIGNMENT_LEFT, wide - 36, Art.text_size(9), GOOD if taken else TEXT)
-		if taken:
-			frame_box(Rect2(left + 1, 103, wide - 3, 22), GOOD, 1.0)
+		if taken and not framed:
+			frame_box(cell, GOOD, 1.0)
 
 
 ## A dish standing around the point "at", about 28x24 pixels at full size.

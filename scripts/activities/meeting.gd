@@ -56,16 +56,21 @@ func draw() -> void:
 	var part: float = window.answer_part()
 	if part > 0.0 and window.flash_good and Effects.on("ui_animations"):
 		nod = roundf(sin(part * PI * 2.0) * 3.0)
-	box(Rect2(130, 148, 220, 14), Color("6b4a2f"))
+	if not pic("meeting_table", Vector2(130, 148)):
+		box(Rect2(130, 148, 220, 14), Color("6b4a2f"))
 	for i in 4:
 		var x := 150.0 + i * 54
-		box(Rect2(x, 126 + nod, 20, 18), Color("e8b894"))
-		box(Rect2(x, 124 + nod, 20, 6), HAIR[i])
-		box(Rect2(x - 3, 144, 26, 8), SHIRT[i])
+		if not pic("meeting_head", Vector2(x - 1, 123 + nod), i):
+			box(Rect2(x, 126 + nod, 20, 18), Color("e8b894"))
+			box(Rect2(x, 124 + nod, 20, 6), HAIR[i])
+		if not pic("meeting_body", Vector2(x - 4, 143), i):
+			box(Rect2(x - 3, 144, 26, 8), SHIRT[i])
 	gauge(BAR, marker, zone, zone_width())
 	if part > 0.0:
 		var color := GOOD if window.flash_good else BAD
-		box(Rect2(BAR.position.x + _hit_zone * BAR.size.x, 210, zone_width() * BAR.size.x, 3), Color(color, part))
+		var under := Rect2(BAR.position.x + _hit_zone * BAR.size.x, 210, zone_width() * BAR.size.x, 3)
+		if not patch("meeting_hit", under, 0, Color(color, part)):
+			box(under, Color(color, part))
 		var grow := roundf(6.0 * (1.0 - part)) if Effects.on("ui_animations") else 0.0
 		frame_box(Rect2(BAR.position.x - 2 + _hit * BAR.size.x, 180, 4, 34).grow(grow), Color(color, part))
 	key_cap(Vector2(240, 242), "E", hint() != "", 30)

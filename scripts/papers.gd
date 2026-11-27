@@ -45,6 +45,8 @@ func _draw() -> void:
 	for item in items:
 		var alpha := clampf((item["life"] - item["age"]) * 2.0, 0.0, 1.0)
 		draw_set_transform(item["position"].round(), item["angle"], Vector2(maxf(0.2, absf(cos(item["flip"]))), 1))
+		if Art.blit(self, "fx/paper_fly_%d" % (level + 1), Vector2.ZERO, 0, Color(1, 1, 1, alpha)):
+			continue
 		draw_rect(Rect2(-5, -6, 10, 12), Color(0.1, 0.08, 0.14, alpha))
 		draw_rect(Rect2(-4, -5, 8, 10), Color(white, alpha))
 		for row in 3:

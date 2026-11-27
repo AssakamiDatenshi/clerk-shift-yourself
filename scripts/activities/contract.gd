@@ -74,7 +74,8 @@ func hint() -> String:
 
 
 func draw() -> void:
-	sheet(Vector2(240, 188), Vector2(280, 132), Color("6b4a2f"), false)
+	if not pic("contract_sheet", Vector2(100, 122)):
+		sheet(Vector2(240, 188), Vector2(280, 132), Color("6b4a2f"), false)
 	if not signing:
 		var clause: Dictionary = clauses[count]
 		var shake: float = window.tremble() if window.answer_part() > 0.0 and not window.flash_good else 0.0
@@ -84,17 +85,20 @@ func draw() -> void:
 			280, Color("3a4fd6"))
 		for side in [[164.0, "move_left", "refuse", BAD], [316.0, "move_right", "accept", GOOD]]:
 			var card := Rect2(side[0] - 56, 228, 112, 20)
-			box(card, DARK)
+			if not pic("contract_card", card.position, 1 if side[2] == "accept" else 0):
+				box(card, DARK)
 			text(card.position + Vector2(0, 14), "%s %s" % [ARROWS[side[1]], Texts.t("work.game.contract." + side[2])],
 				112, side[3])
 		return
-	box(Rect2(130, 236, 220, 2), NIGHT)
+	if not pic("contract_rule", Vector2(130, 236)):
+		box(Rect2(130, 236, 220, 2), NIGHT)
 	text(Vector2(106, 238), "×", 20, NIGHT, 15)
 	if line.size() > 1:
 		window.draw_polyline(line, Color("1b2a8a"), 2.0)
 	if _blot and window.answer_part() > 0.0:
 		var at := line[line.size() - 1]
-		box(Rect2(at - Vector2(5, 4), Vector2(11, 9)), Color("1b2a8a"))
+		if not pic("contract_blot", at - Vector2(6, 5)):
+			box(Rect2(at - Vector2(5, 4), Vector2(11, 9)), Color("1b2a8a"))
 	var done := count - clauses.size()
 	for i in mini(6, sequence.size() - done):
 		key_cap(Vector2(140 + i * 40, 156), ARROWS[sequence[done + i]], i == 0, 28)

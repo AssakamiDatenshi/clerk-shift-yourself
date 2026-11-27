@@ -61,7 +61,17 @@ func _ready() -> void:
 	line.border_width_bottom = 2
 	line.content_margin_left = 8
 	line.content_margin_right = 8
-	edit.add_theme_stylebox_override("normal", line)
+	var picture: RefCounted = Art.sprite("screens/name_field")
+	var style: StyleBox = line
+	if picture:
+		var box := StyleBoxTexture.new()
+		box.texture = picture.texture
+		for side in 4:  # left, top, right, bottom in both lists
+			box.set_texture_margin(side, picture.patch[side])
+		box.content_margin_left = 8
+		box.content_margin_right = 8
+		style = box
+	edit.add_theme_stylebox_override("normal", style)
 	edit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	page.add_child(edit)
 	edit.position = Vector2(left + 56, 102)
@@ -100,6 +110,8 @@ func _typed(text: String) -> void:
 
 
 func _draw_form(ci: CanvasItem) -> void:
+	if Art.blit(ci, "screens/name_form", FORM.position):
+		return
 	ci.draw_rect(Rect2(FORM.position + Vector2(5, 7), FORM.size), Color(0, 0, 0, 0.45))
 	ci.draw_rect(FORM.grow(1), UITheme.OUTLINE)
 	ci.draw_rect(FORM, UITheme.PAPER)
@@ -121,6 +133,11 @@ func _draw_form(ci: CanvasItem) -> void:
 
 ## The pass on its cord, swinging a little.
 func _draw_badge(ci: CanvasItem) -> void:
+	var photo := Rect2(BADGE.position + Vector2(48, 40), Vector2(68, 80))
+	if Art.blit(ci, "screens/name_badge", BADGE.position):
+		Art.draw_text(ci, BADGE.position + Vector2(0, 24), Texts.t("name.badge"), BADGE.size.x, Color("ffd34d"))
+		_draw_photo(ci, photo)
+		return
 	var top := BADGE.position + Vector2(BADGE.size.x / 2.0, 0)
 	ci.draw_line(Vector2(top.x - 40, -4), top, Color("ff3ea5"), 3.0)
 	ci.draw_line(Vector2(top.x + 40, -4), top, Color("ff3ea5"), 3.0)
@@ -131,18 +148,21 @@ func _draw_badge(ci: CanvasItem) -> void:
 	ci.draw_rect(Rect2(top - Vector2(9, 4), Vector2(18, 9)), Color("9aa0b8"))
 	ci.draw_rect(Rect2(top - Vector2(5, 1), Vector2(10, 3)), Color("1b1136"))
 	Art.draw_text(ci, BADGE.position + Vector2(0, 24), Texts.t("name.badge"), BADGE.size.x, Color("ffd34d"))
-	var photo := Rect2(BADGE.position + Vector2(48, 40), Vector2(68, 80))
 	ci.draw_rect(photo.grow(2), UITheme.INK)
 	ci.draw_rect(photo, Color("8fd8ee"))
-	# the photograph: head and shoulders
+	_draw_photo(ci, photo)
+	for i in 24:  # a bar code
+		ci.draw_rect(Rect2(BADGE.position.x + 40 + i * 3.5, BADGE.position.y + 157, 1 + i % 3 / 2, 9), UITheme.INK)
+
+
+## The photograph: head and shoulders.
+func _draw_photo(ci: CanvasItem, photo: Rect2) -> void:
 	var frames := Art.frames(Art.hero_look({"suit": "suit_start", "watch": "",
 		"look": {"hair": 0, "glasses": 0, "care": 0}}))
 	var texture := frames.get_frame_texture("idle_down", 0)
 	ci.draw_texture_rect_region(texture.atlas if texture is AtlasTexture else texture, photo.grow(-2),
 		Rect2((texture.region.position if texture is AtlasTexture else Vector2.ZERO) + Vector2(5, 0),
 			Vector2(22, 26)))
-	for i in 24:  # a bar code
-		ci.draw_rect(Rect2(BADGE.position.x + 40 + i * 3.5, BADGE.position.y + 157, 1 + i % 3 / 2, 9), UITheme.INK)
 
 
 func _process(delta: float) -> void:

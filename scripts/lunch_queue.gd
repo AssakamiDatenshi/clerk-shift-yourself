@@ -489,7 +489,7 @@ func _draw(ci: CanvasItem) -> void:
 		return
 	if not hero.is_empty() and hero["state"] != GAME:
 		var side: Vector2 = office.to_screen(office.player.pos + Vector2(-15, -6)).round()
-		if Layout.VIEW.grow(-12.0).has_point(side):
+		if Layout.VIEW.grow(-12.0).has_point(side) and not Art.blit(ci, "lunch/queue_arrow", side):
 			ci.draw_colored_polygon(PackedVector2Array([side + Vector2(-12, -9), side + Vector2(3, 0),
 				side + Vector2(-12, 9)]), Color(0.05, 0.03, 0.08))
 			ci.draw_colored_polygon(PackedVector2Array([side + Vector2(-10, -6), side, side + Vector2(-10, 6)]),
@@ -500,6 +500,9 @@ func _draw(ci: CanvasItem) -> void:
 	if not Layout.VIEW.grow(-16.0).has_point(at):
 		return
 	var part := clampf(serve / Balance.LUNCH_SERVE_SECONDS, 0.0, 1.0)
-	ci.draw_rect(Rect2(at + Vector2(-13, -3), Vector2(26, 6)), Color(0.05, 0.03, 0.08))
-	ci.draw_rect(Rect2(at + Vector2(-12, -2), Vector2(24, 4)), Color(0.2, 0.2, 0.28))
-	ci.draw_rect(Rect2(at + Vector2(-12, -2), Vector2(roundf(24 * part), 4)), Color(1.0, 0.82, 0.3))
+	if not Art.blit(ci, "lunch/queue_bar", at):
+		ci.draw_rect(Rect2(at + Vector2(-13, -3), Vector2(26, 6)), Color(0.05, 0.03, 0.08))
+		ci.draw_rect(Rect2(at + Vector2(-12, -2), Vector2(24, 4)), Color(0.2, 0.2, 0.28))
+	var done := Rect2(at + Vector2(-12, -2), Vector2(roundf(24 * part), 4))
+	if not Art.patch(ci, "lunch/queue_fill", done):
+		ci.draw_rect(done, Color(1.0, 0.82, 0.3))

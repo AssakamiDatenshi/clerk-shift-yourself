@@ -158,7 +158,9 @@ func _draw() -> void:
 	for spark in sparks:
 		# the pieces stay on the floor part of the window
 		if office.VIEW.grow(-4).has_point(spark["pos"]) or spark["pos"].y < office.VIEW.position.y + 24:
-			draw_rect(Rect2(spark["pos"].round(), spark["size"]), spark["color"])
+			var frame := 0 if spark["size"].x == spark["size"].y else 1   # a square or a flat scrap
+			if not Art.blit(self, "fx/spark", spark["pos"].round(), frame, spark["color"]):
+				draw_rect(Rect2(spark["pos"].round(), spark["size"]), spark["color"])
 
 
 func _draw_flashes(ci: CanvasItem) -> void:

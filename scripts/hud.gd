@@ -108,8 +108,9 @@ func _draw_effects() -> void:
 		if not item["good"] and item["strong"] and _blink():
 			color = UITheme.WARN
 		var width: float = Art.text_width(texts[i]) + pad
-		draw_rect(Rect2(x, 51, width, 11), color)
-		draw_rect(Rect2(x + 1, 52, width - 2, 9), color.darkened(0.78))
+		if not Art.patch(self, "ui/effect_tag", Rect2(x, 51, width, 11), 0, color):
+			draw_rect(Rect2(x, 51, width, 11), color)
+			draw_rect(Rect2(x + 1, 52, width - 2, 9), color.darkened(0.78))
 		draw_string(Art.font(), Vector2(x + floorf(pad / 2.0), 60), texts[i], HORIZONTAL_ALIGNMENT_LEFT, -1,
 			Art.FONT_SIZE, color.lightened(0.35))
 		x += width + 2.0
@@ -318,13 +319,15 @@ func _draw() -> void:
 	var colors := UITheme.colors()
 	var accent: Color = colors["accent"]
 	# the top bar and the panel
-	draw_rect(Rect2(0, 0, 640, Layout.TOP), colors["bg2"])
-	draw_rect(Rect2(0, 0, 640, 11), colors["bg"])
-	draw_rect(Rect2(0, Layout.TOP - 1, 640, 1), accent)
-	draw_rect(Rect2(640 - Layout.PANEL, Layout.TOP, Layout.PANEL, 360 - Layout.TOP), colors["bg2"])
-	draw_rect(Rect2(640 - Layout.PANEL, Layout.TOP, 1, 360 - Layout.TOP), accent)
-	for x in [226, 300, 400, 478]:
-		draw_rect(Rect2(x, 3, 1, 17), Color(accent, 0.45))
+	if not Art.blit(self, "ui/hud_top_" + UITheme.theme_name(), Vector2.ZERO):
+		draw_rect(Rect2(0, 0, 640, Layout.TOP), colors["bg2"])
+		draw_rect(Rect2(0, 0, 640, 11), colors["bg"])
+		draw_rect(Rect2(0, Layout.TOP - 1, 640, 1), accent)
+		for x in [226, 300, 400, 478]:
+			draw_rect(Rect2(x, 3, 1, 17), Color(accent, 0.45))
+	if not Art.blit(self, "ui/hud_panel_" + UITheme.theme_name(), Vector2(640 - Layout.PANEL, Layout.TOP)):
+		draw_rect(Rect2(640 - Layout.PANEL, Layout.TOP, Layout.PANEL, 360 - Layout.TOP), colors["bg2"])
+		draw_rect(Rect2(640 - Layout.PANEL, Layout.TOP, 1, 360 - Layout.TOP), accent)
 	UITheme.plate(self, Rect2(PANEL_X, 27, PANEL_WIDTH, 36))
 	if not _effects.is_empty():
 		_draw_effects()

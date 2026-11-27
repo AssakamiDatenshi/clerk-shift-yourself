@@ -98,8 +98,9 @@ func hint() -> String:
 func draw() -> void:
 	var phase: String = state["phase"]
 	if phase == "place":
-		box(GLASS.grow(8), Color("cfccc0"))
-		box(GLASS, Color("1d3340"))
+		if not pic("copier_glass", GLASS.position - Vector2(8, 8)):
+			box(GLASS.grow(8), Color("cfccc0"))
+			box(GLASS, Color("1d3340"))
 		var middle := GLASS.get_center()
 		sheet(middle + Vector2(state["x"], state["y"]) * 8.0, SHEET, Color("d64045"))
 		# the corner marks the sheet has to meet
@@ -108,19 +109,25 @@ func draw() -> void:
 		for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 			var at: Vector2 = aim.position + aim.size * corner
 			var way: Vector2 = Vector2.ONE - corner * 2.0
+			var mark := int(corner.x + corner.y * 2.0) + (4 if straight else 0)
+			if pic("copier_mark", at - corner * 12.0, mark):
+				continue
 			box(Rect2(at, Vector2(12, 2) * way).abs(), GOOD if straight else GOLD)
 			box(Rect2(at, Vector2(2, 12) * way).abs(), GOOD if straight else GOLD)
 		key_cap(Vector2(366, 186), "E", straight, 30)
 		return
 	# the machine from the front
-	box(Rect2(150, 150, 180, 104), Color("cfccc0"))
-	box(Rect2(150, 150, 180, 14), Color("9b988c"))
-	box(Rect2(164, 176, 96, 34), Color("13251c"))
-	box(Rect2(262, 238, 82, 8), Color("55524a"))
+	if not pic("copier_machine", Vector2(150, 150)):
+		box(Rect2(150, 150, 180, 104), Color("cfccc0"))
+		box(Rect2(150, 150, 180, 14), Color("9b988c"))
+		box(Rect2(164, 176, 96, 34), Color("13251c"))
+		box(Rect2(262, 238, 82, 8), Color("55524a"))
 	var lamp := GOOD if phase == "take" else GOLD if phase == "wait" else Color("55524a")
 	if phase == "wait" and int(Time.get_ticks_msec() / 250) % 2 == 0:
 		lamp = Color("55524a")
-	box(Rect2(300, 178, 14, 14), lamp)
+	var light := 2 if phase == "take" else 1 if lamp == GOLD else 0   # frame of the lamp
+	if not pic("copier_lamp", Vector2(299, 177), light):
+		box(Rect2(300, 178, 14, 14), lamp)
 	if phase == "count":
 		text(Vector2(164, 202), "× %d" % state["copies"], 96, GOOD, 15)
 		key_cap(Vector2(356, 178), ARROWS["move_up"])
@@ -130,11 +137,15 @@ func draw() -> void:
 	elif phase == "wait":
 		var part := 1.0 - clampf(float(state["wait"]) / float(Balance.COPIER_SECONDS[level]), 0.0, 1.0)
 		text(Vector2(164, 202), "%d%%" % int(part * 100.0), 96, GOOD, 15)
-		box(Rect2(164, 220, 152, 8), DARK)
-		box(Rect2(164, 220, roundf(152.0 * part), 8), GOOD)
+		if not patch("bar_back", Rect2(164, 220, 152, 8)):
+			box(Rect2(164, 220, 152, 8), DARK)
+		if not patch("bar_fill", Rect2(164, 220, roundf(152.0 * part), 8)):
+			box(Rect2(164, 220, roundf(152.0 * part), 8), GOOD)
 		if Effects.on("ui_animations"):
 			# the light of the scanner runs along the lid
-			box(Rect2(154 + fmod(Time.get_ticks_msec() * 0.15, 164.0), 152, 8, 10), Color(0.7, 1.0, 0.8))
+			var scan := Vector2(154 + fmod(Time.get_ticks_msec() * 0.15, 164.0), 152)
+			if not pic("copier_scan", scan):
+				box(Rect2(scan, Vector2(8, 10)), Color(0.7, 1.0, 0.8))
 	else:
 		text(Vector2(164, 202), "× %d" % state["copies"], 96, GOOD, 15)
 		for i in mini(int(state["copies"]), 8):

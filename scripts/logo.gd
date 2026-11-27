@@ -20,7 +20,9 @@ var _glint: Texture2D      # the face of the letters in white
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art = Art.texture("ui/logo_" + Texts.language)
-	if not _art:
+	if _art:   # the white faces of the letters, for the glint
+		_glint = Art.texture("ui/logo_%s_glint" % Texts.language)
+	else:
 		Art.missing("ui/logo_" + Texts.language)
 		_paint(Texts.t("menu.title"))
 	size = _art.get_size()

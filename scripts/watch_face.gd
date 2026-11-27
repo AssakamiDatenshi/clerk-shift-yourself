@@ -55,10 +55,11 @@ static func draw(ci: CanvasItem, area: Rect2, id: String, minutes: int, day_left
 ##            an optional <id>_seconds sheet for a sweeping hand
 ##   time     where "HH:MM" is printed with <id>_digits (frames 0-9, colon; 11 more frames
 ##            for the colours of the lunch hours)
-##   seconds  the running seconds of a digital watch, same digits
+##   seconds  the running seconds of a digital watch, same digits (or <id>_small)
 ##   bar      the day bar from <id>_bar: frames spent, rest, lunch, lunch over, cursor (the
 ##            cursor stands one pixel above and below the bar)
-##   track    only "none": the path of the sun (watches/none_sun)
+##   track    only "none": the path of the sun (watches/none_sun), filled with
+##            watches/none_bar (frames walked, left) if there is one
 ## <id>_marks is an optional overlay with the lunch hours, shown from the floor with lunches.
 static func _assemble(ci: CanvasItem, at: Vector2, case_art: RefCounted, id: String, minutes: int,
 		left: float) -> void:
@@ -66,6 +67,11 @@ static func _assemble(ci: CanvasItem, at: Vector2, case_art: RefCounted, id: Str
 	case_art.draw(ci, at, 1 if lunch and case_art.frames > 1 else 0)
 	if id.is_empty():
 		var track: Rect2 = case_art.slice("track")
+		var way: RefCounted = Art.find("watches/none_bar")   # frames: walked, left
+		if way:
+			var done := roundf((1.0 - left) * track.size.x)
+			way.draw_area(ci, Rect2(at + track.position, Vector2(done, track.size.y)), 0)
+			way.draw_area(ci, Rect2(at + track.position + Vector2(done, 0), Vector2(track.size.x - done, track.size.y)), 1)
 		var sun: RefCounted = Art.sprite("watches/none_sun")
 		if sun:
 			sun.draw(ci, at + track.position + Vector2(roundf((1.0 - left) * track.size.x), floorf(track.size.y / 2.0)),
@@ -98,7 +104,11 @@ static func _assemble(ci: CanvasItem, at: Vector2, case_art: RefCounted, id: Str
 			if not case_art.has_slice(item[0]) or item[1] == "":
 				continue
 			var box: Rect2 = case_art.slice(item[0])
-			if digits:
+			# the running seconds may have smaller figures of their own
+			var small: RefCounted = Art.find("watches/%s_small" % id) if item[0] == "seconds" else null
+			if small:
+				_print_digits(ci, at + box.position, box.size, small, item[1], lunch)
+			elif digits:
 				_print_digits(ci, at + box.position, box.size, digits, item[1], lunch)
 			else:
 				_small(ci, at + box.position, 0, 0, item[1], tint if lunch else INK, 1)

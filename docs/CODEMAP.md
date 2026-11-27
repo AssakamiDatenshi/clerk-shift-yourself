@@ -88,16 +88,16 @@
   `setup, apply, update, colour`
 - **debug_panel.gd** (164) — Hidden panel for testing: skip a day, add reputation, money and suspicion, jump to a floor. Works only while "debug_panel" is true in the settings; the flag is read on ev
   `enabled, is_open, screen, open, close, skip_day, add_rep, add_money, add_suspicion, go_to_floor`
-- **dialog.gd** (118) — Modal window with a title, a text and options. Closes itself before running an option. The same window serves talks, shops, the canteen, pause and settings.
+- **dialog.gd** (120) — Modal window with a title, a text and options. Closes itself before running an option. The same window serves talks, shops, the canteen, pause and settings.
   `open`
 - **draw_node.gd** (18) — A node that draws itself with a given function: draw.call(self). Used to split scenery into separate canvas items (lights and sorting work per item).
   `make`
 - **employee.gd** (123) — An office worker: sits at a desk or walks between desks.
   `setup, frame, act, update, route, face, step_along`
 - **ending.gd** (294) — The only ending: the boss in the red chair, the faithful assistant and a red axe. No gore: the picture cuts to red and then to black.
-- **feedback.gd** (176) — Reactions to what happens during a working day: coloured frames, shakes, sparks and floating numbers. It only watches the office and changes nothing there. A child of the
+- **feedback.gd** (178) — Reactions to what happens during a working day: coloured frames, shakes, sparks and floating numbers. It only watches the office and changes nothing there. A child of the
   `setup, react, burst, float_number`
-- **feedback_hints.gd** (208) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
+- **feedback_hints.gd** (212) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
   `setup, learn`
 - **floor_check.gd** (373) — Can a floor plan be played? Looks at the text rows of a plan (see scripts/floor_map.gd) and says what is wrong with it. Used by the floor generator on every plan it build
   `problems`
@@ -105,7 +105,7 @@
   `layout, generate, playable, build`
 - **floor_map.gd** (192) — A floor: collisions, objects, spots and pathfinding. During a run the plan is built from the run's seed (scripts/floor_gen.gd); the hand-made plans of data/floors/<id>.tx
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
-- **hud.gd** (368) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
+- **hud.gd** (371) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
   `setup, toast`
 - **icons.gd** (80) — Small pixel icons of the interface, 9x9. A file assets/sprites/ui/icon_<name>.png replaces one (drawn in the same square). Its own colours are kept; a file with the "tint
   `draw`
@@ -114,37 +114,37 @@
 - **lighting.gd** (158) — 2D lights and soft shadows of an office floor: ceiling lamps, floor lamps, windows, monitors. Everything here is switched off by the "lights" effect. The light of the win
   `light_texture, setup, add_light, add_occluder, apply, update`
 - **loading.gd** (89) — Loading screen: papers rain on a nerd sitting at a computer.
-- **logo.gd** (113) — The title in the manner of the eighties: chrome letters with a sunset in their lower half, a deep shadow, a lean and a glint that runs across now and then. Painted from t
+- **logo.gd** (115) — The title in the manner of the eighties: chrome letters with a sunset in their lower half, a deep shadow, a lean and a glint that runs across now and then. Painted from t
 - **looks.gd** (190) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/char_painter.gd.
   `hero, person`
 - **lunch.gd** (114) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
   `applies, is_open, update, miss, cost, worth, eat, bonus_rep, reward`
-- **lunch_game.gd** (238) — Dishes slide along three shelves of the counter, from right to left. The hero moves his tray between the shelves with up and down and takes the dishes of his own order wi
+- **lunch_game.gd** (244) — Dishes slide along three shelves of the counter, from right to left. The hero moves his tray between the shelves with up and down and takes the dishes of his own order wi
   `setup, title, note, quality, x_of, press, update, hint, draw`
-- **lunch_queue.gd** (506) — The queue at the canteen counter. When the lunch window opens the colleagues leave their places, hurry to the canteen, stand in one line, are served one after another and
+- **lunch_queue.gd** (509) — The queue at the canteen counter. When the lunch window opens the colleagues leave their places, hurry to the canteen, stand in one line, are served one after another and
   `setup, find_line, point_at, tail_distance, tail_point, controls, update, can_join, has_hero, ahead, join, leave, take_escape, choose, …`
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
-- **markers.gd** (286) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
+- **markers.gd** (312) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
 - **menu.gd** (68) — The title screen: the logo over the living night city and the main menu.
-- **minigame.gd** (215) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
+- **minigame.gd** (232) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
 - **morning.gd** (221) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
   `proceed`
-- **name_input.gd** (174) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
+- **name_input.gd** (194) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
 - **night_street.gd** (163) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
-- **notepad.gd** (215) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
+- **notepad.gd** (231) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
   `setup`
 - **office.gd** (565) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, to_screen, nearest, interact, …`
-- **office_alive.gd** (68) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
+- **office_alive.gd** (89) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
 - **office_life.gd** (44) — What colleagues are seen doing: typing, drinking coffee, chatting, resting. Pure show: it never changes tasks, relations or any number of the game.
   `update`
-- **office_view.gd** (386) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
+- **office_view.gd** (396) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
   `setup, update`
-- **papers.gd** (53) — Sheets of paper that take off from desks and sail across the room ("particles" effect).
+- **papers.gd** (55) — Sheets of paper that take off from desks and sail across the room ("particles" effect).
   `update, burst`
 - **pixel_font.gd** (106) — Builds a crisp bitmap font from assets/fonts/pixel_font.txt.
   `glyphs, build`
@@ -153,7 +153,7 @@
 - **promotion.gd** (142) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
 - **reprisal.gd** (730) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
-- **roulette.gd** (282) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
+- **roulette.gd** (290) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
 - **roulette_logic.gd** (75) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
@@ -172,15 +172,15 @@
 - **staff.gd** (64) — Who works on each floor. Ids: key characters by their id, others "f<level>_<n>".
   `floor_data, list, alive, find`
 - **stats_screen.gd** (122) — Statistics of all runs: big totals, how many runs reached each position, the best result and the latest runs.
-- **street_crowd.gd** (378) — The rush hour: a fixed pool of passers-by. They walk both ways along the two pavements, stroll or hurry, stop to look at windows, chat, drink coffee, go into doors and co
+- **street_crowd.gd** (380) — The rush hour: a fixed pool of passers-by. They walk both ways along the two pavements, stroll or hurry, stop to look at windows, chat, drink coffee, go into doors and co
   `setup, active_count, fill, step`
 - **street_facades.gd** (458) — Draws the line of houses and the things standing on the pavement, in world pixels. PNG overrides (bottom centre on the ground line): street/office, street/<place id>, str
   `override_name, house, alley, lamp, traffic_light, prop`
 - **street_map.gd** (91) — Geometry of the evening street, in world pixels. The screen shows the world ZOOM times larger, so a part of 320 x 168 world pixels is visible under the top bar. Visual la
   `doors, place, on_road, crossing_at`
-- **street_traffic.gd** (325) — The evening traffic: a fixed pool of cars on two lanes and the traffic lights of the zebras. Cars follow each other, stop at red lights and for people on a zebra, honk an
+- **street_traffic.gd** (337) — The evening traffic: a fixed pool of cars on two lanes and the traffic lights of the zebras. Cars follow each other, stop at red lights and for people on a zebra, honk an
   `setup, light, walk_left, clear, active_count, fill, step, honk`
-- **street_view.gd** (373) — The evening street of the eighties: sky, one unbroken line of houses with neon shop fronts, pavements full of people, two lanes of traffic, lights and glow. Visual only: 
+- **street_view.gd** (418) — The evening street of the eighties: sky, one unbroken line of houses with neon shop fronts, pavements full of people, two lanes of traffic, lights and glow. Visual only: 
   `setup, apply, update`
 - **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
@@ -202,50 +202,50 @@
   `draw, find`
 - **tile_node.gd** (25) — One floor object as its own canvas item (needed for depth sorting and lighting). The node position is the bottom-left corner of the cell, so y sorting works.
   `setup`
-- **title_backdrop.gd** (211) — The living background of the screens around the main menu: a night city with windows going on and off, cars on the road, papers falling and (with "office") a lit window w
+- **title_backdrop.gd** (264) — The living background of the screens around the main menu: a night city with windows going on and off, cars on the road, papers falling and (with "office") a lit window w
 - **ui.gd** (110) — Small helpers for building the interface from code. The shapes and colours come from ui_theme.gd (they follow the floor), the pictures from icons.gd.
   `label, slide_in, outline, panel, window, plate, icon, keys, text_height, rect`
-- **ui_theme.gd** (151) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
+- **ui_theme.gd** (152) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
   `theme_name, colors, accent, chamfer, window, plate, stripes, bar, key_width, key_cap`
 - **wardrobe.gd** (119) — Suits and watches: the models, what the hero owns and wears, and what his position asks for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No wa
   `models, prices, tier_of, equipped, tier, has_watch, owns, price_of, wear, required, missing, cheapest, capped, need_text, …`
-- **watch_face.gd** (478) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model is drawn pixel by pixel in SIZE; each s
+- **watch_face.gd** (488) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model is drawn pixel by pixel in SIZE; each s
   `draw, is_lunch`
 
 ### scripts/activities/
-- **activity.gd** (138) — Base of one work activity. The window (scripts/minigame.gd) owns the frame, the progress strip and the reactions; an activity holds its rules and draws its own picture.
-  `start, setup, press, update, draw, hint, quality, title, note, advance, mistake, spoil, text, paragraph, …`
-- **coffee.gd** (119) — Coffee: E starts pouring, E again stops at the line; then the sugar the order asks for.
+- **activity.gd** (165) — Base of one work activity. The window (scripts/minigame.gd) owns the frame, the progress strip and the reactions; an activity holds its rules and draws its own picture.
+  `start, setup, press, update, draw, hint, quality, title, note, advance, mistake, spoil, pic, patch, …`
+- **coffee.gd** (131) — Coffee: E starts pouring, E again stops at the line; then the sugar the order asks for.
   `setup, title, note, zone, press, update, hint, draw`
-- **contract.gd** (101) — A contract: read the clauses (accept what is within our limit, refuse the rest), then sign it - one arrow per stroke of the pen.
+- **contract.gd** (105) — A contract: read the clauses (accept what is within our limit, refuse the rest), then sign it - one arrow per stroke of the pen.
   `setup, title, note, press, hint, draw`
-- **copier.gd** (143) — The copier: put the original straight, set the number of copies, wait, take them. The state lives in the task, so the machine goes on copying while the hero is away.
+- **copier.gd** (154) — The copier: put the original straight, set the number of copies, wait, take them. The state lives in the task, so the machine goes on copying while the hero is away.
   `setup, title, note, press, update, hint, draw`
-- **file.gd** (77) — Filing into the archive: a numbered document goes into the gap of a drawer where the numbers stay in order. Left and right choose the gap, E puts it in.
+- **file.gd** (83) — Filing into the archive: a numbered document goes into the gap of a drawer where the numbers stay in order. Left and right choose the gap, E puts it in.
   `setup, wanted, press, hint, draw`
-- **jam.gd** (58) — A paper jam: pull the sheet out with the down arrow, a little at a time. Pulling while it is still tight tears it.
+- **jam.gd** (66) — A paper jam: pull the sheet out with the down arrow, a little at a time. Pulling while it is still tight tears it.
   `setup, press, update, hint, draw`
-- **meeting.gd** (72) — A meeting: press E while the marker is in the green zone.
+- **meeting.gd** (77) — A meeting: press E while the marker is in the green zone.
   `setup, zone_width, update, press, hint, draw`
-- **paper.gd** (65) — The printer is out of paper: fill the tray up to the mark and close it. Up adds a bundle, right adds one packet, down takes one out.
+- **paper.gd** (68) — The printer is out of paper: fill the tray up to the mark and close it. Up adds a bundle, right adds one packet, down takes one out.
   `setup, title, press, hint, draw`
-- **phone.gd** (91) — A phone call: pick up with E, then send every caller to the right department.
+- **phone.gd** (98) — A phone call: pick up with E, then send every caller to the right department.
   `setup, title, note, press, hint, draw`
-- **report.gd** (116) — A report at the computer: first type the text (arrows in order), then enter a figure digit by digit and send it.
+- **report.gd** (123) — A report at the computer: first type the text (arrows in order), then enter a figure digit by digit and send it.
   `setup, title, note, press, hint, draw`
-- **sort.gd** (62) — Sorting papers into coloured folders: left, up or right.
+- **sort.gd** (63) — Sorting papers into coloured folders: left, up or right.
   `setup, press, hint, draw`
-- **stamp.gd** (76) — Stamps: move the stamp over the dotted box with the arrows and press E. The closer to the box, the better; a print cannot be taken back.
+- **stamp.gd** (81) — Stamps: move the stamp over the dotted box with the arrows and press E. The closer to the box, the better; a print cannot be taken back.
   `setup, press, hint, draw`
 
 ### tests/
 - **art_refs.gd** (468) — Developer tool: renders today's code-drawn placeholders into PNG files named like their targets in assets/sprites, and writes sizes.json with the frame size and origin of
 - **balance_sim.gd** (757) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
-- **check_art.gd** (201) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
+- **check_art.gd** (203) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (287) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
 - **check_cutscene.gd** (419) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
-- **check_evening.gd** (333) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
+- **check_evening.gd** (335) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
 - **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -

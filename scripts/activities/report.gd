@@ -79,14 +79,17 @@ func hint() -> String:
 
 func draw() -> void:
 	# the green screen of the computer
-	box(Rect2(70, 118, 340, 146), Color("9b988c"))
-	box(Rect2(78, 124, 324, 134), Color("0d2417"))
+	if not pic("report_monitor", Vector2(70, 118)):
+		box(Rect2(70, 118, 340, 146), Color("9b988c"))
+		box(Rect2(78, 124, 324, 134), Color("0d2417"))
 	if typing:
 		var shake: float = window.tremble() if window.answer_part() > 0.0 and not window.flash_good else 0.0
 		for line in 3:
 			var length := 290.0 if line < 2 else 120.0
 			var filled := clampf(float(count) / sequence.size() * 3.0 - line, 0.0, 1.0)
-			box(Rect2(96, 138 + line * 9, roundf(length * filled), 3), Color(GOOD, 0.6))
+			var typed := Rect2(96, 138 + line * 9, roundf(length * filled), 3)
+			if not patch("report_line", typed, 0, Color(1, 1, 1, 0.6)):
+				box(typed, Color(GOOD, 0.6))
 		for i in mini(6, sequence.size() - count):
 			var key: String = sequence[count + i]
 			var at := Vector2(124 + i * 46 + (shake if i == 0 else 0.0), 210)
@@ -105,11 +108,15 @@ func draw() -> void:
 	text(Vector2(78, 188), Texts.t("work.game.report.entry"), 324, Color(GOOD, 0.75))
 	for i in figure.size():
 		var cell := Rect2(left + i * 40 + 4, 204, 32, 38)
-		box(cell, Color("173d28"))
+		if not pic("report_cell", cell.position, 1 if i == cursor else 0):
+			box(cell, Color("173d28"))
+			if i == cursor:
+				frame_box(cell, GOLD)
 		if i == cursor:
-			frame_box(cell, GOLD)
-			window.draw_colored_polygon(PackedVector2Array([cell.position + Vector2(10, -3),
-				cell.position + Vector2(22, -3), cell.position + Vector2(16, -9)]), GOLD)
-			window.draw_colored_polygon(PackedVector2Array([cell.position + Vector2(10, 41),
-				cell.position + Vector2(22, 41), cell.position + Vector2(16, 47)]), GOLD)
+			if not pic("report_cursor", cell.position + Vector2(9, -10), 0):
+				window.draw_colored_polygon(PackedVector2Array([cell.position + Vector2(10, -3),
+					cell.position + Vector2(22, -3), cell.position + Vector2(16, -9)]), GOLD)
+			if not pic("report_cursor", cell.position + Vector2(9, 40), 1):
+				window.draw_colored_polygon(PackedVector2Array([cell.position + Vector2(10, 41),
+					cell.position + Vector2(22, 41), cell.position + Vector2(16, 47)]), GOLD)
 		text(cell.position + Vector2(0, 27), str(entered[i]), 32, GOOD, 15)

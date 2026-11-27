@@ -200,8 +200,12 @@ func _draw() -> void:
 	# a new line blinks its frame to be noticed
 	var fresh := Effects.on("ui_animations") and shown_for < 1.6 and int(shown_for * 5.0) % 2 == 0
 	var height := clampf(UI.text_height(label.text, BOX.size.x - 21) + 8.0, 22.0, BOX.size.y)
-	draw_rect(Rect2(BOX.position, Vector2(BOX.size.x, height)), Color(UITheme.OUTLINE, alpha))
-	draw_rect(Rect2(BOX.position + Vector2.ONE, Vector2(BOX.size.x - 2, height - 2)),
-		Color(Color.WHITE if fresh else accent, alpha))
-	draw_rect(Rect2(BOX.position + Vector2(2, 2), Vector2(BOX.size.x - 4, height - 4)), Color(0.16, 0.12, 0.27, alpha))
+	var box := Rect2(BOX.position, Vector2(BOX.size.x, height))
+	var ring := Color(Color.WHITE if fresh else accent, alpha)
+	if Art.patch(self, "ui/hint", box, 0, Color(1, 1, 1, alpha)):
+		Art.patch(self, "ui/hint_frame", box, 0, ring)
+	else:
+		draw_rect(box, Color(UITheme.OUTLINE, alpha))
+		draw_rect(box.grow(-1), ring)
+		draw_rect(box.grow(-2), Color(0.16, 0.12, 0.27, alpha))
 	Icons.draw(self, "arrow", BOX.position + Vector2(4, 5), Color(accent, alpha), 1, false)

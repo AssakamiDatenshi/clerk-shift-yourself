@@ -1,8 +1,8 @@
 extends Control
 ## The living background of the screens around the main menu: a night city with windows
 ## going on and off, cars on the road, papers falling and (with "office") a lit window where
-## the hero, still a swot, types at his desk. A file assets/sprites/ui/title_back.png
-## replaces the sky and the far city.
+## the hero, still a swot, types at his desk. The pictures assets/sprites/ui/title_* replace
+## the still parts; stars, windows, lamps and car lights are small sprites the code switches.
 
 const UITheme := preload("res://scripts/ui_theme.gd")
 const HORIZON := 292.0
@@ -57,6 +57,7 @@ func _draw() -> void:
 		Art.missing("ui/title_back")
 	if back:
 		draw_texture(back, Vector2.ZERO)
+		_live_lights()
 	else:
 		_sky()
 		_city()
@@ -86,9 +87,7 @@ func _sky() -> void:
 		if i > 0:  # a dithered step between two bands
 			for column in 160:
 				draw_rect(Rect2(column * 4 + (i % 2) * 2, floorf(i * height) - 2, 2, 2), bands[i])
-	for i in 60:
-		var twinkle := 0.35 + 0.45 * absf(sin(time * (0.6 + (i % 5) * 0.3) + i))
-		draw_rect(Rect2((i * 167) % 640, 4 + (i * 53) % 150, 1, 1), Color(1, 1, 1, twinkle))
+	_stars()
 	draw_circle(Vector2(588, 44), 21, Color("ffd9f0", 0.14))
 	draw_circle(Vector2(588, 44), 13, Color("ffeefa"))
 	draw_circle(Vector2(582, 40), 11, Color("150a35"))
@@ -100,6 +99,41 @@ func _sky() -> void:
 		if row > 14 and row % 5 < (row - 12) / 7:
 			continue
 		draw_rect(Rect2(sun.x - half, y, half * 2.0, 2), Color("ffe36b").lerp(Color("ff3e86"), row / 33.0))
+
+
+## What lives on a picture of the sky: stars, mast lamps and the windows of the near towers.
+func _live_lights() -> void:
+	_stars()
+	for i in 12:
+		_tower_lights(i)
+
+
+func _stars() -> void:
+	for i in 60:
+		var twinkle := 0.35 + 0.45 * absf(sin(time * (0.6 + (i % 5) * 0.3) + i))
+		var at := Vector2((i * 167) % 640, 4 + (i * 53) % 150)
+		if not Art.blit(self, "ui/title_star", at, 1 if i % 9 == 4 else 0, Color(1, 1, 1, twinkle)):
+			draw_rect(Rect2(at, Vector2.ONE), Color(1, 1, 1, twinkle))
+
+
+## The blinking lamp of a mast and the windows of a near tower.
+func _tower_lights(i: int) -> void:
+	var height := 38 + (i * 59) % 80
+	var at := Vector2(i * 56 - 8, HORIZON - height)
+	if i % 3 == 1 and int(time * 1.4 + i) % 2 == 0:
+		if not Art.blit(self, "ui/title_lamp", at + Vector2(21, -16)):
+			draw_rect(Rect2(at + Vector2(21, -16), Vector2(4, 3)), Color("ff3048"))
+	for row in (height - 8) / 12:
+		for column in 4:
+			var seed_value := i * 31 + row * 7 + column * 13
+			# every window keeps its light for a few seconds
+			var beat := int(time / (2.5 + seed_value % 5) + seed_value * 0.37)
+			var kind := 0
+			if (seed_value + beat * 5) % 7 < 2:
+				kind = 1 if seed_value % 4 else 2
+			var pane := at + Vector2(5 + column * 10, 8 + row * 12)
+			if not Art.blit(self, "ui/title_window", pane, kind):
+				draw_rect(Rect2(pane, Vector2(5, 6)), [Color("2a1650"), Color("ffd166"), Color("6fe6ff")][kind])
 
 
 func _city() -> void:
@@ -115,35 +149,28 @@ func _city() -> void:
 		var at := Vector2(i * 56 - 8, HORIZON - height)
 		draw_rect(Rect2(at, Vector2(46, height)), Color("150a2c"))
 		draw_rect(Rect2(at, Vector2(46, 2)), Color("56277a"))
-		if i % 3 == 1:  # a mast with a blinking lamp
+		if i % 3 == 1:  # a mast
 			draw_rect(Rect2(at + Vector2(22, -14), Vector2(2, 14)), Color("150a2c"))
-			if int(time * 1.4 + i) % 2 == 0:
-				draw_rect(Rect2(at + Vector2(21, -16), Vector2(4, 3)), Color("ff3048"))
-		for row in (height - 8) / 12:
-			for column in 4:
-				var seed_value := i * 31 + row * 7 + column * 13
-				# every window keeps its light for a few seconds
-				var beat := int(time / (2.5 + seed_value % 5) + seed_value * 0.37)
-				var lit := (seed_value + beat * 5) % 7 < 2
-				var color := Color("2a1650")
-				if lit:
-					color = Color("ffd166") if seed_value % 4 else Color("6fe6ff")
-				draw_rect(Rect2(at + Vector2(5 + column * 10, 8 + row * 12), Vector2(5, 6)), color)
+		_tower_lights(i)
 
 
 func _road() -> void:
-	draw_rect(Rect2(0, HORIZON, 640, 360 - HORIZON), Color("0a0616"))
-	draw_rect(Rect2(0, HORIZON, 640, 2), Color("ff3ea5"))
-	draw_rect(Rect2(0, HORIZON + 2, 640, 2), Color("ff3ea5", 0.3))
+	if not Art.blit(self, "ui/title_road", Vector2(0, HORIZON)):
+		draw_rect(Rect2(0, HORIZON, 640, 360 - HORIZON), Color("0a0616"))
+		draw_rect(Rect2(0, HORIZON, 640, 2), Color("ff3ea5"))
+		draw_rect(Rect2(0, HORIZON + 2, 640, 2), Color("ff3ea5", 0.3))
 	for i in 12:
 		var x := fposmod(i * 58.0 - time * 14.0, 700.0) - 30.0
-		draw_rect(Rect2(roundf(x), HORIZON + 15, 24, 1), Color("4a2c78"))
+		if not Art.blit(self, "ui/title_dash", Vector2(roundf(x), HORIZON + 15)):
+			draw_rect(Rect2(roundf(x), HORIZON + 15, 24, 1), Color("4a2c78"))
 	for i in 4:  # lights of passing cars
 		var right := i % 2 == 0
 		var speed := 70.0 + i * 23.0
 		var x := fposmod(i * 190.0 + time * speed * (1.0 if right else -1.0), 800.0) - 80.0
 		var y := HORIZON + (8.0 if right else 22.0)
 		var color := Color("ff4458") if right else Color("fff0b8")
+		if Art.blit(self, "ui/title_light", Vector2(roundf(x - (30.0 if right else 0.0)), y), 0 if right else 1):
+			continue
 		draw_rect(Rect2(roundf(x), y, 4, 2), color)
 		draw_rect(Rect2(roundf(x - (30.0 if right else -4.0)), y, 30, 1), Color(color, 0.25))
 
@@ -151,6 +178,15 @@ func _road() -> void:
 ## The office block in front of the city: rows of dim windows round the big one.
 func _block() -> void:
 	var body := Rect2(362, 104, 262, HORIZON - 104)
+	if Art.blit(self, "ui/title_block", body.position):
+		for column in 9:
+			for row in 2:
+				var pane := Vector2(371 + column * 28, 115 + row * 148)
+				var beat := int(time / (3.0 + (column + row) % 4) + column * 0.7)
+				var lit := (column * 3 + row * 5 + beat) % 5 < 2
+				var kind := 0 if not lit else 2 if (column + beat) % 3 == 0 else 1
+				Art.blit(self, "ui/title_pane", pane, kind)
+		return
 	draw_rect(body.grow(2), Color("08041a"))
 	draw_rect(body, Color("2b2450"))
 	draw_rect(Rect2(body.position, Vector2(body.size.x, 5)), Color("6f5aa8"))
@@ -170,6 +206,14 @@ func _block() -> void:
 
 ## The window of the archive: warm lamp light, shelves, the hero and his computer.
 func _room() -> void:
+	var back: RefCounted = Art.sprite("ui/title_room")
+	var front: RefCounted = Art.sprite("ui/title_room_front")
+	if back and front:
+		back.draw(self, ROOM.position)
+		_clock_hands()
+		_hero_at_desk()
+		front.draw(self, ROOM.position)
+		return
 	draw_rect(ROOM.grow(5), Color("08041a"))
 	draw_rect(ROOM.grow(3), Color("ffcf7a"))
 	draw_rect(ROOM, Color("7d8a6c"))
@@ -187,19 +231,10 @@ func _room() -> void:
 	var clock := ROOM.position + Vector2(196, 24)
 	draw_circle(clock, 10, Color("eef3e4"))
 	draw_arc(clock, 10, 0.0, TAU, 24, Color("33402c"), 2.0)
-	draw_line(clock, clock + Vector2.from_angle(time * 0.7) * 7.0, Color("33402c"), 1.0)
-	draw_line(clock, clock + Vector2(0, -5), Color("33402c"), 1.0)
+	_clock_hands()
 	draw_rect(Rect2(ROOM.position.x + 150, ROOM.position.y + 6, 3, 12), Color("33402c"))
 	draw_rect(Rect2(ROOM.position.x + 138, ROOM.position.y + 16, 28, 8), Color("e6d66a"))
-	# the hero sits behind the desk, three times his size
-	var seat := Vector2(ROOM.position.x + 76, ROOM.position.y + 14)
-	var bob := roundf(absf(sin(time * 7.0)))
-	draw_set_transform(seat + Vector2(0, bob), 0.0, Vector2(3, 3))
-	Art.draw_character(self, Vector2.ZERO, hero, "desk", int(time * 6.0))
-	draw_set_transform(seat + Vector2(0, 54), 0.0, Vector2(2, 2))
-	Art.draw_tile(self, "desk", Vector2(24, 0))
-	Art.draw_tile(self, "desk", Vector2(-8, 0), 0, 1)
-	draw_set_transform(Vector2.ZERO)
+	_hero_at_desk()
 	draw_rect(Rect2(ROOM.position.x, ROOM.end.y - 4, ROOM.size.x, 4), Color("4c5a40"))
 	for i in 3:  # a growing pile of paper
 		draw_rect(Rect2(ROOM.position.x + 18 + i % 2 * 3, ROOM.end.y - 12 - i * 6, 30, 5), Color("eef2e0"))
@@ -208,3 +243,21 @@ func _room() -> void:
 	draw_rect(Rect2(ROOM.position.x + 111, ROOM.position.y, 2, ROOM.size.y), Color("2b2450", 0.55))
 	draw_rect(Rect2(ROOM.position.x + 6, ROOM.position.y + 4, 3, 50), Color(1, 1, 1, 0.14))
 	draw_rect(Rect2(ROOM.position.x - 9, ROOM.end.y + 3, ROOM.size.x + 18, 5), Color("6f5aa8"))
+
+
+func _clock_hands() -> void:
+	var clock := ROOM.position + Vector2(196, 24)
+	draw_line(clock, clock + Vector2.from_angle(time * 0.7) * 7.0, Color("33402c"), 1.0)
+	draw_line(clock, clock + Vector2(0, -5), Color("33402c"), 1.0)
+
+
+## The hero sits behind the desk, three times his size.
+func _hero_at_desk() -> void:
+	var seat := Vector2(ROOM.position.x + 76, ROOM.position.y + 14)
+	var bob := roundf(absf(sin(time * 7.0)))
+	draw_set_transform(seat + Vector2(0, bob), 0.0, Vector2(3, 3))
+	Art.draw_character(self, Vector2.ZERO, hero, "desk", int(time * 6.0))
+	draw_set_transform(seat + Vector2(0, 54), 0.0, Vector2(2, 2))
+	Art.draw_tile(self, "desk", Vector2(24, 0))
+	Art.draw_tile(self, "desk", Vector2(-8, 0), 0, 1)
+	draw_set_transform(Vector2.ZERO)

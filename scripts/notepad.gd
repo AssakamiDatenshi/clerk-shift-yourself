@@ -120,6 +120,29 @@ func _draw() -> void:
 		return
 	var colors := UITheme.colors()
 	# the board and the sheet on it
+	if not Art.blit(self, "ui/notepad_" + UITheme.theme_name(), Vector2.ZERO):
+		_draw_board(colors)
+	_write(Vector2(7, 5), Texts.t("hud.tasks"), INK)
+	var met: bool = office.tasks.done >= office.quota()
+	var quota := Texts.t("hud.quota", {"a": office.tasks.done, "b": office.quota()})
+	var lift := roundf(absf(sin(_hop * TAU * 2.0)) * 3.0) if Effects.on("ui_animations") else 0.0
+	var width := Art.text_width(quota) + (13.0 if met else 4.0)
+	var at := Vector2(size.x - 5.0 - width, 5.0 - lift)
+	if met:
+		var badge := Rect2(at - Vector2(2, 1), Vector2(width + 2, 13))
+		if not Art.patch(self, "ui/quota_met", badge):
+			draw_rect(badge, Color("1f6b45"))
+		Icons.draw(self, "check", at + Vector2(0, 1), UITheme.GOOD, 1, false)
+	_write(at + Vector2(11 if met else 0, 0), quota, Color.WHITE if met else INK)
+	if cards.is_empty():
+		draw_multiline_string(Art.font(), Vector2(12, HEADER + 30), Texts.t("hud.no_tasks"),
+			HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, Art.FONT_SIZE, 4, PENCIL)
+	for card in cards:
+		_draw_card(card)
+
+
+## The clipboard itself while there is no picture of it.
+func _draw_board(colors: Dictionary) -> void:
 	UITheme.chamfer(self, Rect2(Vector2(2, 3), size), Color(0, 0, 0, 0.4), 3)
 	UITheme.chamfer(self, Rect2(Vector2.ZERO, size), UITheme.OUTLINE, 3)
 	UITheme.chamfer(self, Rect2(Vector2.ONE, size - Vector2(2, 2)), colors["accent"].darkened(0.55), 2)
@@ -134,21 +157,6 @@ func _draw() -> void:
 	draw_rect(Rect2(size.x / 2.0 - 17, -3, 34, 6), UITheme.OUTLINE)
 	draw_rect(Rect2(size.x / 2.0 - 16, -2, 32, 4), Color("b9bccb"))
 	draw_rect(Rect2(size.x / 2.0 - 16, -2, 32, 1), Color("eef0fa"))
-	_write(Vector2(7, 5), Texts.t("hud.tasks"), INK)
-	var met: bool = office.tasks.done >= office.quota()
-	var quota := Texts.t("hud.quota", {"a": office.tasks.done, "b": office.quota()})
-	var lift := roundf(absf(sin(_hop * TAU * 2.0)) * 3.0) if Effects.on("ui_animations") else 0.0
-	var width := Art.text_width(quota) + (13.0 if met else 4.0)
-	var at := Vector2(size.x - 5.0 - width, 5.0 - lift)
-	if met:
-		draw_rect(Rect2(at - Vector2(2, 1), Vector2(width + 2, 13)), Color("1f6b45"))
-		Icons.draw(self, "check", at + Vector2(0, 1), UITheme.GOOD, 1, false)
-	_write(at + Vector2(11 if met else 0, 0), quota, Color.WHITE if met else INK)
-	if cards.is_empty():
-		draw_multiline_string(Art.font(), Vector2(12, HEADER + 30), Texts.t("hud.no_tasks"),
-			HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, Art.FONT_SIZE, 4, PENCIL)
-	for card in cards:
-		_draw_card(card)
 
 
 func _draw_card(card: Dictionary) -> void:
@@ -172,14 +180,16 @@ func _draw_card(card: Dictionary) -> void:
 	var urgent := state == "live" and part <= URGENT and not carried
 	var box := Rect2(4 + x, top, size.x - 8, height)
 	if state == "done":
-		draw_rect(box, Color(0.45, 0.85, 0.5, 0.75 * alpha))
+		_light(box, Color(0.45, 0.85, 0.5, 0.75 * alpha))
 	elif state != "live":
-		draw_rect(box, Color(0.95, 0.5, 0.5, 0.75 * alpha))
+		_light(box, Color(0.95, 0.5, 0.5, 0.75 * alpha))
 	elif urgent:
-		draw_rect(box, Color(1.0, 0.45, 0.4, 0.5 if _blink() else 0.3))
-		draw_rect(Rect2(box.position, Vector2(3, height)), Color("c8102e"))
+		_light(box, Color(1.0, 0.45, 0.4, 0.5 if _blink() else 0.3))
+		var tab := Rect2(box.position, Vector2(3, height))
+		if not Art.patch(self, "ui/card_urgent", tab):
+			draw_rect(tab, Color("c8102e"))
 	elif animated and card["light"] > 0.0:
-		draw_rect(box, Color(1.0, 0.83, 0.2, 0.55 * card["light"] / LIGHT_SECONDS))
+		_light(box, Color(1.0, 0.83, 0.2, 0.55 * card["light"] / LIGHT_SECONDS))
 	draw_multiline_string(Art.font(), Vector2(9 + x, top + 10), card["title"], HORIZONTAL_ALIGNMENT_LEFT,
 		TEXT_WIDTH, Art.FONT_SIZE, _title_lines(card), Color(INK, alpha))
 	var foot := top + _title_lines(card) * LINE + 2.0
@@ -212,3 +222,9 @@ func _draw_card(card: Dictionary) -> void:
 		Icons.draw(self, "check" if good else "cross", Vector2(size.x - 40.0 + x, top + height / 2.0 - grow * 4.5),
 			Color(Color("1f8a48") if good else Color("c8102e"), alpha), grow, false)
 	draw_rect(Rect2(8 + x, top + height, size.x - 16, 1), Color(INK, 0.22 * alpha))
+
+
+## The coloured light behind a card.
+func _light(box: Rect2, color: Color) -> void:
+	if not Art.patch(self, "ui/card", box, 0, color):
+		draw_rect(box, color)

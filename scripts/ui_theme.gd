@@ -121,6 +121,7 @@ static func bar(ci: CanvasItem, rect: Rect2, part: float, color: Color, segment:
 		socket.draw_patch(ci, rect.grow(1))
 		if filled > 0.0:
 			liquid.draw_patch(ci, Rect2(rect.position, Vector2(filled, rect.size.y)), 0, color)
+			Art.patch(ci, "ui/bar_shine", Rect2(rect.position, Vector2(filled, rect.size.y)), 0, Color(1, 1, 1, color.a))
 	else:
 		ci.draw_rect(rect.grow(1), OUTLINE)
 		ci.draw_rect(rect, Color("2a2740"))
