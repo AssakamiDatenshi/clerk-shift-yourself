@@ -102,6 +102,9 @@ static func hero(preview: Dictionary = {}) -> Dictionary:
 		"mood": "smile" if care >= 2 else "smug" if level >= 3 else "neutral",
 		"posture": posture, "face_always": true, "female": false, "car": int(run.get("car", 0)),
 		"sprites": ["hero_" + suit, "hero_suit%d" % group, "hero"],
+		# the layers of characters/hero (scripts/character_art.gd)
+		"face": "tired" if posture == "tired" else "smile" if care >= 2 else "smug" if level >= 3 else "neutral",
+		"hair_kind": hair,
 	}
 
 

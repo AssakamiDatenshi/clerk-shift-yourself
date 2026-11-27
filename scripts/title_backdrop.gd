@@ -53,6 +53,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var back := Art.texture("ui/title_back")
+	if not back:
+		Art.missing("ui/title_back")
 	if back:
 		draw_texture(back, Vector2.ZERO)
 	else:

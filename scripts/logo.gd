@@ -21,6 +21,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art = Art.texture("ui/logo_" + Texts.language)
 	if not _art:
+		Art.missing("ui/logo_" + Texts.language)
 		_paint(Texts.t("menu.title"))
 	size = _art.get_size()
 

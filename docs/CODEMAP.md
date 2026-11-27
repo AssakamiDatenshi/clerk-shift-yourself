@@ -22,6 +22,7 @@
 | Герой и люди на вид | `scripts/looks.gd`, `char_painter.gd`, `autoload/art.gd` |
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
 | Эффекты и качество / настройки игрока | `data/effects.json`, `autoload/effects.gd` / `autoload/config.gd` |
+| Графика: Aseprite, экспорт в PNG, загрузка | `docs/ART_PIPELINE.md`, `tools/aseprite/`, `tools/export_all.ps1`; `scripts/sprite_art.gd`, `tile_loader.gd`, `character_art.gd`, `car_art.gd` |
 
 ## Правила, о которые легко споткнуться
 - Экран 640×360; вид этажа и улицы увеличен вдвое (`scripts/layout.gd`, `office.to_screen`).
@@ -31,8 +32,8 @@
 ## Скрипты
 
 ### autoload/
-- **art.gd** (478) — Art access point. A PNG in assets/sprites replaces the code-drawn placeholder. All sprites use a 32x32 grid (Aseprite export), filter Nearest.
-  `font, text_size, text_width, draw_text, texture, hero_look, person_look, assistant_look, frames, draw_character, color, draw_tile, shadow_texture, draw_car, …`
+- **art.gd** (236) — Art access point. A PNG in assets/sprites replaces the code-drawn placeholder. All sprites use a 32x32 grid (Aseprite export), filter Nearest.
+  `font, text_size, text_width, draw_text, texture, find, sprite, missing, blit, patch, hero_look, person_look, assistant_look, frames, …`
 - **config.gd** (60) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, muted, fullscreen, debug_pa
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
@@ -41,8 +42,8 @@
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (361) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
-  `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, mute_text, volume_text, play, ambience, stream`
+- **sound.gd** (369) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+  `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, mute_text, volume_text, play, hush, ambience, stream`
 - **stats.gd** (112) — Run statistics. They survive failures and new games.
   `defaults, load_stats, save_stats, run_started, reached_level, demoted, run_ended`
 - **texts.gd** (71) — All game texts come from data/texts_<language>.json.
@@ -68,12 +69,18 @@
   `room_width, apply`
 - **canteen.gd** (52) — The canteen counter: why it is closed, or what the hero may have for lunch. The way to the counter (the queue) and the game played there are in scripts/lunch_queue.gd.
   `open, menu`
+- **car_art.gd** (277) — Cars: PNG files of assets/sprites/street (car_<tier or model>.png, traffic_<name>.png; facing right, wheels on the bottom row), otherwise the placeholders painted here. T
+  `draw_car, hero_car, traffic_car`
 - **char_painter.gd** (1029) — Paints placeholder characters: 32x32 frames, big head, small body, dark outline with a faint light rim around it. One sheet per look: rows follow ANIMS, FRAMES columns.  
   `sheet, frame`
-- **choice_menu.gd** (172) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
+- **character_art.gd** (148) — Builds the animations of a character from assets/sprites/characters: 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one), or the 
+  `frames, strip, layers, hero_strip`
+- **choice_menu.gd** (177) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
   `row_height, setup, choose`
 - **commute.gd** (144) — From the office door to the evening block: on foot along the pavement, or behind the wheel of the hero's current car along the road. Short, and one key skips it.
   `is_open, finish`
+- **cutscene_portrait.gd** (223) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
+  `layers, compose, hand, part, shadow`
 - **day_effects.gd** (161) — What food, medicine and hunger do to one working day. Everything is kept in the run: "meds_bought" and "dinner" are tonight's purchases, "meds" (id -> strength), "fatigue
   `speed_mult, time_mult, work_mult, lunch_eaten, lunch_missed, strength, fatigue, fed, active, bought, next_med_gap, next_strength, buy_med, buy_dinner, …`
 - **daylight.gd** (198) — Daylight from the windows: bright patches on the floor that follow the time of day (cool in the morning and from the left, short and white at noon, long, warm and from th
@@ -86,7 +93,7 @@
   `make`
 - **employee.gd** (123) — An office worker: sits at a desk or walks between desks.
   `setup, frame, act, update, route, face, step_along`
-- **ending.gd** (286) — The only ending: the boss in the red chair, the faithful assistant and a red axe. No gore: the picture cuts to red and then to black.
+- **ending.gd** (294) — The only ending: the boss in the red chair, the faithful assistant and a red axe. No gore: the picture cuts to red and then to black.
 - **feedback.gd** (176) — Reactions to what happens during a working day: coloured frames, shakes, sparks and floating numbers. It only watches the office and changes nothing there. A child of the
   `setup, react, burst, float_number`
 - **feedback_hints.gd** (208) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
@@ -99,19 +106,19 @@
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
 - **hud.gd** (368) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
   `setup, toast`
-- **icons.gd** (68) — Small pixel icons of the interface, 9x9. A file assets/sprites/ui/icon_<name>.png replaces one (it is drawn in the same square, its own colours kept). '#' the colour of t
+- **icons.gd** (80) — Small pixel icons of the interface, 9x9. A file assets/sprites/ui/icon_<name>.png replaces one (drawn in the same square). Its own colours are kept; a file with the "tint
   `draw`
 - **key_hints.gd** (30) — One line of key hints: [key cap] what it does, side by side, centred in the width. pairs: [[key, text], ...]; a key may hold several caps separated by spaces.
 - **layout.gd** (9) — Where the office screen puts things. The floor is drawn ZOOM times larger than its pixels, so the characters are big and every pixel stays square.
 - **lighting.gd** (158) — 2D lights and soft shadows of an office floor: ceiling lamps, floor lamps, windows, monitors. Everything here is switched off by the "lights" effect. The light of the win
   `light_texture, setup, add_light, add_occluder, apply, update`
 - **loading.gd** (89) — Loading screen: papers rain on a nerd sitting at a computer.
-- **logo.gd** (112) — The title in the manner of the eighties: chrome letters with a sunset in their lower half, a deep shadow, a lean and a glint that runs across now and then. Painted from t
-- **looks.gd** (187) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/char_painter.gd.
+- **logo.gd** (113) — The title in the manner of the eighties: chrome letters with a sunset in their lower half, a deep shadow, a lean and a glint that runs across now and then. Painted from t
+- **looks.gd** (190) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/char_painter.gd.
   `hero, person`
 - **lunch.gd** (114) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
   `applies, is_open, update, miss, cost, worth, eat, bonus_rep, reward`
-- **lunch_game.gd** (236) — Dishes slide along three shelves of the counter, from right to left. The hero moves his tray between the shelves with up and down and takes the dishes of his own order wi
+- **lunch_game.gd** (238) — Dishes slide along three shelves of the counter, from right to left. The hero moves his tray between the shelves with up and down and takes the dishes of his own order wi
   `setup, title, note, quality, x_of, press, update, hint, draw`
 - **lunch_queue.gd** (506) — The queue at the canteen counter. When the lunch window opens the colleagues leave their places, hurry to the canteen, stand in one line, are served one after another and
   `setup, find_line, point_at, tail_distance, tail_point, controls, update, can_join, has_hero, ahead, join, leave, take_escape, choose, …`
@@ -143,22 +150,24 @@
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
 - **promotion.gd** (142) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
-- **reprisal.gd** (373) — The reprisal in the alley, shown as a short scene over the street: the one who walks in, the one who follows, their shadows on the brick wall, the blow only as a shadow a
+- **reprisal.gd** (726) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
 - **roulette.gd** (282) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
 - **roulette_logic.gd** (75) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
-- **settings_menu.gd** (61) — The "Settings" window of the main menu and the pause menus.
+- **settings_menu.gd** (63) — The "Settings" window of the main menu and the pause menus.
   `open`
 - **shop_art.gd** (305) — The pictures in the windows of the night street: drawn from code into the given area.
   `person, bar, pharmacy, diner, card, mirror, showroom, alley, home`
-- **shop_wardrobe.gd** (325) — The watch shop and the atelier: what the position asks for, the model in the shop window and on the hero, its name, price and reputation bonus, and all models in a row to
+- **shop_wardrobe.gd** (326) — The watch shop and the atelier: what the position asks for, the model in the shop window and on the hero, its name, price and reputation bonus, and all models in a row to
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
 - **shops.gd** (271) — What happens inside the places of the night street. One action per place per evening.
   `open`
+- **sprite_art.gd** (96) — One exported picture of assets/sprites: the PNG (frames side by side) and the facts of its sidecar <name>.json written by tools/export_all.ps1 (see docs/ART_PIPELINE.md).
+  `setup, region, frame_texture, has_slice, slice, corner, draw, draw_area, draw_patch`
 - **staff.gd** (64) — Who works on each floor. Ids: key characters by their id, others "f<level>_<n>".
   `floor_data, list, alive, find`
 - **stats_screen.gd** (122) — Statistics of all runs: big totals, how many runs reached each position, the best result and the latest runs.
@@ -174,7 +183,7 @@
   `setup, apply, update`
 - **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. Nothing violent is ever shown.
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
-- **synth.gd** (463) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
+- **synth.gd** (502) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
   `render, samples, to_wav`
 - **synth_file.gd** (139) — Reads the player's own sound files (.wav, .ogg, .mp3) straight from disk, without the editor import. The structure is checked first, so a broken file gives null instead o
   `read, checked_wav, valid_ogg, valid_mp3`
@@ -188,16 +197,18 @@
   `draw`
 - **tile_extra.gd** (692) — Code-drawn placeholders for the furniture, floor coverings and small things of the compact floors: everything tile_art.gd does not draw itself. Same rules: pos is the top
   `draw`
+- **tile_loader.gd** (46) — Floor objects from assets/sprites/tiles. Looked up in this order: tiles/<tile>_<floor 1..5>[/<tag>].png, then tiles/<tile>[/<tag>].png tag: "m<mask>" of joined neighbours
+  `draw, find`
 - **tile_node.gd** (25) — One floor object as its own canvas item (needed for depth sorting and lighting). The node position is the bottom-left corner of the cell, so y sorting works.
   `setup`
-- **title_backdrop.gd** (209) — The living background of the screens around the main menu: a night city with windows going on and off, cars on the road, papers falling and (with "office") a lit window w
+- **title_backdrop.gd** (211) — The living background of the screens around the main menu: a night city with windows going on and off, cars on the road, papers falling and (with "office") a lit window w
 - **ui.gd** (110) — Small helpers for building the interface from code. The shapes and colours come from ui_theme.gd (they follow the floor), the pictures from icons.gd.
   `label, slide_in, outline, panel, window, plate, icon, keys, text_height, rect`
-- **ui_theme.gd** (114) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps.
-  `colors, accent, chamfer, window, plate, stripes, bar, key_width, key_cap`
+- **ui_theme.gd** (151) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
+  `theme_name, colors, accent, chamfer, window, plate, stripes, bar, key_width, key_cap`
 - **wardrobe.gd** (119) — Suits and watches: the models, what the hero owns and wears, and what his position asks for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No wa
   `models, prices, tier_of, equipped, tier, has_watch, owns, price_of, wear, required, missing, cheapest, capped, need_text, …`
-- **watch_face.gd** (387) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model is drawn pixel by pixel in SIZE; each s
+- **watch_face.gd** (478) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model is drawn pixel by pixel in SIZE; each s
   `draw, is_lunch`
 
 ### scripts/activities/
@@ -227,9 +238,12 @@
   `setup, press, hint, draw`
 
 ### tests/
+- **art_refs.gd** (468) — Developer tool: renders today's code-drawn placeholders into PNG files named like their targets in assets/sprites, and writes sizes.json with the frame size and origin of
 - **balance_sim.gd** (757) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
+- **check_art.gd** (201) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (287) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
+- **check_cutscene.gd** (404) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
 - **check_evening.gd** (341) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
 - **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and

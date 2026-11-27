@@ -1,6 +1,8 @@
 extends RefCounted
 ## Small pixel icons of the interface, 9x9. A file assets/sprites/ui/icon_<name>.png
-## replaces one (it is drawn in the same square, its own colours kept).
+## replaces one (drawn in the same square). Its own colours are kept; a file with the "tint"
+## slice takes the colour asked for: frames 0, 1, 2 are white masks of the main, the light and
+## the dark part.
 ## '#' the colour of the icon, '+' lighter, 'o' darker.
 
 const SIZE := 9
@@ -47,9 +49,19 @@ const ART := {
 
 static func draw(ci: CanvasItem, icon: String, at: Vector2, color: Color, size: int = 1, shadow: bool = true) -> void:
 	at = at.round()
-	var custom := Art.texture("ui/icon_" + icon)
+	var custom: RefCounted = Art.sprite("ui/icon_" + icon)
 	if custom:
-		ci.draw_texture_rect(custom, Rect2(at, Vector2(SIZE, SIZE) * size), false)
+		var area := Rect2(at, Vector2(SIZE, SIZE) * size)
+		if not custom.tint:
+			custom.draw_area(ci, area, 0, Color(1, 1, 1, color.a))
+			return
+		var shades := [color, color.lightened(0.55), color.darkened(0.5)]
+		if shadow:
+			for frame in mini(3, custom.frames):
+				custom.draw_area(ci, Rect2(area.position + Vector2(size, size), area.size), frame,
+					Color(OUTLINE, 0.75 * color.a))
+		for frame in mini(3, custom.frames):
+			custom.draw_area(ci, area, frame, shades[frame])
 		return
 	var rows: Array = ART.get(icon, ART["star"])
 	if shadow:

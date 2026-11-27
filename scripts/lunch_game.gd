@@ -163,6 +163,8 @@ func _draw_order() -> void:
 ## A dish standing around the point "at", about 28x24 pixels at full size.
 func _dish(at: Vector2, dish: String, scale: float = 1.0) -> void:
 	var picture: Texture2D = Art.texture("lunch/dish_" + dish)
+	if not picture:
+		Art.missing("lunch/dish_" + dish)
 	if picture:
 		var size := Vector2(32, 32) * scale
 		window.draw_texture_rect(picture, Rect2((at - size / 2.0).round(), size), false)

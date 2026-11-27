@@ -102,9 +102,10 @@ func _draw() -> void:
 	var accent := UITheme.accent()
 	var box := Rect2(_bar.position.round(), _bar.size.round())
 	box.position.x += roundf(sin(_nudge * TAU * 2.0) * 3.0)
-	UITheme.chamfer(self, box, accent, 2)
-	UITheme.chamfer(self, box.grow(-1), accent.darkened(0.68), 1)
-	draw_rect(Rect2(box.position + Vector2(2, 1), Vector2(box.size.x - 4, 1)), Color(1, 1, 1, 0.16))
+	if not Art.patch(self, "ui/button_" + UITheme.theme_name(), box):
+		UITheme.chamfer(self, box, accent, 2)
+		UITheme.chamfer(self, box.grow(-1), accent.darkened(0.68), 1)
+		draw_rect(Rect2(box.position + Vector2(2, 1), Vector2(box.size.x - 4, 1)), Color(1, 1, 1, 0.16))
 	var sway := roundf(absf(sin(_time * 4.0)) * 2.0) if Effects.on("ui_animations") else 0.0
 	var middle := box.position.y + floorf(box.size.y / 2.0)
 	_marker(Vector2(box.position.x + 4.0 + sway, middle), 1.0, accent)
@@ -114,6 +115,10 @@ func _draw() -> void:
 
 ## A small triangle pointing right (way 1) or left (way -1).
 func _marker(at: Vector2, way: float, color: Color) -> void:
+	# PNG: 4x7, frame 0 points right, frame 1 left
+	if Art.blit(self, "ui/marker_" + UITheme.theme_name(), at + Vector2(0.0 if way > 0.0 else -4.0, -3.0),
+			0 if way > 0.0 else 1):
+		return
 	for i in 4:
 		draw_rect(Rect2(at.x + way * i - (1.0 if way < 0.0 else 0.0), at.y - 3 + i, 1, 7 - i * 2), color)
 

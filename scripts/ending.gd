@@ -2,6 +2,7 @@ extends Control
 ## The only ending: the boss in the red chair, the faithful assistant and a red axe.
 ## No gore: the picture cuts to red and then to black.
 
+const CharacterArt := preload("res://scripts/character_art.gd")
 const UI := preload("res://scripts/ui.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const Painter := preload("res://scripts/char_painter.gd")
@@ -87,13 +88,18 @@ func _draw() -> void:
 
 func _draw_helper(x: float, walk: float) -> void:
 	var raised := clampf(time - RAISE, 0.0, 1.0)
-	var own_art: bool = not Art._custom_frames(helper["sprites"], "idle_down").is_empty()
+	var own_art: bool = not CharacterArt.strip(helper["sprites"], "idle_down").is_empty()
+	var swing := CharacterArt.strip(helper["sprites"], "raise_down")
+	if swing.is_empty():
+		Art.missing("characters/%s/raise_down" % helper["sprites"][0])
 	# the hand that holds the axe goes up with it
 	var hand := Vector2(26.0, roundf(lerpf(21.0, 9.0, raised)))
 	if time >= RAISE:
 		_axe(Vector2(x, 106) + hand * 3.0)
 	draw_set_transform(Vector2(x, 106), 0.0, Vector2(3, 3))
-	if time >= RAISE and not own_art:
+	if time >= RAISE and not swing.is_empty():
+		draw_texture(swing[mini(swing.size() - 1, int(raised * 3.0))], Vector2.ZERO)
+	elif time >= RAISE and not own_art:
 		draw_texture(_raise_frame(mini(2, int(raised * 3.0))), Vector2.ZERO)
 	else:
 		var facing := "walk_left" if walk < 1.0 else "idle_down"
@@ -254,6 +260,8 @@ func _draw_desk() -> void:
 ## replaces the placeholder.
 func _axe(grip: Vector2) -> void:
 	var sprite := Art.texture("tiles/axe")
+	if not sprite:
+		Art.missing("tiles/axe")
 	if sprite:
 		draw_texture_rect(sprite, Rect2(grip - Vector2(48, 84), Vector2(96, 96)), false)
 		return

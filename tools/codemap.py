@@ -29,6 +29,7 @@ HEAD = '''# Карта кода
 | Герой и люди на вид | `scripts/looks.gd`, `char_painter.gd`, `autoload/art.gd` |
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
 | Эффекты и качество / настройки игрока | `data/effects.json`, `autoload/effects.gd` / `autoload/config.gd` |
+| Графика: Aseprite, экспорт в PNG, загрузка | `docs/ART_PIPELINE.md`, `tools/aseprite/`, `tools/export_all.ps1`; `scripts/sprite_art.gd`, `tile_loader.gd`, `character_art.gd`, `car_art.gd` |
 
 ## Правила, о которые легко споткнуться
 - Экран 640×360; вид этажа и улицы увеличен вдвое (`scripts/layout.gd`, `office.to_screen`).

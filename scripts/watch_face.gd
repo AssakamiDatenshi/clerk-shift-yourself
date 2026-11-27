@@ -2,8 +2,10 @@ extends RefCounted
 ## The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the
 ## working day while he has none. Every model is drawn pixel by pixel in SIZE; each shows the
 ## time, how much of the day is left and (from the floor with lunches) the lunch window.
-## A file assets/sprites/watches/<id>.png (SIZE or smaller) replaces the case of a model: the
-## time and the day bar are then printed in the free field TEXT_FIELD on top of it.
+## A file assets/sprites/watches/<id>.png (SIZE or smaller) replaces the case of a model
+## ("none" is the gauge without a watch). Its slices say where the moving parts go (see
+## _assemble and docs/ART_PIPELINE.md); without any slice the time and the day bar are printed
+## in the free field TEXT_FIELD on top of it.
 
 const SIZE := Vector2(96, 22)
 const TEXT_FIELD := Rect2(42, 4, 52, 15)
@@ -20,13 +22,12 @@ const SEGMENTS := ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", 
 static func draw(ci: CanvasItem, area: Rect2, id: String, minutes: int, day_left: float) -> void:
 	var o := (area.position + (area.size - SIZE) / 2.0).round()
 	var left := clampf(day_left, 0.0, 1.0)
+	var custom: RefCounted = Art.sprite("watches/" + (id if id != "" else "none"))
+	if custom:
+		_assemble(ci, o + ((SIZE - custom.size) / 2.0).round(), custom, id, minutes, left)
+		return
 	if id.is_empty():
 		_plain(ci, o, left)
-		return
-	var custom := Art.texture("watches/" + id)
-	if custom:
-		ci.draw_texture(custom, o + ((SIZE - custom.get_size()) / 2.0).round())
-		_readout(ci, o + TEXT_FIELD.position, minutes, left, Color("14101c"), Color("fff3d0"), Color("6a5a80"))
 		return
 	match id:
 		"watch_plastic_red":
@@ -45,6 +46,96 @@ static func draw(ci: CanvasItem, area: Rect2, id: String, minutes: int, day_left
 			_chrono(ci, o, minutes, left)
 		_:
 			_readout(ci, o + TEXT_FIELD.position, minutes, left, Color("14101c"), Color("fff3d0"), Color("6a5a80"))
+
+
+## A watch from PNG pieces. The case watches/<id>.png has two frames (the usual one and the
+## lunch one). Slices of the case, all optional:
+##   dial     odd-sized square round the centre of the hands: sheets <id>_hours and
+##            <id>_minutes (one frame per position of a turn, starting at twelve, centred),
+##            an optional <id>_seconds sheet for a sweeping hand
+##   time     where "HH:MM" is printed with <id>_digits (frames 0-9, colon; 11 more frames
+##            for the colours of the lunch hours)
+##   seconds  the running seconds of a digital watch, same digits
+##   bar      the day bar from <id>_bar: frames spent, rest, lunch, lunch over, cursor (the
+##            cursor stands one pixel above and below the bar)
+##   track    only "none": the path of the sun (watches/none_sun)
+## <id>_marks is an optional overlay with the lunch hours, shown from the floor with lunches.
+static func _assemble(ci: CanvasItem, at: Vector2, case_art: RefCounted, id: String, minutes: int,
+		left: float) -> void:
+	var lunch := id != "" and is_lunch(minutes)
+	case_art.draw(ci, at, 1 if lunch and case_art.frames > 1 else 0)
+	if id.is_empty():
+		var track: Rect2 = case_art.slice("track")
+		var sun: RefCounted = Art.sprite("watches/none_sun")
+		if sun:
+			sun.draw(ci, at + track.position + Vector2(roundf((1.0 - left) * track.size.x), floorf(track.size.y / 2.0)),
+				0, Color.WHITE, (sun.size / 2.0).floor())
+		return
+	if case_art.slices.is_empty():
+		_readout(ci, at + TEXT_FIELD.position, minutes, left, Color("14101c"), Color("fff3d0"), Color("6a5a80"))
+		return
+	if GameState.level() >= Balance.LUNCH_FROM_LEVEL and Art.find("watches/%s_marks" % id):
+		Art.find("watches/%s_marks" % id).draw(ci, at)
+	if case_art.has_slice("dial"):
+		var dial: Rect2 = case_art.slice("dial")
+		var centre := at + dial.position + (dial.size / 2.0).floor()
+		var radius := int(dial.size.x / 2.0)
+		for hand in [["hours", (minutes % 720) / 720.0], ["minutes", (minutes % 60) / 60.0]]:
+			var sheet: RefCounted = Art.sprite("watches/%s_%s" % [id, hand[0]])
+			if sheet:
+				_hand_frame(ci, sheet, centre, hand[1])
+			else:
+				var short: bool = hand[0] == "hours"
+				_hand(ci, centre, 0, 0, hand[1], radius * 0.55 if short else radius - 1.5, INK, 2 if short else 1)
+		var sweep: RefCounted = Art.find("watches/%s_seconds" % id)
+		if sweep:
+			_hand_frame(ci, sweep, centre, (minutes * 7 % 60) / 60.0)
+	if case_art.has_slice("time") or case_art.has_slice("seconds"):
+		var digits: RefCounted = Art.sprite("watches/%s_digits" % id)
+		var tint := LUNCH if lunch else Color.WHITE
+		for item in [["time", "%02d:%02d" % [minutes / 60, minutes % 60]],
+				["seconds", "" if lunch else "%02d" % (minutes * 13 % 60)]]:
+			if not case_art.has_slice(item[0]) or item[1] == "":
+				continue
+			var box: Rect2 = case_art.slice(item[0])
+			if digits:
+				_print_digits(ci, at + box.position, box.size, digits, item[1], lunch)
+			else:
+				_small(ci, at + box.position, 0, 0, item[1], tint if lunch else INK, 1)
+	if case_art.has_slice("bar"):
+		_png_bar(ci, at, case_art.slice("bar"), id, left)
+
+
+static func _hand_frame(ci: CanvasItem, sheet: RefCounted, centre: Vector2, turn: float) -> void:
+	sheet.draw(ci, centre, int(floorf(turn * sheet.frames + 0.001)), Color.WHITE, (sheet.size / 2.0).floor())
+
+
+## Digits side by side (a frame carries its own spacing), centred in the box.
+static func _print_digits(ci: CanvasItem, at: Vector2, box: Vector2, digits: RefCounted, text: String,
+		lunch: bool) -> void:
+	var from := (at + ((box - Vector2(text.length() * digits.size.x, digits.size.y)) / 2.0)).floor()
+	var shift := 11 if lunch and digits.frames >= 22 else 0
+	for i in text.length():
+		var frame := 10 if text[i] == ":" else int(text[i])
+		digits.draw(ci, from + Vector2(i * digits.size.x, 0), frame + shift)
+
+
+static func _png_bar(ci: CanvasItem, at: Vector2, area: Rect2, id: String, left: float) -> void:
+	var pieces: RefCounted = Art.sprite("watches/%s_bar" % id)
+	var o := at + area.position
+	var w := area.size.x
+	var done := roundf((1.0 - left) * w)
+	if not pieces:
+		_day_bar(ci, o, 0, 0, int(w), left, Color.WHITE, INK)
+		return
+	pieces.draw_area(ci, Rect2(o, area.size), 0)
+	pieces.draw_area(ci, Rect2(o + Vector2(done, 0), Vector2(w - done, area.size.y)), 1)
+	if GameState.level() >= Balance.LUNCH_FROM_LEVEL:
+		var day := float(Balance.DAY_END - Balance.DAY_START)
+		var from := roundf((Balance.LUNCH_START - Balance.DAY_START) / day * w)
+		var to := roundf((Balance.LUNCH_END - Balance.DAY_START) / day * w)
+		pieces.draw_area(ci, Rect2(o + Vector2(from, 0), Vector2(to - from, area.size.y)), 2 if done < to else 3)
+	pieces.draw_area(ci, Rect2(o + Vector2(clampf(done, 0.0, w - 1.0), -1), Vector2(1, area.size.y + 2)), 4)
 
 
 static func is_lunch(minutes: int) -> bool:

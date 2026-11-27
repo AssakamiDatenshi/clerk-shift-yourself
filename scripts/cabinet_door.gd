@@ -5,9 +5,9 @@ extends Node2D
 
 
 func _draw() -> void:
-	var custom := Art.texture("tiles/cabinet_door")
+	var custom: RefCounted = Art.sprite("tiles/cabinet_door")
 	if custom:
-		draw_texture(custom, Vector2(0, -custom.get_height()))
+		custom.draw(self, Vector2.ZERO, 0, Color.WHITE, Vector2(0, custom.size.y))
 		return
 	draw_rect(Rect2(0, -32, 32, 32), Color("1a0f14"))     # the frame
 	draw_rect(Rect2(2, -30, 28, 30), Color("7a4a2c"))     # the leaf

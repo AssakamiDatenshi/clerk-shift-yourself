@@ -228,6 +228,7 @@ func _dummy(ci: CanvasItem, at: Vector2, id: String, scale_by: int, crop: Rect2)
 	var look := Art.hero_look({"suit": id, "watch": ""})
 	look["skin"] = MANNEQUIN
 	look["car"] = 0
+	look["mannequin"] = true
 	var picture := Art.frames(look).get_frame_texture("idle_down", 0)
 	ci.draw_texture_rect_region(picture, Rect2(at, crop.size * scale_by), crop)
 

@@ -17,6 +17,15 @@ static func override_name(house: Dictionary, index: int) -> String:
 	return "street/house_" + str(house.get("sign", index))
 
 
+## A PNG standing with its bottom centre (or its origin slice) on "at".
+static func _picture(ci: CanvasItem, sprite_name: String, at: Vector2, frame: int = 0) -> bool:
+	var found: RefCounted = Art.sprite(sprite_name)
+	if found:
+		found.draw(ci, at, mini(frame, found.frames - 1), Color.WHITE,
+			Vector2(found.size.x / 2.0, found.size.y))
+	return found != null
+
+
 ## One house of the line. open: false for a place the hero cannot enter yet.
 static func house(ci: CanvasItem, data: Dictionary, index: int, open: bool) -> void:
 	var x := float(data["x"])
@@ -24,9 +33,8 @@ static func house(ci: CanvasItem, data: Dictionary, index: int, open: bool) -> v
 	var h := float(data["h"])
 	var top := Map.GROUND - h
 	var id: String = data.get("id", "")
-	var sprite := Art.texture(override_name(data, index))
-	if sprite:
-		ci.draw_texture(sprite, Vector2(x + w / 2.0 - sprite.get_width() / 2.0, Map.GROUND - sprite.get_height()))
+	# frame 0: open, frame 1: a place not open to the hero yet
+	if _picture(ci, override_name(data, index), Vector2(x + w / 2.0, Map.GROUND), 0 if open else 1):
 		return
 	var wall := Color(str(data["wall"]))
 	if id != "" and id != "office" and not open:
@@ -334,9 +342,7 @@ static func alley(ci: CanvasItem) -> void:
 	var area := Map.ALLEY
 	var x := area.position.x
 	var w := area.size.x
-	var sprite := Art.texture("street/alley")
-	if sprite:
-		ci.draw_texture(sprite, Vector2(x + w / 2.0 - sprite.get_width() / 2.0, Map.GROUND - sprite.get_height()))
+	if _picture(ci, "street/alley", Vector2(x + w / 2.0, Map.GROUND)):
 		return
 	ci.draw_rect(Rect2(x, -30, w, Map.GROUND + 30), Color("05030a"))
 	# the back wall and the ground running towards it
@@ -391,9 +397,7 @@ static func alley(ci: CanvasItem) -> void:
 
 ## Drawn from the point where the thing stands.
 static func lamp(ci: CanvasItem) -> void:
-	var sprite := Art.texture("street/lamp")
-	if sprite:
-		ci.draw_texture(sprite, Vector2(-sprite.get_width() / 2.0, -sprite.get_height()))
+	if _picture(ci, "street/lamp", Vector2.ZERO):
 		return
 	ci.draw_texture_rect(Art.shadow_texture(), Rect2(-9, -3, 18, 6), false)
 	ci.draw_rect(Rect2(-1, -52, 3, 52), Color("140d26"))
@@ -404,9 +408,7 @@ static func lamp(ci: CanvasItem) -> void:
 
 
 static func traffic_light(ci: CanvasItem, state: int) -> void:
-	var sprite := Art.texture("street/traffic_light_%d" % state)
-	if sprite:
-		ci.draw_texture(sprite, Vector2(-sprite.get_width() / 2.0, -sprite.get_height()))
+	if _picture(ci, "street/traffic_light_%d" % state, Vector2.ZERO):
 		return
 	ci.draw_rect(Rect2(-1, -22, 2, 22), Color("140d26"))
 	ci.draw_rect(Rect2(-4, -39, 8, 18), Color("140d26"))
@@ -417,9 +419,7 @@ static func traffic_light(ci: CanvasItem, state: int) -> void:
 
 
 static func prop(ci: CanvasItem, kind: String) -> void:
-	var sprite := Art.texture("street/" + kind)
-	if sprite:
-		ci.draw_texture(sprite, Vector2(-sprite.get_width() / 2.0, -sprite.get_height()))
+	if _picture(ci, "street/" + kind, Vector2.ZERO):
 		return
 	var ink := Color("120c1a")
 	ci.draw_texture_rect(Art.shadow_texture(), Rect2(-10, -3, 20, 6), false)
