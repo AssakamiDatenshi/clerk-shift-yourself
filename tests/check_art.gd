@@ -118,6 +118,8 @@ func _check_hero() -> void:
 		var image: Image = (strip[0] as AtlasTexture).atlas.get_image()
 		check(image.get_pixel(0, 20).to_rgba32() == (look["skin"] as Color).to_rgba32(), "the skin of the look")
 		check(image.get_pixel(3, 6) == Color.GREEN and image.get_pixel(3, 5).a == 0.0, "the tired head hangs")
+	_fakes.append(base % ["head_tired", "walk_down"])
+	Art._cache[base % ["head_tired", "walk_down"]] = null    # as if this layer had no picture
 	check(CharacterArt.hero_strip(look, "walk_down").is_empty(), "a missing layer leaves the placeholder")
 	look["mannequin"] = true
 	check(CharacterArt.layers(look).size() == 1, "the dummy is the suit alone")
