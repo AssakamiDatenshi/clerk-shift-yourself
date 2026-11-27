@@ -133,7 +133,7 @@ func _check_tiles() -> void:
 	_fake("tiles/glass", Vector2i(32, 48), Color.BLUE)
 	found = TileLoader.find("glass", 1, 3)
 	check(found != null and found.name == "tiles/glass_2/m3" and found.size == Vector2(32, 32), "floor and join first")
-	found = TileLoader.find("glass", 2, 3)
+	found = TileLoader.find("glass", 7, 3)   # a floor that has no picture of its own
 	check(found != null and found.name == "tiles/glass", "one picture for every floor and join")
 
 
