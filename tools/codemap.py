@@ -26,8 +26,8 @@ HEAD = '''# Карта кода
 | Костюмы и часы | `scripts/wardrobe.gd`, `watch_face.gd`; витрины `shop_window.gd`, `shop_wardrobe.gd` |
 | Вечерние места | `scripts/shops.gd` (что делает), `street_map.gd` (где стоит), `night_street.gd` |
 | Улица: рисунок, толпа, машины, выход с работы | `street_view.gd`, `street_facades.gd`, `street_crowd.gd`, `street_traffic.gd`, `commute.gd` |
-| Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_art.gd`, `tile_extra.gd`, `lighting.gd`, `office_alive.gd` |
-| Герой и люди на вид | `scripts/looks.gd`, `char_painter.gd`, `autoload/art.gd` |
+| Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_loader.gd`, `lighting.gd`, `office_alive.gd` |
+| Герой и люди на вид | `scripts/looks.gd`, `character_art.gd`, `autoload/art.gd` |
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
 | Эффекты и качество / настройки игрока | `data/effects.json`, `autoload/effects.gd` / `autoload/config.gd` |
 | Графика: Aseprite, экспорт в PNG, загрузка | `docs/ART_PIPELINE.md`, `tools/aseprite/`, `tools/export_all.ps1`; `scripts/sprite_art.gd`, `tile_loader.gd`, `character_art.gd`, `car_art.gd` |

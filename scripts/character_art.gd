@@ -2,12 +2,16 @@ extends RefCounted
 ## Builds the animations of a character from assets/sprites/characters:
 ## 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one),
 ##    or the old sheet characters/<name>.png (rows down, left, right, up);
-## 2. the hero: layers of characters/hero/ put on top of each other (see LAYERS below);
-## 3. the placeholder of scripts/char_painter.gd.
-## Frames are 32x32 in a row; the speed of every animation is fixed by the game.
+## 2. the hero: layers of characters/hero/ put on top of each other (see layers() below).
+## Frames are 32x32 in a row; the speed of every animation is fixed by the game. A missing
+## animation is reported (Art.missing) and shown as the magenta mark.
 
-const Painter := preload("res://scripts/char_painter.gd")
 const CELL := 32
+const ANIMS := ["idle_down", "idle_left", "idle_right", "idle_up",
+	"walk_down", "walk_left", "walk_right", "walk_up",
+	"carry_down", "carry_left", "carry_right", "carry_up",
+	"pickup", "desk", "drink", "talk"]
+const FPS := {"idle": 2.5, "walk": 8.0, "carry": 8.0, "pickup": 9.0, "desk": 6.0, "drink": 3.0, "talk": 5.0}
 ## The skin the layers of the hero are painted with; the compositor swaps it (and its shades,
 ## the ramp of tools/aseprite/lib/clerk.lua) for the skin of the look.
 const PAINTED_SKIN := "f0c29a"
@@ -19,11 +23,9 @@ const HANGING := ["idle", "walk", "carry", "desk", "drink"]
 static func frames(look: Dictionary) -> SpriteFrames:
 	var result := SpriteFrames.new()
 	result.remove_animation("default")
-	var sheet: Texture2D = null
-	for row in Painter.ANIMS.size():
-		var anim: String = Painter.ANIMS[row]
+	for anim: String in ANIMS:
 		result.add_animation(anim)
-		result.set_animation_speed(anim, Painter.FPS[anim.split("_")[0]])
+		result.set_animation_speed(anim, FPS[anim.split("_")[0]])
 		result.set_animation_loop(anim, anim != "pickup")
 		var pictures := strip(look["sprites"], anim)
 		if pictures.is_empty() and look.has("face"):
@@ -31,10 +33,7 @@ static func frames(look: Dictionary) -> SpriteFrames:
 		elif pictures.is_empty():
 			Art.missing("characters/%s/%s" % [look["sprites"][0], anim])
 		if pictures.is_empty():
-			if not sheet:
-				sheet = ImageTexture.create_from_image(Painter.sheet(look))
-			for column in Painter.FRAMES:
-				pictures.append(_region(sheet, column, row))
+			pictures = [Art.error_texture()]
 		for picture in pictures:
 			result.add_frame(anim, picture)
 	return result
@@ -69,7 +68,7 @@ static func strip(names: Array, anim: String) -> Array:
 
 
 ## The layers of the hero from the bottom up: [path under characters/hero, needed, part of
-## the head]. A needed layer that is missing sends the animation back to the placeholder.
+## the head]. Without a needed layer there is no animation.
 static func layers(look: Dictionary) -> Array:
 	var suit: String = look["suit"]
 	if look.get("mannequin", false):

@@ -118,10 +118,8 @@ func _write(at: Vector2, text: String, color: Color, width: float = -1.0,
 func _draw() -> void:
 	if not office:
 		return
-	var colors := UITheme.colors()
 	# the board and the sheet on it
-	if not Art.blit(self, "ui/notepad_" + UITheme.theme_name(), Vector2.ZERO):
-		_draw_board(colors)
+	Art.blit(self, "ui/notepad_" + UITheme.theme_name(), Vector2.ZERO)
 	_write(Vector2(7, 5), Texts.t("hud.tasks"), INK)
 	var met: bool = office.tasks.done >= office.quota()
 	var quota := Texts.t("hud.quota", {"a": office.tasks.done, "b": office.quota()})
@@ -130,8 +128,7 @@ func _draw() -> void:
 	var at := Vector2(size.x - 5.0 - width, 5.0 - lift)
 	if met:
 		var badge := Rect2(at - Vector2(2, 1), Vector2(width + 2, 13))
-		if not Art.patch(self, "ui/quota_met", badge):
-			draw_rect(badge, Color("1f6b45"))
+		Art.patch(self, "ui/quota_met", badge)
 		Icons.draw(self, "check", at + Vector2(0, 1), UITheme.GOOD, 1, false)
 	_write(at + Vector2(11 if met else 0, 0), quota, Color.WHITE if met else INK)
 	if cards.is_empty():
@@ -139,24 +136,6 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, Art.FONT_SIZE, 4, PENCIL)
 	for card in cards:
 		_draw_card(card)
-
-
-## The clipboard itself while there is no picture of it.
-func _draw_board(colors: Dictionary) -> void:
-	UITheme.chamfer(self, Rect2(Vector2(2, 3), size), Color(0, 0, 0, 0.4), 3)
-	UITheme.chamfer(self, Rect2(Vector2.ZERO, size), UITheme.OUTLINE, 3)
-	UITheme.chamfer(self, Rect2(Vector2.ONE, size - Vector2(2, 2)), colors["accent"].darkened(0.55), 2)
-	draw_rect(Rect2(3, 3, size.x - 6, size.y - 6), UITheme.PAPER)
-	draw_rect(Rect2(3, 3, size.x - 6, HEADER - 5), colors["accent"].lerp(Color.WHITE, 0.35))
-	draw_rect(Rect2(3, HEADER - 2, size.x - 6, 1), INK)
-	var y := HEADER + 12.0
-	while y < size.y - 5.0:
-		draw_rect(Rect2(5, y, size.x - 10, 1), Color(0.3, 0.45, 0.7, 0.14))
-		y += 13.0
-	# the metal clip
-	draw_rect(Rect2(size.x / 2.0 - 17, -3, 34, 6), UITheme.OUTLINE)
-	draw_rect(Rect2(size.x / 2.0 - 16, -2, 32, 4), Color("b9bccb"))
-	draw_rect(Rect2(size.x / 2.0 - 16, -2, 32, 1), Color("eef0fa"))
 
 
 func _draw_card(card: Dictionary) -> void:
@@ -186,8 +165,7 @@ func _draw_card(card: Dictionary) -> void:
 	elif urgent:
 		_light(box, Color(1.0, 0.45, 0.4, 0.5 if _blink() else 0.3))
 		var tab := Rect2(box.position, Vector2(3, height))
-		if not Art.patch(self, "ui/card_urgent", tab):
-			draw_rect(tab, Color("c8102e"))
+		Art.patch(self, "ui/card_urgent", tab)
 	elif animated and card["light"] > 0.0:
 		_light(box, Color(1.0, 0.83, 0.2, 0.55 * card["light"] / LIGHT_SECONDS))
 	draw_multiline_string(Art.font(), Vector2(9 + x, top + 10), card["title"], HORIZONTAL_ALIGNMENT_LEFT,
@@ -226,5 +204,4 @@ func _draw_card(card: Dictionary) -> void:
 
 ## The coloured light behind a card.
 func _light(box: Rect2, color: Color) -> void:
-	if not Art.patch(self, "ui/card", box, 0, color):
-		draw_rect(box, color)
+	Art.patch(self, "ui/card", box, 0, color)

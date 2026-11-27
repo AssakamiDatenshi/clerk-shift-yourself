@@ -6,9 +6,9 @@
     powershell -ExecutionPolicy Bypass -File tools\export_all.ps1
 
 Как устроены файлы, слои, теги и slices — [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md). Полный список
-арта с размерами — раздел «Инвентаризация арта» в конце. Пока для чего-то нет PNG, игра рисует
-заглушку кодом и звучит синтезом; с ключом `--art-log` она печатает `ART MISSING <путь>` для
-каждой такой картинки.
+арта с размерами — раздел «Инвентаризация арта» в конце. Рисованных кодом заглушек нет: если
+нужного PNG нет, игра один раз пишет ошибку `ART MISSING <путь>` и показывает розовую метку.
+Звуки пока синтезируются кодом (раздел «Звуки»).
 
 Свежий PNG виден сразу при запуске из исходников. Для собранной игры (`build/Clerk.exe`) нужно
 собрать заново (перед этим `godot --headless --path . --import`).
@@ -21,8 +21,10 @@
 - Насыщенность и яркость этажей накладывает шейдер, поэтому не крась подвал в блёклые цвета сам.
 
 ## Цвета: `data/palettes.json` и `data/ui_theme.json`
-`palettes.json` — по блоку на этаж: `saturation`, `brightness` и `colors` (пол, стены, мебель
-заглушек в виде `#rrggbb` или `#rrggbbaa`). Твои PNG берут оттуда только насыщенность и яркость.
+`palettes.json` — по блоку на этаж: `saturation`, `brightness` и `colors` (`#rrggbb` или
+`#rrggbbaa`). Игра берёт оттуда насыщенность, яркость и цвета света; остальные цвета читают
+генераторы Aseprite. Правка цветов не меняет готовые PNG: перерисовка генератором с `-Force`
+сотрёт ручные правки.
 `ui_theme.json` — цвета интерфейса: меню и каждый этаж.
 
 ## Шрифт: `assets/fonts/`
@@ -32,10 +34,9 @@
 ## Персонажи: `assets/sprites/characters/`
 Клетка 32×32, ноги на строке 30, по центру. Каждая анимация — горизонтальная полоса:
 `characters/<имя>/<анимация>.png` (ширина = 32 × число кадров; кадров может быть любое число).
-Заменять можно по одной анимации: чего нет, то рисует код. Aseprite: File > Export Sprite Sheet,
-Layout: Horizontal Strip, по тегу на файл.
+PNG делает `tools\export_all.ps1` из исходника: по тегу на файл. Нужны все 16 анимаций.
 
-| Анимация | Когда | Кадров в заглушке | Кадров в секунду |
+| Анимация | Когда | Кадров | Кадров в секунду |
 |---|---|---|---|
 | `idle_down`, `idle_left`, `idle_right`, `idle_up` | покой, дыхание | 4 | 2.5 |
 | `walk_down`, `walk_left`, `walk_right`, `walk_up` | ходьба | 4 | 8 |
@@ -70,7 +71,8 @@ Layout: Horizontal Strip, по тегу на файл.
 кадры ходьбы. Он заменяет `idle`, `walk` и `carry`.
 
 Свой спрайт героя заменяет и часы на руке, и причёску. В витрине ателье берётся `idle_down` ниже
-строки 17. Заглушки описаны в `scripts/looks.gd`; у сотрудников в `desk` разные позы (печатает,
+строки 17. Внешность задана в `scripts/looks.gd` (копия для генераторов —
+`tools/aseprite/data/characters.json`); у сотрудников в `desk` разные позы (печатает,
 подпирает голову, читает, говорит по телефону, пишет, пьёт, руки за головой) — своя `desk.png`
 заменяет позу.
 
@@ -80,7 +82,7 @@ Layout: Horizontal Strip, по тегу на файл.
 `watch_plastic_red.png`, `watch_plastic_blue.png`, `watch_digital.png`, `watch_calculator.png`,
 `watch_steel.png`, `watch_gold.png`, `watch_chrono.png` — до 96×22, `none.png` — шкала без часов.
 Стрелки, цифры и полоса дня собираются из отдельных листов по slices файла (docs/ART_PIPELINE.md).
-PNG без slices получает время и полосу дня поверх в области x 42–94, y 4–19.
+Без slices рисуется только корпус: стрелки, цифры и полоса появляются там, где есть slice.
 
 ## Тайлы и предметы: `assets/sprites/tiles/`
 По 32×32. Добавь `_1` … `_5` к имени, чтобы сделать вариант только для этажа (`desk_1.png`; в
@@ -103,8 +105,8 @@ slice `origin` прижимается к низу своей клетки. Ст�
 `side_table` (q), `flipchart` (z), `server` (e), `aquarium` (i), `globe` (g), `safe` (x),
 `stationery` (y), `file_cart` (l), `bench` (m), `ficus` (p), `boiler` (A). Все `.png`.
 
-**Бумага и топор:** `paper.png`, `axe.png`. Чашка кофе в руке, пар, пузырьки и огоньки рисуются
-кодом поверх.
+**Бумага и топор:** `paper.png`, `axe.png`. Чашка кофе в руке, пар, пузырьки и огоньки — PNG из
+`fx/`, их двигает игра.
 
 Один PNG без тегов для `glass`, `meeting_table`, `boss_desk` и `roof_edge` заменяет все варианты
 стыков.
@@ -150,20 +152,18 @@ slice `origin` прижимается к низу своей клетки. Ст�
   `traffic_blue`, `traffic_orange.png`.
 
 ## Интерфейс: `assets/sprites/ui/`
-- `logo_ru.png`, `logo_en.png` — логотип титула (около 270×66).
-- `title_back.png` — небо и дальний город меню, 640×360 (дорога, окно героя и бумаги рисуются
-  поверх).
-- `icon_<имя>.png` 9×9: `star`, `coin`, `eye`, `lock`, `sun`, `sunrise`, `moon`, `fork`, `case`,
-  `check`, `cross`, `mail`, `warn`, `clock`, `person`, `suit`, `trophy`, `arrow`.
+Рамки, плашки, кнопки, шкалы и значки — nine-patch и полосы кадров (список — в инвентаризации).
+Логотип — `logo_ru.png`, `logo_en.png` и их блики `*_glint.png`. Значки 9×9 (`icon_<имя>.png`) с
+slice `tint` берут цвет у игры.
 
 ## Иконка игры: `assets/icon/`
-`clerk.png` (256×256, значок окна) и `clerk.ico` (значок ярлыка). Обе рисует
-`python tools/make_icon.py`; положив свои файлы с теми же именами, скрипт больше не запускай.
+`clerk.png` (256×256, значок окна) и `clerk.ico` (значок ярлыка) получаются из
+`art_src/icon/clerk.aseprite` и `clerk_small.aseprite` тем же `export_all.ps1`.
 
 ## Сцена расправы: `assets/sprites/cutscene/`
 Исходники — `art_src/cutscene/*.aseprite`, генератор `tools/aseprite/make_cutscene.lua`
 (`generate.ps1 -Name cutscene`, затем `export_all.ps1 -Only cutscene`). Все длительности и силы —
-в `data/cutscene.json`. Запасной отрисовки кодом нет: файлы лежат в репозитории.
+в `data/cutscene.json`. Файлы лежат в репозитории.
 
 | Файл (`.png`) | Размер | Что это |
 |---|---|---|
@@ -191,12 +191,6 @@ slice `origin` прижимается к низу своей клетки. Ст�
 (`keys`) и их оттенками (темнее на 45% и 22%, светлее на 22% и 45%): игра заменяет их цветами
 человека из `scripts/looks.gd`. Любой другой цвет остаётся как нарисован.
 
-## Что нельзя заменить файлом
-Сцены загрузки, утра, финала, окна магазинов, дневной свет, стрелка и «!»
-и картинки мини-игр собраны кодом (`scripts/shop_art.gd`, `scripts/activities/`,
-`scripts/daylight.gd`). В них подставляются твои персонажи, столы,
-бумага, машины и топор, остальное рисуется кодом.
-
 ## Карты этажей: `data/floors/`
 Этажи каждого забега собираются кодом (`scripts/floor_gen.gd`). Файлы здесь — запасные
 планы на случай, если план не соберётся: `floor_N.txt` — предметы и люди (20×14 символов, этаж
@@ -213,8 +207,8 @@ slice `origin` прижимается к низу своей клетки. Ст�
 Буквы декора перечислены в `scripts/office_view.gd` (`DECOR`).
 
 ## Эффекты
-Свет, тени, свечение, мерцание, летающие бумаги, вспышки, тряска и анимации рисуются кодом поверх
-арта и работают с твоими спрайтами. Переключатели — `data/effects.json`.
+Свет, тени, свечение, мерцание, вспышки, тряска и движение частиц делает код поверх арта.
+Переключатели — `data/effects.json`. Что остаётся кодом — в конце файла.
 
 ## Звуки: `assets/sounds/`
 `<имя>.ogg`, `<имя>.wav` или `<имя>.mp3` заменяет синтезированную заглушку; если есть несколько,
@@ -248,300 +242,570 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 
 ## Инвентаризация арта
 
-Размер — кадр в пикселях; «клетка с (x,y)» — где в кадре левый верхний угол клетки 32×32 (slice `origin`).
-Пути целей — внутри `assets/sprites/`, исходники — внутри `art_src/`. «Сейчас» — файл в `scripts/`, который рисует
-заглушку кодом. Все цели, кроме отмеченных «готов», пока рисуются кодом. Эталоны заглушек (только посмотреть):
-`godot --path . res://tests/art_refs.tscn --quit-after 3000 -- <папка>`.
+Всё нарисовано в Aseprite и подключено к игре. Пути — внутри `art_src/` (исходник) и
+`assets/sprites/` (PNG). Размер — один кадр в пикселях; кадры лежат в PNG горизонтальной лентой.
+`origin` — точка кадра, которую игра ставит в нужное место. Таблица построена по файлам
+рядом с PNG (`*.json`).
 
 ### Персонажи
 
-| Цель PNG | Где используется | Размер | Сейчас | Исходник | Заметки |
-|---|---|---|---|---|---|
-| `characters/grimsby/<анимация>.png` | ключевой сотрудник, этаж 1 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/grimsby.aseprite | готов (образец) |
-| `characters/gene/<анимация>.png` | ключевой сотрудник, этаж 1 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/gene.aseprite |  |
-| `characters/brooks/<анимация>.png` | ключевой сотрудник, этаж 2 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/brooks.aseprite |  |
-| `characters/max/<анимация>.png` | ключевой сотрудник, этаж 2 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/max.aseprite |  |
-| `characters/paula/<анимация>.png` | ключевой сотрудник, этаж 3 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/paula.aseprite |  |
-| `characters/edward/<анимация>.png` | ключевой сотрудник, этаж 3 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/edward.aseprite |  |
-| `characters/sterling/<анимация>.png` | ключевой сотрудник, этаж 4 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/sterling.aseprite |  |
-| `characters/inga/<анимация>.png` | ключевой сотрудник, этаж 4 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/inga.aseprite |  |
-| `characters/howard/<анимация>.png` | ключевой сотрудник, этаж 5 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/howard.aseprite |  |
-| `characters/roman/<анимация>.png` | ключевой сотрудник, этаж 5 | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/roman.aseprite |  |
-| `characters/assistant/<анимация>.png` | помощник, финал | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) и `raise_down` (3 кадра) | char_painter.gd | characters/assistant.aseprite |  |
-| `characters/f0_<n>/<анимация>.png, n = 0…11` | сотрудники этажа 1 (12 человек), он же образ в баре и переулке | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/f0_<n>.aseprite (12 файлов) |  |
-| `characters/f1_<n>/<анимация>.png, n = 0…12` | сотрудники этажа 2 (13 человек), он же образ в баре и переулке | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/f1_<n>.aseprite (13 файлов) |  |
-| `characters/f2_<n>/<анимация>.png, n = 0…11` | сотрудники этажа 3 (12 человек), он же образ в баре и переулке | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/f2_<n>.aseprite (12 файлов) |  |
-| `characters/f3_<n>/<анимация>.png, n = 0…11` | сотрудники этажа 4 (12 человек), он же образ в баре и переулке | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/f3_<n>.aseprite (12 файлов) |  |
-| `characters/f4_<n>/<анимация>.png, n = 0…8` | сотрудники этажа 5 (9 человек), он же образ в баре и переулке | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + looks.gd | characters/f4_<n>.aseprite (9 файлов) |  |
-| `characters/passerby_<n>/<анимация>.png, n = 0…19` | прохожие вечерней улицы | 16 анимаций по 4 кадра 32×32 (ноги на строке 30) | char_painter.gd + street_crowd.gd | characters/passerby_<n>.aseprite (20 файлов) |  |
-| `characters/hero/<костюм>_body/<анимация>.png (9 костюмов)` | герой: ноги, торс, рукава, руки | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | characters/hero/<костюм>.aseprite, группа @body | кожа нарисована цветом skin_1, игра перекрашивает |
-| `characters/hero/<костюм>_front/<анимация>.png` | руки, бумаги, кружка перед лицом (за столом, питьё) | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | тот же файл, группа @front | необязателен |
-| `characters/hero/<костюм>_pads/<анимация>.png` | плечи уверенной осанки (должности 4–5) | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | тот же файл, группа @pads | необязателен |
-| `characters/hero/head_{neutral,smile,smug,tired}/<анимация>.png` | лицо героя: уход и должность | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | characters/hero/head.aseprite, группы | «tired» игра опускает на 1 px вместе с волосами и очками |
-| `characters/hero/hair_{0,1,2}/<анимация>.png` | причёски: горшок, пробор, назад | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | characters/hero/hair_<n>.aseprite |  |
-| `characters/hero/glasses_{1,2,3,5}/<анимация>.png` | очки героя (3 — тёмные очки босса) | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | characters/hero/glasses_<n>.aseprite |  |
-| `characters/hero/watch_<модель>/<анимация>.png (7)` | часы на руке | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | characters/hero/watch_<модель>.aseprite |  |
-| `characters/hero/car_{1,2,3}/<анимация>.png` | брелок (1), портфель (2), значок (3) по машине | 16 анимаций по 4 кадра 32×32, слой | char_painter.gd | characters/hero/car_<n>.aseprite | пустые полосы там, где ничего не видно |
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `characters/assistant.aseprite` | `characters/assistant/<тег> (17).png` | 32×32 | 3–4 | помощник; `raise_down` — финал |
+| `characters/brooks.aseprite` | `characters/brooks/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/edward.aseprite` | `characters/edward/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/f0_<n>.aseprite` (12) | `characters/f0_<n>/<тег> (16).png` | 32×32 | 4 | сотрудники этажа 1 |
+| `characters/f1_<n>.aseprite` (13) | `characters/f1_<n>/<тег> (16).png` | 32×32 | 4 | сотрудники этажа 2 |
+| `characters/f2_<n>.aseprite` (12) | `characters/f2_<n>/<тег> (16).png` | 32×32 | 4 | сотрудники этажа 3 |
+| `characters/f3_<n>.aseprite` (12) | `characters/f3_<n>/<тег> (16).png` | 32×32 | 4 | сотрудники этажа 4 |
+| `characters/f4_<n>.aseprite` (9) | `characters/f4_<n>/<тег> (16).png` | 32×32 | 4 | сотрудники этажа 5 |
+| `characters/gene.aseprite` | `characters/gene/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/grimsby.aseprite` | `characters/grimsby/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/hero/car_<n>.aseprite` (3) | `characters/hero/car_<n>/<тег> (16).png` | 32×32 | 4 | брелок, портфель, значок по машине |
+| `characters/hero/glasses_<n>.aseprite` (4) | `characters/hero/glasses_<n>/<тег> (16).png` | 32×32 | 4 | очки героя |
+| `characters/hero/hair_<n>.aseprite` (3) | `characters/hero/hair_<n>/<тег> (16).png` | 32×32 | 4 | причёски героя |
+| `characters/hero/head.aseprite` | `characters/hero/head{_neutral,_smile,_smug,_tired}/<тег> (16).png` | 32×32 | 4 | лицо героя (четыре настроения) |
+| `characters/hero/suit_<цвет>.aseprite` (9) | `characters/hero/suit_<цвет>{_body,_front,_pads}/<тег> (16).png` | 32×32 | 4 | слои героя: костюм (@body, @front, @pads) |
+| `characters/hero/watch_<модель>.aseprite` (7) | `characters/hero/watch_<модель>/<тег> (16).png` | 32×32 | 4 | часы на руке |
+| `characters/howard.aseprite` | `characters/howard/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/inga.aseprite` | `characters/inga/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/max.aseprite` | `characters/max/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/passerby_<n>.aseprite` (20) | `characters/passerby_<n>/<тег> (16).png` | 32×32 | 4 | прохожие улицы |
+| `characters/paula.aseprite` | `characters/paula/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/roman.aseprite` | `characters/roman/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
+| `characters/sterling.aseprite` | `characters/sterling/<тег> (16).png` | 32×32 | 4 | ключевой сотрудник |
 
-### Офис: полы, стены, мебель, декор
+### Офис, бумага и топор
 
-| Цель PNG | Где используется | Размер | Сейчас | Исходник | Заметки |
-|---|---|---|---|---|---|
-| `tiles/aquarium_<этаж>.png` | предмет `i` на карте этажа, этажи 3,4,5 | 32×37, клетка с (0,5) | tile_extra.gd | tiles/aquarium.aseprite | этажи 345 (группы @N) |
-| `tiles/armchair_<этаж>.png` | предмет `j` на карте этажа, этажи 2,3,4,5 | 32×33, клетка с (0,1) | tile_extra.gd | tiles/armchair.aseprite | этажи 2345 (группы @N) |
-| `tiles/bench_<этаж>.png` | предмет `m` на карте этажа, этажи 1,2,3,4,5 | 34×32, клетка с (1,0) | tile_extra.gd | tiles/bench.aseprite | этажи 12345 (группы @N) |
-| `tiles/bin_<этаж>.png` | предмет `n` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 2 | tile_extra.gd | tiles/bin.aseprite | этажи 12345 (группы @N) |
-| `tiles/board_<этаж>.png` | предмет `N` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 8 | tile_art.gd | tiles/board.aseprite | этажи 12345 (группы @N) |
-| `tiles/boiler.png` | предмет `A` на карте этажа, этажи 1 | 32×46, клетка с (0,14) | tile_extra.gd | tiles/boiler.aseprite |  |
-| `tiles/boss_desk/<тег>.png` | предмет `W` на карте этажа, этажи 5 | 42×43, клетка с (5,11), кадров 6 | tile_art.gd | tiles/boss_desk.aseprite | теги m4 m8 m12 |
-| `tiles/boxes_<этаж>.png` | предмет `B` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 4 | tile_art.gd | tiles/boxes.aseprite | этажи 12345 (группы @N) |
-| `tiles/cabinet_<этаж>.png` | предмет `U` на карте этажа, этажи 1,2,3,4,5 | 32×39, клетка с (0,7), кадров 2 | tile_art.gd | tiles/cabinet.aseprite | этажи 12345 (группы @N) |
-| `tiles/cafeteria_<этаж>.png` | предмет `C` на карте этажа, этажи 2,3,4,5 | 34×34, клетка с (1,2), кадров 3 | tile_art.gd | tiles/cafeteria.aseprite | этажи 2345 (группы @N) |
-| `tiles/carpet_<этаж>.png` | покрытие пола `,`, этажи 2,3,4 | 32×32, кадров 8 | tile_art.gd | tiles/carpet.aseprite | этажи 234 (группы @N) |
-| `tiles/clock_<этаж>.png` | предмет `Y` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 8 | tile_art.gd | tiles/clock.aseprite | этажи 12345 (группы @N) |
-| `tiles/coat_rack_<этаж>.png` | предмет `u` на карте этажа, этажи 1,2,3,5 | 32×48, клетка с (0,16) | tile_extra.gd | tiles/coat_rack.aseprite | этажи 1235 (группы @N) |
-| `tiles/coffee_<этаж>.png` | предмет `F` на карте этажа, этажи 1,2,3,4,5 | 32×39, клетка с (0,7) | tile_art.gd | tiles/coffee.aseprite | этажи 12345 (группы @N) |
-| `tiles/concrete.png` | покрытие пола `c`, этажи 1 | 32×32, кадров 8 | tile_extra.gd | tiles/concrete.aseprite |  |
-| `tiles/cooler_<этаж>.png` | предмет `H` на карте этажа, этажи 1,2,3,4,5 | 32×45, клетка с (0,13) | tile_art.gd | tiles/cooler.aseprite | этажи 12345 (группы @N) |
-| `tiles/copier_<этаж>.png` | предмет `X` на карте этажа, этажи 1,2,3,4,5 | 32×40, клетка с (0,8) | tile_extra.gd | tiles/copier.aseprite | этажи 12345 (группы @N) |
-| `tiles/deck.png` | покрытие пола `d`, этажи 5 | 32×32, кадров 8 | tile_extra.gd | tiles/deck.aseprite |  |
-| `tiles/decor_aircon_<этаж>.png` | декор `j`, этажи 1,2,3 | 32×32 | tile_extra.gd | tiles/decor_aircon.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_antenna.png` | декор `A`, этажи 5 | 32×51, клетка с (0,19) | tile_art.gd | tiles/decor_antenna.aseprite |  |
-| `tiles/decor_arrow.png` | декор `O` (ни один план сейчас не ставит) | 32×32 | tile_extra.gd | tiles/decor_arrow.aseprite |  |
-| `tiles/decor_cables_<этаж>.png` | декор `C`, этажи 1,2,3,4,5 | 32×32, кадров 8 | tile_art.gd | tiles/decor_cables.aseprite | этажи 12345 (группы @N) |
-| `tiles/decor_calendar_<этаж>.png` | декор `k`, этажи 1,2,3,4,5 | 32×32 | tile_art.gd | tiles/decor_calendar.aseprite | этажи 12345 (группы @N) |
-| `tiles/decor_certificates_<этаж>.png` | декор `d`, этажи 3,4,5 | 32×32 | tile_extra.gd | tiles/decor_certificates.aseprite | этажи 345 (группы @N) |
-| `tiles/decor_chandelier_<этаж>.png` | декор `3`, этажи 4,5 | 38×80, клетка с (3,48) | tile_extra.gd | tiles/decor_chandelier.aseprite | этажи 45 (группы @N) |
-| `tiles/decor_chart_<этаж>.png` | декор `c`, этажи 2,3 | 32×32, кадров 3 | tile_art.gd | tiles/decor_chart.aseprite | этажи 23 (группы @N) |
-| `tiles/decor_cobweb.png` | декор `h`, этажи 1 | 32×32 | tile_art.gd | tiles/decor_cobweb.aseprite |  |
-| `tiles/decor_crack.png` | декор `X`, этажи 1 | 32×32, кадров 3 | tile_art.gd | tiles/decor_crack.aseprite |  |
-| `tiles/decor_drain.png` | декор `D`, этажи 1 | 32×32 | tile_art.gd | tiles/decor_drain.aseprite |  |
-| `tiles/decor_duct.png` | декор `v` (ни один план сейчас не ставит) | 32×32, кадров 8 | tile_extra.gd | tiles/decor_duct.aseprite |  |
-| `tiles/decor_exit.png` | декор `e`, этажи 2 | 32×32 | tile_art.gd | tiles/decor_exit.aseprite |  |
-| `tiles/decor_extinguisher_<этаж>.png` | декор `x`, этажи 1,2,3 | 32×32 | tile_art.gd | tiles/decor_extinguisher.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_fan.png` | декор `4` (ни один план сейчас не ставит) | 46×72, клетка с (7,40), кадров 2 | tile_extra.gd | tiles/decor_fan.aseprite |  |
-| `tiles/decor_fusebox.png` | декор `f`, этажи 1 | 32×32 | tile_art.gd | tiles/decor_fusebox.aseprite |  |
-| `tiles/decor_garland.png` | декор `5` (ни один план сейчас не ставит) | 32×58, клетка с (0,26), кадров 3 | tile_extra.gd | tiles/decor_garland.aseprite |  |
-| `tiles/decor_grate.png` | декор `F` (ни один план сейчас не ставит) | 32×32 | tile_extra.gd | tiles/decor_grate.aseprite |  |
-| `tiles/decor_hatch.png` | декор `T`, этажи 5 | 32×32 | tile_art.gd | tiles/decor_hatch.aseprite |  |
-| `tiles/decor_helipad.png` | декор `H`, этажи 5 | 126×78, клетка с (31,23) | tile_art.gd | tiles/decor_helipad.aseprite |  |
-| `tiles/decor_hero_mat_<этаж>.png` | декор `I`, этажи 1,2,3,4,5 | 52×32, клетка с (10,0) | tile_extra.gd | tiles/decor_hero_mat.aseprite | этажи 12345 (группы @N) |
-| `tiles/decor_hero_rug_<этаж>.png` | декор `V`, этажи 1,2,3,4,5 | 82×46, клетка с (25,7) | tile_extra.gd | tiles/decor_hero_rug.aseprite | этажи 12345 (группы @N) |
-| `tiles/decor_hooks_<этаж>.png` | декор `r`, этажи 1,2 | 32×32 | tile_extra.gd | tiles/decor_hooks.aseprite | этажи 12 (группы @N) |
-| `tiles/decor_litter_<этаж>.png` | декор `B`, этажи 1,2 | 32×32, кадров 8 | tile_extra.gd | tiles/decor_litter.aseprite | этажи 12 (группы @N) |
-| `tiles/decor_logo_<этаж>.png` | декор `L`, этажи 4,5 | 80×60, клетка с (8,0) | tile_art.gd | tiles/decor_logo.aseprite | этажи 45 (группы @N) |
-| `tiles/decor_map_<этаж>.png` | декор `m`, этажи 1,2,3,4,5 | 32×32 | tile_extra.gd | tiles/decor_map.aseprite | этажи 12345 (группы @N) |
-| `tiles/decor_mat_<этаж>.png` | декор `M`, этажи 2,3,4,5 | 32×32 | tile_art.gd | tiles/decor_mat.aseprite | этажи 2345 (группы @N) |
-| `tiles/decor_menu.png` | декор `u` (ни один план сейчас не ставит) | 32×32, кадров 3 | tile_extra.gd | tiles/decor_menu.aseprite |  |
-| `tiles/decor_mirror_<этаж>.png` | декор `y`, этажи 4,5 | 32×32 | tile_extra.gd | tiles/decor_mirror.aseprite | этажи 45 (группы @N) |
-| `tiles/decor_nameplate_<этаж>.png` | декор `q`, этажи 1,2,3,4,5 | 32×32 | tile_extra.gd | tiles/decor_nameplate.aseprite | этажи 12345 (группы @N) |
-| `tiles/decor_neon.png` | декор `z`, этажи 5 | 32×32 | tile_extra.gd | tiles/decor_neon.aseprite |  |
-| `tiles/decor_notes_<этаж>.png` | декор `n`, этажи 1,2 | 32×32, кадров 2 | tile_extra.gd | tiles/decor_notes.aseprite | этажи 12 (группы @N) |
-| `tiles/decor_painting_<этаж>.png` | декор `a`, этажи 3,4,5 | 32×32, кадров 2 | tile_art.gd | tiles/decor_painting.aseprite | этажи 345 (группы @N) |
-| `tiles/decor_papers_<этаж>.png` | декор `Q`, этажи 1,2,3 | 32×32, кадров 8 | tile_art.gd | tiles/decor_papers.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_pendant_<этаж>.png` | декор `1`, этажи 1,2,3 | 32×76, клетка с (0,44) | tile_extra.gd | tiles/decor_pendant.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_pipe.png` | декор `p`, этажи 1 | 32×32 | tile_art.gd | tiles/decor_pipe.aseprite |  |
-| `tiles/decor_portrait_<этаж>.png` | декор `b`, этажи 4,5 | 32×32 | tile_art.gd | tiles/decor_portrait.aseprite | этажи 45 (группы @N) |
-| `tiles/decor_poster_<этаж>.png` | декор `o`, этажи 1,2,3,4 | 32×32, кадров 2 | tile_art.gd | tiles/decor_poster.aseprite | этажи 1234 (группы @N) |
-| `tiles/decor_powerstrip_<этаж>.png` | декор `J`, этажи 1,2,3 | 32×32, кадров 8 | tile_extra.gd | tiles/decor_powerstrip.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_puddle.png` | декор `U`, этажи 1 | 32×32 | tile_art.gd | tiles/decor_puddle.aseprite |  |
-| `tiles/decor_rug.png` | декор `R`, этажи 5 | 188×105, клетка с (78,36) | tile_art.gd | tiles/decor_rug.aseprite |  |
-| `tiles/decor_runner_<этаж>.png` | декор `N`, этажи 3,4 | 32×32 | tile_extra.gd | tiles/decor_runner.aseprite | этажи 34 (группы @N) |
-| `tiles/decor_sconce_<этаж>.png` | декор `l`, этажи 4,5 | 32×32 | tile_art.gd | tiles/decor_sconce.aseprite | этажи 45 (группы @N) |
-| `tiles/decor_screen.png` | декор `t`, этажи 3 | 32×32, кадров 8 | tile_art.gd | tiles/decor_screen.aseprite |  |
-| `tiles/decor_skylight.png` | декор `W`, этажи 5 | 63×32 | tile_art.gd | tiles/decor_skylight.aseprite |  |
-| `tiles/decor_socket_<этаж>.png` | декор `s`, этажи 1,2,3 | 32×32 | tile_extra.gd | tiles/decor_socket.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_spill.png` | декор `G`, этажи 1 | 32×32 | tile_extra.gd | tiles/decor_spill.aseprite |  |
-| `tiles/decor_stain_<этаж>.png` | декор `S`, этажи 1,2 | 34×32, кадров 8 | tile_art.gd | tiles/decor_stain.aseprite | этажи 12 (группы @N) |
-| `tiles/decor_station_mark.png` | декор `E`, этажи 1,2,3,4,5 | 32×32 | tile_extra.gd | tiles/decor_station_mark.aseprite |  |
-| `tiles/decor_stripe.png` | декор `Y` (ни один план сейчас не ставит) | 32×32, кадров 8 | tile_art.gd | tiles/decor_stripe.aseprite |  |
-| `tiles/decor_tower.png` | декор `K`, этажи 5 | 32×41, клетка с (0,9) | tile_art.gd | tiles/decor_tower.aseprite |  |
-| `tiles/decor_tube_<этаж>.png` | декор `2`, этажи 1,2,3 | 32×74, клетка с (0,42) | tile_extra.gd | tiles/decor_tube.aseprite | этажи 123 (группы @N) |
-| `tiles/decor_vent.png` | декор `g`, этажи 1 | 32×32 | tile_art.gd | tiles/decor_vent.aseprite |  |
-| `tiles/decor_wall_shelf_<этаж>.png` | декор `w`, этажи 2,3,4 | 32×32, кадров 3 | tile_extra.gd | tiles/decor_wall_shelf.aseprite | этажи 234 (группы @N) |
-| `tiles/decor_whiteboard.png` | декор `i`, этажи 3 | 32×32, кадров 8 | tile_extra.gd | tiles/decor_whiteboard.aseprite |  |
-| `tiles/desk_<этаж>.png` | предмет `D` на карте этажа, загрузка, меню, этажи 1,2,3,4,5 | 38×42, клетка с (3,10), кадров 16 | tile_art.gd | tiles/desk.aseprite | этажи 12345 (группы @N) |
-| `tiles/door_<этаж>.png` | предмет `Z` на карте этажа, этажи 1,2,3,4 | 32×32, кадров 8 | tile_art.gd | tiles/door.aseprite | этажи 1234 (группы @N) |
-| `tiles/elevator_<этаж>.png` | предмет `E` на карте этажа, этажи 1,2,3,4,5 | 32×45, клетка с (0,13) | tile_art.gd | tiles/elevator.aseprite | этажи 12345 (группы @N) |
-| `tiles/ficus_<этаж>.png` | предмет `p` на карте этажа, этажи 2,4,5 | 32×48, клетка с (0,16) | tile_extra.gd | tiles/ficus.aseprite | этажи 245 (группы @N) |
-| `tiles/file_cart_<этаж>.png` | предмет `l` на карте этажа, этажи 1,2,3,4 | 32×32, кадров 4 | tile_extra.gd | tiles/file_cart.aseprite | этажи 1234 (группы @N) |
-| `tiles/flipchart_<этаж>.png` | предмет `z` на карте этажа, этажи 2,3,4,5 | 32×43, клетка с (0,11), кадров 3 | tile_extra.gd | tiles/flipchart.aseprite | этажи 2345 (группы @N) |
-| `tiles/floor_<этаж>.png` | покрытие пола `.`, этажи 1,2,3,4,5 | 32×32, кадров 8 | tile_art.gd | tiles/floor.aseprite | этажи 12345 (группы @N) |
-| `tiles/fridge_<этаж>.png` | предмет `f` на карте этажа, этажи 1,2,3,4,5 | 32×43, клетка с (0,11) | tile_extra.gd | tiles/fridge.aseprite | этажи 12345 (группы @N) |
-| `tiles/glass/<тег>.png` | предмет `G` на карте этажа, этажи 1,2,3,4,5 | 32×40, клетка с (0,8) | tile_art.gd | tiles/glass.aseprite | теги m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 |
-| `tiles/globe_<этаж>.png` | предмет `g` на карте этажа, этажи 2,4,5 | 32×37, клетка с (0,5) | tile_extra.gd | tiles/globe.aseprite | этажи 245 (группы @N) |
-| `tiles/herringbone_<этаж>.png` | покрытие пола `h`, этажи 3,4,5 | 32×32, кадров 6 | tile_extra.gd | tiles/herringbone.aseprite | этажи 345 (группы @N) |
-| `tiles/kitchen_<этаж>.png` | покрытие пола `=`, этажи 1,2,3 | 32×32 | tile_art.gd | tiles/kitchen.aseprite | этажи 123 (группы @N) |
-| `tiles/lamp_<этаж>.png` | предмет `L` на карте этажа, этажи 4,5 | 32×46, клетка с (0,14) | tile_art.gd | tiles/lamp.aseprite | этажи 45 (группы @N) |
-| `tiles/lino_<этаж>.png` | покрытие пола `l`, этажи 1,2,3 | 32×32, кадров 2 | tile_extra.gd | tiles/lino.aseprite | этажи 123 (группы @N) |
-| `tiles/marble_<этаж>.png` | покрытие пола `;`, этажи 4,5 | 32×32, кадров 8 | tile_art.gd | tiles/marble.aseprite | этажи 45 (группы @N) |
-| `tiles/meeting_carpet_<этаж>.png` | покрытие пола `m`, этажи 3,4,5 | 32×32, кадров 8 | tile_extra.gd | tiles/meeting_carpet.aseprite | этажи 345 (группы @N) |
-| `tiles/meeting_table_<этаж>/<тег>.png` | предмет `R` на карте этажа, этажи 3,4,5 | 32×38, клетка с (0,6), кадров 3 | tile_art.gd | tiles/meeting_table.aseprite | этажи 345 (группы @N); теги m4 m8 m12 |
-| `tiles/my_desk_<этаж>.png` | предмет `M` на карте этажа, этажи 1,2,3,4,5 | 32×39, клетка с (0,7) | tile_art.gd | tiles/my_desk.aseprite | этажи 12345 (группы @N) |
-| `tiles/office_chair_<этаж>.png` | стулья под сидящими, этажи 1,2,3,4,5 | 32×32, кадров 4 | tile_art.gd | tiles/office_chair.aseprite | этажи 12345 (группы @N) |
-| `tiles/paper.png` | загрузка, летящие листы меню, этажи 1 | 32×32 | tile_art.gd | tiles/paper.aseprite |  |
-| `tiles/paper_stack.png` | предмет `Q` на карте этажа (ни один план сейчас не ставит) | 32×34, клетка с (0,2), кадров 8 | tile_art.gd | tiles/paper_stack.aseprite |  |
-| `tiles/parquet_<этаж>.png` | покрытие пола `:`, этажи 1,2,3,4,5 | 32×32, кадров 3 | tile_art.gd | tiles/parquet.aseprite | этажи 12345 (группы @N) |
-| `tiles/phone_<этаж>.png` | предмет `h` на карте этажа, этажи 1,2,3,4,5 | 32×34, клетка с (0,2) | tile_extra.gd | tiles/phone.aseprite | этажи 12345 (группы @N) |
-| `tiles/plant_<этаж>.png` | предмет `P` на карте этажа, этажи 1,2,3,4,5 | 32×40, клетка с (0,8), кадров 2 | tile_art.gd | tiles/plant.aseprite | готов (образец); этажи 12345 (группы @N) |
-| `tiles/printer_<этаж>.png` | предмет `O` на карте этажа, этажи 1,2,3,4,5 | 32×38, клетка с (0,6) | tile_art.gd | tiles/printer.aseprite | этажи 12345 (группы @N) |
-| `tiles/reception_<этаж>.png` | предмет `r` на карте этажа, этажи 1,2,3,4,5 | 34×34, клетка с (1,2) | tile_extra.gd | tiles/reception.aseprite | этажи 12345 (группы @N) |
-| `tiles/red_chair.png` | предмет `K` на карте этажа, этажи 5 | 38×55, клетка с (3,23) | tile_art.gd | tiles/red_chair.aseprite |  |
-| `tiles/roof_edge/<тег>.png` | предмет `~` на карте этажа, этажи 5 | 32×37, кадров 8 | tile_art.gd | tiles/roof_edge.aseprite | теги m0 m2 m4 m8 |
-| `tiles/roof_floor.png` | покрытие пола `^`, этажи 5 | 32×32, кадров 8 | tile_art.gd | tiles/roof_floor.aseprite |  |
-| `tiles/round_table_<этаж>.png` | предмет `o` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 3 | tile_extra.gd | tiles/round_table.aseprite | этажи 12345 (группы @N) |
-| `tiles/rug_bottom_<этаж>.png` | стыки покрытий и кайма ковра, этажи 4,5 | 32×32 | tile_art.gd | tiles/rug_bottom.aseprite | этажи 45 (группы @N) |
-| `tiles/rug_left_<этаж>.png` | стыки покрытий и кайма ковра, этажи 4,5 | 32×32 | tile_art.gd | tiles/rug_left.aseprite | этажи 45 (группы @N) |
-| `tiles/rug_right_<этаж>.png` | стыки покрытий и кайма ковра, этажи 4,5 | 32×32 | tile_art.gd | tiles/rug_right.aseprite | этажи 45 (группы @N) |
-| `tiles/rug_top_<этаж>.png` | стыки покрытий и кайма ковра, этажи 4,5 | 32×32 | tile_art.gd | tiles/rug_top.aseprite | этажи 45 (группы @N) |
-| `tiles/safe_<этаж>.png` | предмет `x` на карте этажа, этажи 1,5 | 32×36, клетка с (0,4), кадров 2 | tile_extra.gd | tiles/safe.aseprite | этажи 15 (группы @N) |
-| `tiles/server_<этаж>.png` | предмет `e` на карте этажа, этажи 3,4 | 32×45, клетка с (0,13), кадров 3 | tile_extra.gd | tiles/server.aseprite | этажи 34 (группы @N) |
-| `tiles/shelf_<этаж>.png` | предмет `S` на карте этажа, этажи 1,2,3,4,5 | 34×51, клетка с (1,19), кадров 8 | tile_art.gd | tiles/shelf.aseprite | этажи 12345 (группы @N) |
-| `tiles/side_table_<этаж>.png` | предмет `q` на карте этажа, этажи 3,4 | 32×35, клетка с (0,3), кадров 2 | tile_extra.gd | tiles/side_table.aseprite | этажи 34 (группы @N) |
-| `tiles/side_window_<этаж>.png` | предмет `<` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 2 | tile_extra.gd | tiles/side_window.aseprite | этажи 12345 (группы @N) |
-| `tiles/sign_<этаж>.png` | предмет `I` на карте этажа, этажи 1,2,3,4 | 32×32, кадров 8 | tile_art.gd | tiles/sign.aseprite | этажи 1234 (группы @N) |
-| `tiles/sink_<этаж>.png` | предмет `k` на карте этажа, этажи 1,2,3,4,5 | 34×32, клетка с (1,0) | tile_extra.gd | tiles/sink.aseprite | этажи 12345 (группы @N) |
-| `tiles/sofa_<этаж>.png` | предмет `J` на карте этажа, этажи 2,3,4,5 | 34×32, клетка с (1,0), кадров 2 | tile_art.gd | tiles/sofa.aseprite | этажи 2345 (группы @N) |
-| `tiles/sort_table_<этаж>.png` | предмет `T` на карте этажа, этажи 1,2,3,4,5 | 34×32, клетка с (1,0) | tile_art.gd | tiles/sort_table.aseprite | этажи 12345 (группы @N) |
-| `tiles/stamp_desk_<этаж>.png` | предмет `t` на карте этажа, этажи 1,2,3,4,5 | 32×37, клетка с (0,5) | tile_extra.gd | tiles/stamp_desk.aseprite | этажи 12345 (группы @N) |
-| `tiles/stationery_<этаж>.png` | предмет `y` на карте этажа, этажи 1,2,3,4 | 32×43, клетка с (0,11), кадров 8 | tile_extra.gd | tiles/stationery.aseprite | этажи 1234 (группы @N) |
-| `tiles/tiles_<этаж>.png` | покрытие пола `t`, этажи 1,2 | 32×32, кадров 7 | tile_extra.gd | tiles/tiles.aseprite | этажи 12 (группы @N) |
-| `tiles/trim_left_<этаж>.png` | стыки покрытий и кайма ковра, этажи 1,2,3,4,5 | 33×32, клетка с (1,0) | tile_art.gd | tiles/trim_left.aseprite | этажи 12345 (группы @N) |
-| `tiles/trim_top_<этаж>.png` | стыки покрытий и кайма ковра, этажи 1,2,3,4,5 | 32×33, клетка с (0,1) | tile_art.gd | tiles/trim_top.aseprite | этажи 12345 (группы @N) |
-| `tiles/vending_<этаж>.png` | предмет `v` на карте этажа, этажи 1,2,3,4,5 | 32×45, клетка с (0,13), кадров 4 | tile_extra.gd | tiles/vending.aseprite | этажи 12345 (группы @N) |
-| `tiles/wall_<этаж>/<тег>.png` | предмет `#` на карте этажа, этажи 1,2,3,4,5 | 32×32, кадров 8 | tile_art.gd | tiles/wall.aseprite | этажи 12345 (группы @N); теги s0 s1 s2 s3 s4 s5 |
-| `tiles/wall_top_<этаж>.png` | стена без лица, этажи 1,2,3,4,5 | 32×32, кадров 8 | tile_art.gd | tiles/wall_top.aseprite | этажи 12345 (группы @N) |
-| `tiles/window_<этаж>.png` | предмет `V` на карте этажа, этажи 1,2,3,4 | 32×32, кадров 8 | tile_art.gd | tiles/window.aseprite | этажи 1234 (группы @N) |
-| `tiles/cabinet_door.png` | запертая дверь кабинета | 32×32 | cabinet_door.gd | tiles/cabinet_door.aseprite |  |
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `tiles/aquarium.aseprite` | `tiles/aquarium_{1,2,3,4,5}.png` | 32×37, origin (0,5) | 1 | предмет `i` на карте этажа, этажи 3,4,5 |
+| `tiles/armchair.aseprite` | `tiles/armchair_{1,2,3,4,5}.png` | 32×33, origin (0,1) | 1 | предмет `j` на карте этажа, этажи 2,3,4,5 |
+| `tiles/axe.aseprite` | `tiles/axe.png` | 20×36 | 1 | этажи офиса |
+| `tiles/bench.aseprite` | `tiles/bench_{1,2,3,4,5}.png` | 34×32, origin (1,0) | 1 | предмет `m` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/bin.aseprite` | `tiles/bin_{1,2,3,4,5}.png` | 32×32 | 2 | предмет `n` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/board.aseprite` | `tiles/board_{1,2,3,4,5}.png` | 32×32 | 1 | предмет `N` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/boiler.aseprite` | `tiles/boiler.png` | 32×46, origin (0,14) | 1 | предмет `A` на карте этажа, этажи 1 |
+| `tiles/boss_desk.aseprite` | `tiles/boss_desk/<тег> (16).png` | 42×43, origin (5,11) | 6 | предмет `W` на карте этажа, этажи 5 |
+| `tiles/boxes.aseprite` | `tiles/boxes_{1,2,3,4,5}.png` | 32×32 | 4 | предмет `B` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/cabinet.aseprite` | `tiles/cabinet_{1,2,3,4,5}.png` | 32×39, origin (0,7) | 2 | предмет `U` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/cabinet_door.aseprite` | `tiles/cabinet_door.png` | 32×32 | 1 | запертая дверь кабинета |
+| `tiles/cafeteria.aseprite` | `tiles/cafeteria_{1,2,3,4,5}.png` | 34×34, origin (1,2) | 3 | предмет `C` на карте этажа, этажи 2,3,4,5 |
+| `tiles/carpet.aseprite` | `tiles/carpet_{1,2,3,4,5}.png` | 32×32 | 8 | покрытие пола `,`, этажи 2,3,4 |
+| `tiles/clock.aseprite` | `tiles/clock_{1,2,3,4,5}.png` | 32×32 | 1 | предмет `Y` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/coat_rack.aseprite` | `tiles/coat_rack_{1,2,3,4,5}.png` | 32×48, origin (0,16) | 1 | предмет `u` на карте этажа, этажи 1,2,3,5 |
+| `tiles/coffee.aseprite` | `tiles/coffee_{1,2,3,4,5}.png` | 32×39, origin (0,7) | 1 | предмет `F` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/concrete.aseprite` | `tiles/concrete.png` | 32×32 | 8 | покрытие пола `c`, этажи 1 |
+| `tiles/cooler.aseprite` | `tiles/cooler_{1,2,3,4,5}.png` | 32×45, origin (0,13) | 1 | предмет `H` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/copier.aseprite` | `tiles/copier_{1,2,3,4,5}.png` | 32×40, origin (0,8) | 1 | предмет `X` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/deck.aseprite` | `tiles/deck.png` | 32×32 | 8 | покрытие пола `d`, этажи 5 |
+| `tiles/decor_aircon.aseprite` | `tiles/decor_aircon_{1,2,3,4,5}.png` | 32×32 | 1 | декор `j`, этажи 1,2,3 |
+| `tiles/decor_antenna.aseprite` | `tiles/decor_antenna.png` | 32×51, origin (0,19) | 1 | декор `A`, этажи 5 |
+| `tiles/decor_arrow.aseprite` | `tiles/decor_arrow.png` | 32×32 | 1 | декор `O` (ни один план сейчас не ставит) |
+| `tiles/decor_cables.aseprite` | `tiles/decor_cables_{1,2,3,4,5}.png` | 32×32 | 8 | декор `C`, этажи 1,2,3,4,5 |
+| `tiles/decor_calendar.aseprite` | `tiles/decor_calendar_{1,2,3,4,5}.png` | 32×32 | 1 | декор `k`, этажи 1,2,3,4,5 |
+| `tiles/decor_certificates.aseprite` | `tiles/decor_certificates_{1,2,3,4,5}.png` | 32×32 | 1 | декор `d`, этажи 3,4,5 |
+| `tiles/decor_chandelier.aseprite` | `tiles/decor_chandelier_{1,2,3,4,5}.png` | 38×80, origin (3,48) | 1 | декор `3`, этажи 4,5 |
+| `tiles/decor_chart.aseprite` | `tiles/decor_chart_{1,2,3,4,5}.png` | 32×32 | 3 | декор `c`, этажи 2,3 |
+| `tiles/decor_cobweb.aseprite` | `tiles/decor_cobweb.png` | 32×32 | 1 | декор `h`, этажи 1 |
+| `tiles/decor_crack.aseprite` | `tiles/decor_crack.png` | 32×32 | 3 | декор `X`, этажи 1 |
+| `tiles/decor_drain.aseprite` | `tiles/decor_drain.png` | 32×32 | 1 | декор `D`, этажи 1 |
+| `tiles/decor_duct.aseprite` | `tiles/decor_duct.png` | 32×32 | 8 | декор `v` (ни один план сейчас не ставит) |
+| `tiles/decor_exit.aseprite` | `tiles/decor_exit.png` | 32×32 | 1 | декор `e`, этажи 2 |
+| `tiles/decor_extinguisher.aseprite` | `tiles/decor_extinguisher_{1,2,3,4,5}.png` | 32×32 | 1 | декор `x`, этажи 1,2,3 |
+| `tiles/decor_fan.aseprite` | `tiles/decor_fan.png` | 46×72, origin (7,40) | 2 | декор `4` (ни один план сейчас не ставит) |
+| `tiles/decor_fusebox.aseprite` | `tiles/decor_fusebox.png` | 32×32 | 1 | декор `f`, этажи 1 |
+| `tiles/decor_garland.aseprite` | `tiles/decor_garland.png` | 32×58, origin (0,26) | 3 | декор `5` (ни один план сейчас не ставит) |
+| `tiles/decor_grate.aseprite` | `tiles/decor_grate.png` | 32×32 | 1 | декор `F` (ни один план сейчас не ставит) |
+| `tiles/decor_hatch.aseprite` | `tiles/decor_hatch.png` | 32×32 | 1 | декор `T`, этажи 5 |
+| `tiles/decor_helipad.aseprite` | `tiles/decor_helipad.png` | 126×78, origin (31,23) | 1 | декор `H`, этажи 5 |
+| `tiles/decor_hero_mat.aseprite` | `tiles/decor_hero_mat_{1,2,3,4,5}.png` | 52×32, origin (10,0) | 1 | декор `I`, этажи 1,2,3,4,5 |
+| `tiles/decor_hero_rug.aseprite` | `tiles/decor_hero_rug_{1,2,3,4,5}.png` | 82×46, origin (25,7) | 1 | декор `V`, этажи 1,2,3,4,5 |
+| `tiles/decor_hooks.aseprite` | `tiles/decor_hooks_{1,2,3,4,5}.png` | 32×32 | 1 | декор `r`, этажи 1,2 |
+| `tiles/decor_litter.aseprite` | `tiles/decor_litter_{1,2,3,4,5}.png` | 32×32 | 8 | декор `B`, этажи 1,2 |
+| `tiles/decor_logo.aseprite` | `tiles/decor_logo_{1,2,3,4,5}.png` | 80×60, origin (8,0) | 1 | декор `L`, этажи 4,5 |
+| `tiles/decor_map.aseprite` | `tiles/decor_map_{1,2,3,4,5}.png` | 32×32 | 1 | декор `m`, этажи 1,2,3,4,5 |
+| `tiles/decor_mat.aseprite` | `tiles/decor_mat_{1,2,3,4,5}.png` | 32×32 | 1 | декор `M`, этажи 2,3,4,5 |
+| `tiles/decor_menu.aseprite` | `tiles/decor_menu.png` | 32×32 | 3 | декор `u` (ни один план сейчас не ставит) |
+| `tiles/decor_mirror.aseprite` | `tiles/decor_mirror_{1,2,3,4,5}.png` | 32×32 | 1 | декор `y`, этажи 4,5 |
+| `tiles/decor_nameplate.aseprite` | `tiles/decor_nameplate_{1,2,3,4,5}.png` | 32×32 | 1 | декор `q`, этажи 1,2,3,4,5 |
+| `tiles/decor_neon.aseprite` | `tiles/decor_neon.png` | 32×32 | 1 | декор `z`, этажи 5 |
+| `tiles/decor_notes.aseprite` | `tiles/decor_notes_{1,2,3,4,5}.png` | 32×32 | 2 | декор `n`, этажи 1,2 |
+| `tiles/decor_painting.aseprite` | `tiles/decor_painting_{1,2,3,4,5}.png` | 32×32 | 2 | декор `a`, этажи 3,4,5 |
+| `tiles/decor_papers.aseprite` | `tiles/decor_papers_{1,2,3,4,5}.png` | 32×32 | 8 | декор `Q`, этажи 1,2,3 |
+| `tiles/decor_pendant.aseprite` | `tiles/decor_pendant_{1,2,3,4,5}.png` | 32×76, origin (0,44) | 1 | декор `1`, этажи 1,2,3 |
+| `tiles/decor_pipe.aseprite` | `tiles/decor_pipe.png` | 32×32 | 1 | декор `p`, этажи 1 |
+| `tiles/decor_portrait.aseprite` | `tiles/decor_portrait_{1,2,3,4,5}.png` | 32×32 | 1 | декор `b`, этажи 4,5 |
+| `tiles/decor_poster.aseprite` | `tiles/decor_poster_{1,2,3,4,5}.png` | 32×32 | 2 | декор `o`, этажи 1,2,3,4 |
+| `tiles/decor_powerstrip.aseprite` | `tiles/decor_powerstrip_{1,2,3,4,5}.png` | 32×32 | 8 | декор `J`, этажи 1,2,3 |
+| `tiles/decor_puddle.aseprite` | `tiles/decor_puddle.png` | 32×32 | 1 | декор `U`, этажи 1 |
+| `tiles/decor_rug.aseprite` | `tiles/decor_rug.png` | 188×105, origin (78,36) | 1 | декор `R`, этажи 5 |
+| `tiles/decor_runner.aseprite` | `tiles/decor_runner_{1,2,3,4,5}.png` | 32×32 | 1 | декор `N`, этажи 3,4 |
+| `tiles/decor_sconce.aseprite` | `tiles/decor_sconce_{1,2,3,4,5}.png` | 32×32 | 1 | декор `l`, этажи 4,5 |
+| `tiles/decor_screen.aseprite` | `tiles/decor_screen.png` | 32×32 | 8 | декор `t`, этажи 3 |
+| `tiles/decor_skylight.aseprite` | `tiles/decor_skylight.png` | 63×32 | 1 | декор `W`, этажи 5 |
+| `tiles/decor_socket.aseprite` | `tiles/decor_socket_{1,2,3,4,5}.png` | 32×32 | 1 | декор `s`, этажи 1,2,3 |
+| `tiles/decor_spill.aseprite` | `tiles/decor_spill.png` | 32×32 | 1 | декор `G`, этажи 1 |
+| `tiles/decor_stain.aseprite` | `tiles/decor_stain_{1,2,3,4,5}.png` | 34×32 | 8 | декор `S`, этажи 1,2 |
+| `tiles/decor_station_mark.aseprite` | `tiles/decor_station_mark.png` | 32×32 | 1 | декор `E`, этажи 1,2,3,4,5 |
+| `tiles/decor_stripe.aseprite` | `tiles/decor_stripe.png` | 32×32 | 8 | декор `Y` (ни один план сейчас не ставит) |
+| `tiles/decor_tower.aseprite` | `tiles/decor_tower.png` | 32×41, origin (0,9) | 1 | декор `K`, этажи 5 |
+| `tiles/decor_tube.aseprite` | `tiles/decor_tube_{1,2,3,4,5}.png` | 32×74, origin (0,42) | 1 | декор `2`, этажи 1,2,3 |
+| `tiles/decor_vent.aseprite` | `tiles/decor_vent.png` | 32×32 | 1 | декор `g`, этажи 1 |
+| `tiles/decor_wall_shelf.aseprite` | `tiles/decor_wall_shelf_{1,2,3,4,5}.png` | 32×32 | 3 | декор `w`, этажи 2,3,4 |
+| `tiles/decor_whiteboard.aseprite` | `tiles/decor_whiteboard.png` | 32×32 | 8 | декор `i`, этажи 3 |
+| `tiles/desk.aseprite` | `tiles/desk_{1,2,3,4,5}.png` | 38×42, origin (3,10) | 16 | предмет `D` на карте этажа, загрузка, меню, этажи 1,2,3,4,5 |
+| `tiles/door.aseprite` | `tiles/door_{1,2,3,4,5}.png` | 32×32 | 1 | предмет `Z` на карте этажа, этажи 1,2,3,4 |
+| `tiles/elevator.aseprite` | `tiles/elevator_{1,2,3,4,5}.png` | 32×45, origin (0,13) | 1 | предмет `E` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/ficus.aseprite` | `tiles/ficus_{1,2,3,4,5}.png` | 32×48, origin (0,16) | 1 | предмет `p` на карте этажа, этажи 2,4,5 |
+| `tiles/file_cart.aseprite` | `tiles/file_cart_{1,2,3,4,5}.png` | 32×32 | 4 | предмет `l` на карте этажа, этажи 1,2,3,4 |
+| `tiles/flipchart.aseprite` | `tiles/flipchart_{1,2,3,4,5}.png` | 32×43, origin (0,11) | 3 | предмет `z` на карте этажа, этажи 2,3,4,5 |
+| `tiles/floor.aseprite` | `tiles/floor_{1,2,3,4,5}.png` | 32×32 | 8 | покрытие пола `.`, этажи 1,2,3,4,5 |
+| `tiles/fridge.aseprite` | `tiles/fridge_{1,2,3,4,5}.png` | 32×43, origin (0,11) | 1 | предмет `f` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/glass.aseprite` | `tiles/glass_{1,2,3,4,5}/<тег> (16).png` | 32×40, origin (0,8) | 1 | предмет `G` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/globe.aseprite` | `tiles/globe_{1,2,3,4,5}.png` | 32×37, origin (0,5) | 1 | предмет `g` на карте этажа, этажи 2,4,5 |
+| `tiles/herringbone.aseprite` | `tiles/herringbone_{1,2,3,4,5}.png` | 32×32 | 6 | покрытие пола `h`, этажи 3,4,5 |
+| `tiles/kitchen.aseprite` | `tiles/kitchen_{1,2,3,4,5}.png` | 32×32 | 1 | покрытие пола `=`, этажи 1,2,3 |
+| `tiles/lamp.aseprite` | `tiles/lamp_{1,2,3,4,5}.png` | 32×46, origin (0,14) | 1 | предмет `L` на карте этажа, этажи 4,5 |
+| `tiles/lino.aseprite` | `tiles/lino_{1,2,3,4,5}.png` | 32×32 | 8 | покрытие пола `l`, этажи 1,2,3 |
+| `tiles/marble.aseprite` | `tiles/marble_{1,2,3,4,5}.png` | 32×32 | 8 | покрытие пола `;`, этажи 4,5 |
+| `tiles/meeting_carpet.aseprite` | `tiles/meeting_carpet_{1,2,3,4,5}.png` | 32×32 | 8 | покрытие пола `m`, этажи 3,4,5 |
+| `tiles/meeting_table.aseprite` | `tiles/meeting_table_{1,2,3,4,5}/<тег> (16).png` | 32×38, origin (0,6) | 3 | предмет `R` на карте этажа, этажи 3,4,5 |
+| `tiles/my_desk.aseprite` | `tiles/my_desk_{1,2,3,4,5}.png` | 32×39, origin (0,7) | 1 | предмет `M` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/office_chair.aseprite` | `tiles/office_chair_{1,2,3,4,5}.png` | 32×32 | 15 | стулья под сидящими, этажи 1,2,3,4,5 |
+| `tiles/paper.aseprite` | `tiles/paper.png` | 32×32 | 1 | загрузка, летящие листы меню, этажи 1 |
+| `tiles/paper_stack.aseprite` | `tiles/paper_stack.png` | 32×34, origin (0,2) | 8 | предмет `Q` на карте этажа (ни один план сейчас не ставит) |
+| `tiles/parquet.aseprite` | `tiles/parquet_{1,2,3,4,5}.png` | 32×32 | 3 | покрытие пола `:`, этажи 1,2,3,4,5 |
+| `tiles/phone.aseprite` | `tiles/phone_{1,2,3,4,5}.png` | 32×34, origin (0,2) | 1 | предмет `h` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/plant.aseprite` | `tiles/plant_{1,2,3,4,5}.png` | 32×40, origin (0,8) | 2 | предмет `P` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/printer.aseprite` | `tiles/printer_{1,2,3,4,5}.png` | 32×38, origin (0,6) | 1 | предмет `O` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/reception.aseprite` | `tiles/reception_{1,2,3,4,5}.png` | 34×34, origin (1,2) | 1 | предмет `r` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/red_chair.aseprite` | `tiles/red_chair.png` | 38×55, origin (3,23) | 1 | предмет `K` на карте этажа, этажи 5 |
+| `tiles/roof_edge.aseprite` | `tiles/roof_edge/<тег> (16).png` | 32×37 | 8 | предмет `~` на карте этажа, этажи 5 |
+| `tiles/roof_floor.aseprite` | `tiles/roof_floor.png` | 32×32 | 8 | покрытие пола `^`, этажи 5 |
+| `tiles/round_table.aseprite` | `tiles/round_table_{1,2,3,4,5}.png` | 32×32 | 3 | предмет `o` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/rug_bottom.aseprite` | `tiles/rug_bottom_{1,2,3,4,5}.png` | 32×32 | 1 | стыки покрытий и кайма ковра, этажи 4,5 |
+| `tiles/rug_left.aseprite` | `tiles/rug_left_{1,2,3,4,5}.png` | 32×32 | 1 | стыки покрытий и кайма ковра, этажи 4,5 |
+| `tiles/rug_right.aseprite` | `tiles/rug_right_{1,2,3,4,5}.png` | 32×32 | 1 | стыки покрытий и кайма ковра, этажи 4,5 |
+| `tiles/rug_top.aseprite` | `tiles/rug_top_{1,2,3,4,5}.png` | 32×32 | 1 | стыки покрытий и кайма ковра, этажи 4,5 |
+| `tiles/safe.aseprite` | `tiles/safe_{1,2,3,4,5}.png` | 32×36, origin (0,4) | 2 | предмет `x` на карте этажа, этажи 1,5 |
+| `tiles/server.aseprite` | `tiles/server_{1,2,3,4,5}.png` | 32×45, origin (0,13) | 3 | предмет `e` на карте этажа, этажи 3,4 |
+| `tiles/shelf.aseprite` | `tiles/shelf_{1,2,3,4,5}.png` | 34×51, origin (1,19) | 8 | предмет `S` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/side_table.aseprite` | `tiles/side_table_{1,2,3,4,5}.png` | 32×35, origin (0,3) | 2 | предмет `q` на карте этажа, этажи 3,4 |
+| `tiles/side_window.aseprite` | `tiles/side_window_{1,2,3,4,5}.png` | 32×32 | 2 | предмет `<` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/sign.aseprite` | `tiles/sign_{1,2,3,4,5}.png` | 32×32 | 1 | предмет `I` на карте этажа, этажи 1,2,3,4 |
+| `tiles/sink.aseprite` | `tiles/sink_{1,2,3,4,5}.png` | 34×32, origin (1,0) | 1 | предмет `k` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/sofa.aseprite` | `tiles/sofa_{1,2,3,4,5}.png` | 34×32, origin (1,0) | 2 | предмет `J` на карте этажа, этажи 2,3,4,5 |
+| `tiles/sort_table.aseprite` | `tiles/sort_table_{1,2,3,4,5}.png` | 34×32, origin (1,0) | 1 | предмет `T` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/stamp_desk.aseprite` | `tiles/stamp_desk_{1,2,3,4,5}.png` | 32×37, origin (0,5) | 1 | предмет `t` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/stationery.aseprite` | `tiles/stationery_{1,2,3,4,5}.png` | 32×43, origin (0,11) | 8 | предмет `y` на карте этажа, этажи 1,2,3,4 |
+| `tiles/tiles.aseprite` | `tiles/tiles_{1,2,3,4,5}.png` | 32×32 | 7 | покрытие пола `t`, этажи 1,2 |
+| `tiles/trim_left.aseprite` | `tiles/trim_left_{1,2,3,4,5}.png` | 33×32, origin (1,0) | 1 | стыки покрытий и кайма ковра, этажи 1,2,3,4,5 |
+| `tiles/trim_top.aseprite` | `tiles/trim_top_{1,2,3,4,5}.png` | 32×33, origin (0,1) | 1 | стыки покрытий и кайма ковра, этажи 1,2,3,4,5 |
+| `tiles/vending.aseprite` | `tiles/vending_{1,2,3,4,5}.png` | 32×45, origin (0,13) | 4 | предмет `v` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/wall.aseprite` | `tiles/wall_{1,2,3,4,5}/<тег> (6).png` | 32×32 | 8 | предмет `#` на карте этажа, этажи 1,2,3,4,5 |
+| `tiles/wall_top.aseprite` | `tiles/wall_top_{1,2,3,4,5}.png` | 32×32 | 8 | стена без лица, этажи 1,2,3,4,5 |
+| `tiles/window.aseprite` | `tiles/window_{1,2,3,4,5}.png` | 32×32 | 8 | предмет `V` на карте этажа, этажи 1,2,3,4 |
 
 ### Улица
 
-| Цель PNG | Где используется | Размер | Сейчас | Исходник | Заметки |
-|---|---|---|---|---|---|
-| `street/alley.png` | переулок | 60×114 | street_facades.gd | street/alley.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/atelier.png` | дом улицы: atelier | 122×92, кадров 2 | street_facades.gd | street/atelier.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/bar.png` | дом улицы: bar | 122×85, земля на y=82, кадров 2 | street_facades.gd | street/bar.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/barber.png` | дом улицы: barber | 122×96, кадров 2 | street_facades.gd | street/barber.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/bin.png` | урна | 20×19, земля на y=16 | street_facades.gd | street/bin.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/booth.png` | телефонная будка | 20×43, земля на y=40 | street_facades.gd | street/booth.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/car_1.png` | машина героя: улица, утро, салон, выезд | 96×48 | car_art.gd | street/car_1.aseprite | нос вправо, колёса на нижней строке |
-| `street/car_2.png` | машина героя: улица, утро, салон, выезд | 96×48 | car_art.gd | street/car_2.aseprite | нос вправо, колёса на нижней строке |
-| `street/car_ferrari.png` | машина героя: улица, утро, салон, выезд | 96×48 | car_art.gd | street/car_ferrari.aseprite | нос вправо, колёса на нижней строке |
-| `street/car_lambo.png` | машина героя: улица, утро, салон, выезд | 96×48 | car_art.gd | street/car_lambo.aseprite | нос вправо, колёса на нижней строке |
-| `street/cards.png` | дом улицы: cards | 122×72, кадров 2 | street_facades.gd | street/cards.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/cars.png` | дом улицы: cars | 122×68, кадров 2 | street_facades.gd | street/cars.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/food.png` | дом улицы: food | 92×102, кадров 2 | street_facades.gd | street/food.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/home.png` | дом улицы: home | 122×136, земля на y=132, кадров 2 | street_facades.gd | street/home.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/house_10.png` | дом улицы: house_10 | 62×78 | street_facades.gd | street/house_10.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_14.png` | дом улицы: house_14 | 92×99, земля на y=98 | street_facades.gd | street/house_14.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_17.png` | дом улицы: house_17 | 82×74 | street_facades.gd | street/house_17.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_6.png` | дом улицы: house_6 | 62×78, земля на y=76 | street_facades.gd | street/house_6.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_cinema.png` | дом улицы: house_cinema | 92×90 | street_facades.gd | street/house_cinema.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_photo.png` | дом улицы: house_photo | 62×66 | street_facades.gd | street/house_photo.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_post.png` | дом улицы: house_post | 62×113, земля на y=112 | street_facades.gd | street/house_post.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/house_video.png` | дом улицы: house_video | 92×87, земля на y=86 | street_facades.gd | street/house_video.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/hydrant.png` | гидрант | 20×15, земля на y=12 | street_facades.gd | street/hydrant.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/lamp.png` | фонарь | 18×60, земля на y=57 | street_facades.gd | street/lamp.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/mailbox.png` | почтовый ящик | 20×22, земля на y=19 | street_facades.gd | street/mailbox.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/newsbox.png` | газетный автомат | 20×19, земля на y=16 | street_facades.gd | street/newsbox.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/office.png` | здание офиса | 202×138, земля на y=136 | street_facades.gd | street/office.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin |
-| `street/pharmacy.png` | дом улицы: pharmacy | 62×116, кадров 2 | street_facades.gd | street/pharmacy.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/traffic_black.png` | машина потока | 80×40 | car_art.gd | street/traffic_black.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_blue.png` | машина потока | 80×40 | car_art.gd | street/traffic_blue.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_green.png` | машина потока | 80×40 | car_art.gd | street/traffic_green.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_light_0.png` | светофор | 8×39 | street_facades.gd | street/traffic_light_0.aseprite | низ по центру |
-| `street/traffic_light_1.png` | светофор | 8×39 | street_facades.gd | street/traffic_light_1.aseprite | низ по центру |
-| `street/traffic_light_2.png` | светофор | 8×39 | street_facades.gd | street/traffic_light_2.aseprite | низ по центру |
-| `street/traffic_orange.png` | машина потока | 80×40 | car_art.gd | street/traffic_orange.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_red.png` | машина потока | 80×40 | car_art.gd | street/traffic_red.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_taxi.png` | машина потока | 80×40 | car_art.gd | street/traffic_taxi.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_van.png` | машина потока | 80×40 | car_art.gd | street/traffic_van.aseprite | нос вправо, колёса на нижней строке |
-| `street/traffic_white.png` | машина потока | 80×40 | car_art.gd | street/traffic_white.aseprite | нос вправо, колёса на нижней строке |
-| `street/watch.png` | дом улицы: watch | 122×120, кадров 2 | street_facades.gd | street/watch.aseprite | низ по центру на линии земли (y=84); низ кадра может быть ниже неё: ставь slice origin; 2 кадра: открыто, закрыто |
-| `street/extra_{hat,cap,bag,backpack}.png` | шляпы и сумки прохожих | 16×10 | street_crowd.gd `_paint_extra` | street/extra_<вид>.aseprite | крючок в загрузке добавить |
-| `street/sky.png` | небо, луна | 320×84 | street_view.gd `_draw_sky` | street/sky.aseprite | звёзды мерцают кодом |
-| `street/skyline_far.png, skyline_near.png` | два дальних плана с параллаксом | повторяемая полоса, шаг 27 px, высота до 84 | street_view.gd `_draw_sky` | street/skyline_far.aseprite | сдвиг — код |
-| `street/ground.png` | дальний тротуар, дорога, ближний тротуар | кусок кратный 160 по ширине, y 84–184 (100 px) | street_view.gd `_draw_ground` | street/ground.aseprite |  |
-| `street/crosswalk.png` | зебра и стоп-линии | ≈48×44 | street_view.gd `_draw_ground` | street/crosswalk.aseprite |  |
-| `street/reflection.png` | отражение неона на тротуаре | ≈52×28, tint | street_view.gd `_draw_reflection` | street/reflection.aseprite | цвет неона задаёт игра |
-| `street/neon_box.png, sign_plate.png` | неоновые вывески и таблички под текстом | nine-patch, высота 14 и 13 | street_view.gd `_draw_neon`, `_draw_place_sign` | street/neon_box.aseprite | текст печатается шрифтом |
-| `street/steam.png` | пар из решётки у переулка | кадры пара ≈12×12 | street_view.gd `_draw_steam` | street/steam.aseprite | движение — код |
-| `street/hero_marker.png` | стрелка над героем | 10×6 | street_view.gd `_draw_marker` | street/hero_marker.aseprite |  |
-| `street/headlight.png, taillight.png` | свет фар | размеры в `_glow_cone` | street_traffic.gd, commute.gd | street/headlight.aseprite | можно оставить светом (код) |
-| `street/horn.png` | гудок машины | мелкий значок | street_traffic.gd `_draw_horn` | street/horn.aseprite |  |
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `street/alley.aseprite` | `street/alley.png` | 60×114, origin (30,114) | 1 | переулок |
+| `street/atelier.aseprite` | `street/atelier.png` | 122×92, origin (61,92) | 2 | дом улицы: atelier |
+| `street/bar.aseprite` | `street/bar.png` | 122×85, origin (61,82) | 2 | дом улицы: bar |
+| `street/barber.aseprite` | `street/barber.png` | 122×96, origin (61,96) | 2 | дом улицы: barber |
+| `street/bin.aseprite` | `street/bin.png` | 20×19, origin (10,16) | 1 | урна |
+| `street/booth.aseprite` | `street/booth.png` | 20×43, origin (10,40) | 1 | телефонная будка |
+| `street/car_1.aseprite` | `street/car_1.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/car_2.aseprite` | `street/car_2.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/car_ferrari.aseprite` | `street/car_ferrari.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/car_lambo.aseprite` | `street/car_lambo.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/cards.aseprite` | `street/cards.png` | 122×72, origin (61,72) | 2 | дом улицы: cards |
+| `street/cars.aseprite` | `street/cars.png` | 122×68, origin (61,68) | 2 | дом улицы: cars |
+| `street/crosswalk.aseprite` | `street/crosswalk.png` | 48×44, origin (24,0) | 1 | зебра и стоп-линии |
+| `street/extra_backpack.aseprite` | `street/extra_backpack.png` | 16×10 | 1 | вечерняя улица, выезд, утро |
+| `street/extra_bag.aseprite` | `street/extra_bag.png` | 16×10 | 1 | вечерняя улица, выезд, утро |
+| `street/extra_cap.aseprite` | `street/extra_cap.png` | 16×10 | 1 | вечерняя улица, выезд, утро |
+| `street/extra_hat.aseprite` | `street/extra_hat.png` | 16×10 | 1 | вечерняя улица, выезд, утро |
+| `street/food.aseprite` | `street/food.png` | 92×102, origin (46,102) | 2 | дом улицы: food |
+| `street/ground.aseprite` | `street/ground.png` | 320×100 | 2 | дальний тротуар, дорога, ближний тротуар |
+| `street/headlight.aseprite` | `street/headlight.png` | 52×22, origin (0,11) | 1 | свет фар |
+| `street/hero_marker.aseprite` | `street/hero_marker.png` | 10×6, origin (5,4) | 1 | стрелка над героем |
+| `street/home.aseprite` | `street/home.png` | 122×136, origin (61,132) | 2 | дом улицы: home |
+| `street/horn.aseprite` | `street/horn.png` | 12×12, origin (6,6) | 2 | гудок машины |
+| `street/house_10.aseprite` | `street/house_10.png` | 62×78, origin (31,78) | 1 | дом улицы: house_10 |
+| `street/house_14.aseprite` | `street/house_14.png` | 92×99, origin (46,98) | 1 | дом улицы: house_14 |
+| `street/house_17.aseprite` | `street/house_17.png` | 82×74, origin (41,74) | 1 | дом улицы: house_17 |
+| `street/house_6.aseprite` | `street/house_6.png` | 62×78, origin (31,76) | 1 | дом улицы: house_6 |
+| `street/house_cinema.aseprite` | `street/house_cinema.png` | 92×90, origin (46,90) | 1 | дом улицы: house_cinema |
+| `street/house_photo.aseprite` | `street/house_photo.png` | 62×66, origin (31,66) | 1 | дом улицы: house_photo |
+| `street/house_post.aseprite` | `street/house_post.png` | 62×113, origin (31,112) | 1 | дом улицы: house_post |
+| `street/house_video.aseprite` | `street/house_video.png` | 92×87, origin (46,86) | 1 | дом улицы: house_video |
+| `street/hydrant.aseprite` | `street/hydrant.png` | 20×15, origin (10,12) | 1 | гидрант |
+| `street/lamp.aseprite` | `street/lamp.png` | 18×60, origin (9,57) | 1 | фонарь |
+| `street/lane_dash.aseprite` | `street/lane_dash.png` | 16×1 | 1 | вечерняя улица, выезд, утро |
+| `street/mailbox.aseprite` | `street/mailbox.png` | 20×22, origin (10,19) | 1 | почтовый ящик |
+| `street/neon_box.aseprite` | `street/neon_box.png` | 16×14 | 1 | неоновые вывески и таблички под текстом |
+| `street/newsbox.aseprite` | `street/newsbox.png` | 20×19, origin (10,16) | 1 | газетный автомат |
+| `street/office.aseprite` | `street/office.png` | 202×138, origin (101,136) | 1 | здание офиса |
+| `street/pharmacy.aseprite` | `street/pharmacy.png` | 62×116, origin (31,116) | 2 | дом улицы: pharmacy |
+| `street/reflection.aseprite` | `street/reflection.png` | 56×28, origin (28,0) | 1 | отражение неона на тротуаре |
+| `street/sign_plate.aseprite` | `street/sign_plate.png` | 16×13 | 2 | вечерняя улица, выезд, утро |
+| `street/sky.aseprite` | `street/sky.png` | 320×84 | 1 | небо, луна |
+| `street/skyline_far.aseprite` | `street/skyline_far.png` | 432×84 | 1 | два дальних плана с параллаксом |
+| `street/skyline_near.aseprite` | `street/skyline_near.png` | 432×84 | 1 | вечерняя улица, выезд, утро |
+| `street/stars.aseprite` | `street/stars.png` | 320×84 | 3 | вечерняя улица, выезд, утро |
+| `street/steam.aseprite` | `street/steam.png` | 16×16, origin (8,8) | 5 | пар из решётки у переулка |
+| `street/taillight.aseprite` | `street/taillight.png` | 12×10, origin (0,5) | 1 | вечерняя улица, выезд, утро |
+| `street/traffic_black.aseprite` | `street/traffic_black.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_blue.aseprite` | `street/traffic_blue.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_green.aseprite` | `street/traffic_green.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_light_0.aseprite` | `street/traffic_light_0.png` | 8×39, origin (4,39) | 1 | светофор |
+| `street/traffic_light_1.aseprite` | `street/traffic_light_1.png` | 8×39, origin (4,39) | 1 | светофор |
+| `street/traffic_light_2.aseprite` | `street/traffic_light_2.png` | 8×39, origin (4,39) | 1 | светофор |
+| `street/traffic_orange.aseprite` | `street/traffic_orange.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_red.aseprite` | `street/traffic_red.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_taxi.aseprite` | `street/traffic_taxi.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_van.aseprite` | `street/traffic_van.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/traffic_white.aseprite` | `street/traffic_white.png` | 80×40, origin (0,40) | 1 | машина потока |
+| `street/watch.aseprite` | `street/watch.png` | 122×120, origin (61,120) | 2 | дом улицы: watch |
 
-### Предметы и эффекты
+### Часы
 
-| Цель PNG | Где используется | Размер | Сейчас | Исходник | Заметки |
-|---|---|---|---|---|---|
-| `watches/watch_<модель>.png (7)` | часы верхней панели и витрина | 96×22, кадры: обычный и обеденный | watch_face.gd | watches/watch_<модель>.aseprite | динамика по slices dial/time/seconds/bar |
-| `watches/<модель>_hours.png, _minutes.png, _seconds.png, _marks.png` | стрелки аналоговых моделей (кадр = положение), метки обеда | нечётный квадрат под slice dial | watch_face.gd `_hand` | рядом с корпусом | _seconds и _marks необязательны |
-| `watches/<модель>_digits.png` | цифры времени | кадры 0–9, «:» (11) + 11 обеденных | watch_face.gd `_small`, `_lcd` | watches/… | печатает игра |
-| `watches/<модель>_bar.png` | полоса дня | 5 кадров: прошло, осталось, обед, обед прошёл, курсор | watch_face.gd `_day_bar` | watches/… | растягивает игра |
-| `watches/none.png, none_sun.png` | шкала дня без часов | 96×22; солнце ≈13×13 | watch_face.gd `_plain` | watches/none.aseprite | slice track — путь солнца |
-| `lunch/dish_{soup,cutlet,steak,salad,cake,compote,tea,bun}.png` | блюда на раздаче | 32×32 | lunch_game.gd `_dish` | lunch/dish_<имя>.aseprite |  |
-| `lunch/counter*.png, tray.png` | полки, поднос, ячейки заказа; полоска очереди | полки 356×36, поднос 38×5, ячейка ≤120×22, полоска 26×6 | lunch_game.gd `draw`, lunch_queue.gd `_draw` | lunch/… |  |
-| `tiles/paper.png, tiles/axe.png` | лист бумаги; топор финала | 32×32; 20×36 | tile_art.gd; ending.gd `_paint_axe` | tiles/paper.aseprite, tiles/axe.aseprite |  |
-| `fx/cup.png, grab_sheet.png, plus.png, bubble.png` | кружка в руке, взятые листы, «+», пузырь разговора | 8×9; 12×14; 7×7; 18×14 | office_view.gd `_draw_cup`, `_draw_grab`, `_draw_bubbles` | fx/<имя>.aseprite | пар и точки пузыря — кадры |
-| `fx/paper_fly.png` | летающие листы в офисе | 10×12, кадры поворота | papers.gd | fx/paper_fly.aseprite | полёт — код |
-| `fx/steam, bubbles, server_lamp, cursor, copier_light, scan` | движение на мебели | 1×1…17×4 | office_alive.gd | fx/<имя>.aseprite | движение и мигание — код |
-| `fx/spark.png, rain/smoke/confetti` | искры реакций, дым «Лады», конфетти повышения | 1…14 px | feedback.gd, morning.gd, promotion.gd, minigame.gd | fx/<имя>.aseprite | частицы: спрайт PNG, полёт — код |
-| `markers/offer.png, thief_bar.png, corners.png, arrow.png` | «!», полоски над людьми, уголки рамки, стрелка-указатель | 12×22; 34×7; 9×9 на угол; стрелка ≈40×26 (по кадру на направление) | markers.gd | markers/<имя>.aseprite | пульсация и положение — код |
-| `activities/window_*.png` | мини-игра «window» | 380×258 (minigame.gd PANEL): рамка, прогресс, срок, галочка/крест | minigame.gd | activities/window_….aseprite | бары растягиваются |
-| `activities/sort_*.png` | мини-игра «sort» | лист 48×64, папки (3) | activities/sort.gd | activities/sort_….aseprite |  |
-| `activities/file_*.png` | мини-игра «file» | ящик 360×52, лист 46×54 | activities/file.gd | activities/file_….aseprite |  |
-| `activities/copier_*.png` | мини-игра «copier» | крышка/стекло 140×110, лист 60×76, пульт 180×104 | activities/copier.gd | activities/copier_….aseprite |  |
-| `activities/report_*.png` | мини-игра «report» | монитор 340×146 | activities/report.gd | activities/report_….aseprite | буквы и цифры печатает игра |
-| `activities/phone_*.png` | мини-игра «phone» | аппарат 68×40, трубка 76×16 | activities/phone.gd | activities/phone_….aseprite |  |
-| `activities/coffee_*.png` | мини-игра «coffee» | кружка 72×96, носик 120×14 | activities/coffee.gd | activities/coffee_….aseprite | уровень кофе растягивается |
-| `activities/jam_*.png` | мини-игра «jam» | принтер 180×58, лист 88×переменная | activities/jam.gd | activities/jam_….aseprite |  |
-| `activities/paper_*.png` | мини-игра «paper» | лоток 120×124, пачки | activities/paper.gd | activities/paper_….aseprite |  |
-| `activities/meeting_*.png` | мини-игра «meeting» | стол 220×14, участники 26×28, шкала 300×18 | activities/meeting.gd | activities/meeting_….aseprite | маркер движется |
-| `activities/stamp_*.png` | мини-игра «stamp» | бланк 170×136, штамп и оттиск 36×24 | activities/stamp.gd | activities/stamp_….aseprite |  |
-| `activities/contract_*.png` | мини-игра «contract» | лист 280×132, подпись | activities/contract.gd | activities/contract_….aseprite | линия подписи — динамика |
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `watches/none.aseprite` | `watches/none.png` | 96×22 | 2 | шкала дня без часов |
+| `watches/none_bar.aseprite` | `watches/none_bar.png` | 4×4 | 2 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/none_sun.aseprite` | `watches/none_sun.png` | 13×13, origin (6,6) | 1 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>.aseprite` (7) | `watches/watch_<модель>.png` | 96×22 | 2 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_bar.aseprite` (7) | `watches/watch_<модель>_bar.png` | 4×4 | 5 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_digits.aseprite` (7) | `watches/watch_<модель>_digits.png` | 7×11, 8×10 | 22 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_hours.aseprite` (5) | `watches/watch_<модель>_hours.png` | 15×15, 17×17, 19×19 | 60 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_marks.aseprite` (5) | `watches/watch_<модель>_marks.png` | 96×22 | 1 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_minutes.aseprite` (5) | `watches/watch_<модель>_minutes.png` | 15×15, 17×17, 19×19 | 60 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_seconds.aseprite` | `watches/watch_chrono_seconds.png` | 19×19 | 60 | часы верхней панели и витрина (`watch_face.gd`) |
+| `watches/watch_<модель>_small.aseprite` | `watches/watch_digital_small.png` | 4×5 | 11 | часы верхней панели и витрина (`watch_face.gd`) |
 
-### Интерфейс и экраны
+### Обед
 
-| Цель PNG | Где используется | Размер | Сейчас | Исходник | Заметки |
-|---|---|---|---|---|---|
-| `ui/window_{menu,1..5}.png` | тело окна с уголками-искрами | nine-patch, рекоменд. 24×24, поля 7 | ui_theme.gd `window` | ui/… | группы @menu,@1…@5 |
-| `ui/window_frame.png, window_shadow.png` | кольцо рамки (tint) и тень окна | nine-patch, поля 7 / 3 | ui_theme.gd `window` | ui/… |  |
-| `ui/plate_{menu,1..5}.png, plate_fill.png, plate_edge.png` | тёмные плашки | nine-patch, поля 3 | ui_theme.gd `plate` | ui/… | edge и fill белые (tint) |
-| `ui/button_{menu,1..5}.png, marker_{menu,1..5}.png` | выделенная строка меню и треугольник | nine-patch поля 3, высота ≥15; 4×7, 2 кадра | choice_menu.gd | ui/… |  |
-| `ui/bar_back.png, bar_fill.png` | шкалы (репутация, подозрение и др.) | nine-patch поля 1; fill белый (tint) | ui_theme.gd `bar` | ui/… | ширину заполнения задаёт игра; деления вписать в fill или добавить крючок |
-| `ui/key_cap.png` | клавиша в подсказках | nine-patch, высота 13 | ui_theme.gd `key_cap` | ui/… | буква шрифтом |
-| `ui/stripes_{menu,1..5}.png` | три полосы заголовка 80-х | nine-patch 16×10, поля 8,0,1,0 | ui_theme.gd `stripes` | ui/… |  |
-| `ui/chamfer_{1,2,3,5,7,8}.png` | прямоугольники со срезанными углами всех экранов | белые nine-patch, поля = срез (tint) | ui_theme.gd `chamfer` | ui/… | какие срезы нужны, покажет --art-log |
-| `ui/icon_{star,coin,eye,lock,sun,sunrise,moon,fork,case,check,cross,mail,warn,clock,person,suit,trophy,arrow}.png` | значки HUD, блокнота, утра, магазинов | 9×9; tint: 3 кадра-маски | icons.gd | ui/… | замок — icon_lock |
-| `ui/logo_{ru,en}.png` | логотип «Клерк» | 255×66 | logo.gd | ui/… | блик — код |
-| `ui/title_back.png` | небо и дальний город меню | 640×360 | title_backdrop.gd `_sky`, `_city` | ui/… | огни окон можно нарисовать кадрами |
-| `ui/title_{road,block,room}.png, lamp, car` | дорога, дом с окном героя, комната | дом 270×~200 от x 358; комната 224×118 | title_backdrop.gd | ui/… | машины и листья движутся |
-| `ui/hud_top.png, hud_panel.png` | верхняя панель и правая панель | 640×24; 160×336 | hud.gd `_draw` | ui/… | цвета по этажам |
-| `ui/prompt, toast, effect_tag, hint` | плашки подсказки, всплывающих сообщений, эффектов дня, совета | nine-patch; совет 154×44 | hud.gd, feedback_hints.gd | ui/… |  |
-| `ui/notepad*.png` | планшет заданий, карточки, штампы | 156×184 | notepad.gd | ui/… |  |
-| `screens/loading*.png` | дождь бумаг и очкарик за компьютером | 640×360 | loading.gd | screens/… | герой и стол — готовые спрайты |
-| `screens/name_form.png, name_badge.png` | анкета и пропуск | 340×224; 164×188 | name_input.gd | screens/… | имя печатает игра |
-| `screens/morning_sky.png, morning_tower.png, banner` | утро: город, башня офиса, красная плашка | 640×360; башня 144×156; плашка 640×≈20 | morning.gd | screens/… |  |
-| `screens/promotion*.png` | экран повышения | 640×360, окно до 532×198 | promotion.gd | screens/… |  |
-| `screens/letter_paper.png, desk.png` | письмо босса и стол | 400×222; 640×360 | roulette.gd `_draw_paper`, `_draw_backdrop` | screens/… |  |
-| `screens/wheel_rim.png, wheel_hub.png, wheel_pointer.png, wheel_lamp.png` | колесо судьбы | 226×226; 22×22; 21×25; 7×7, 2 кадра | roulette.gd `_draw` | screens/… | секторы — динамика: углы из шансов (полигон с PNG-текстурой) |
-| `screens/stats*.png` | экран статистики | окна из ui, столбцы bar | stats_screen.gd | screens/… |  |
-| `screens/ending_room.png, chair.png, desk.png` | кабинет босса в финале, кресло, стол | 640×360; кресло и стол по `_draw_chair`/`_draw_desk` | ending.gd | screens/… | затемнения — код |
-| `cutscene/*.png` | сцена расправы в переулке (отдельный исполнитель) | 320×180, крупные планы 128×150 и др. (по сайдкарам) | reprisal.gd, cutscene_portrait.gd | cutscene/*.aseprite | делается отдельно: make_cutscene.lua |
-| `shops/window*.png` | окна мест: неоновый заголовок | до 624×346 | shop_window.gd, shop_wardrobe.gd | shops/… |  |
-| `shops/{bar,pharmacy,diner,card,mirror,showroom,alley,home}.png` | картинки в окнах вечерних мест | область окна из shop_window.gd (art_size) | shop_art.gd | shops/… | люди и машины — спрайты |
-| `shops/showcase_*.png, fitting_*.png, dummy` | витрина часов и ателье, манекен | 208×168; 168×168; 212×168 | shop_wardrobe.gd | shops/… | костюм на манекене = слой _body героя |
-| `assets/icon/clerk.png, clerk.ico` | значок окна и ярлыка | 256×256 | tools/make_icon.py | assets/… | категория interface, экспорт отдельным шагом |
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `lunch/belt.aseprite` | `lunch/belt.png` | 2×3 | 1 | обед: прилавок и очередь |
+| `lunch/dish_bun.aseprite` | `lunch/dish_bun.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_cake.aseprite` | `lunch/dish_cake.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_compote.aseprite` | `lunch/dish_compote.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_cutlet.aseprite` | `lunch/dish_cutlet.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_salad.aseprite` | `lunch/dish_salad.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_soup.aseprite` | `lunch/dish_soup.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_steak.aseprite` | `lunch/dish_steak.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/dish_tea.aseprite` | `lunch/dish_tea.png` | 32×32 | 1 | обед: прилавок и очередь |
+| `lunch/order_cell.aseprite` | `lunch/order_cell.png` | 24×22 | 2 | обед: прилавок и очередь |
+| `lunch/queue_arrow.aseprite` | `lunch/queue_arrow.png` | 16×20, origin (13,10) | 1 | обед: прилавок и очередь |
+| `lunch/queue_bar.aseprite` | `lunch/queue_bar.png` | 26×6, origin (13,3) | 1 | обед: прилавок и очередь |
+| `lunch/queue_fill.aseprite` | `lunch/queue_fill.png` | 8×4 | 1 | обед: прилавок и очередь |
+| `lunch/shelf.aseprite` | `lunch/shelf.png` | 356×36 | 2 | обед: прилавок и очередь |
+| `lunch/tray.aseprite` | `lunch/tray.png` | 40×7, origin (20,1) | 1 | обед: прилавок и очередь |
 
-### Что остаётся динамическим и как собирается из PNG
+### Мини-игры
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `activities/bar_back.aseprite` | `activities/bar_back.png` | 8×8 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/bar_fill.aseprite` | `activities/bar_fill.png` | 8×8 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/card.aseprite` | `activities/card.png` | 12×12 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_band.aseprite` | `activities/coffee_band.png` | 8×8 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_cube.aseprite` | `activities/coffee_cube.png` | 14×14, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_foam.aseprite` | `activities/coffee_foam.png` | 12×4 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_glass.aseprite` | `activities/coffee_glass.png` | 72×96 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_line.aseprite` | `activities/coffee_line.png` | 12×2 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_liquid.aseprite` | `activities/coffee_liquid.png` | 12×12 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_pour.aseprite` | `activities/coffee_pour.png` | 6×8 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/coffee_set.aseprite` | `activities/coffee_set.png` | 134×130 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/contract_blot.aseprite` | `activities/contract_blot.png` | 13×11 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/contract_card.aseprite` | `activities/contract_card.png` | 112×20 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/contract_rule.aseprite` | `activities/contract_rule.png` | 220×2 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/contract_sheet.aseprite` | `activities/contract_sheet.png` | 282×134, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/copier_glass.aseprite` | `activities/copier_glass.png` | 156×126 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/copier_lamp.aseprite` | `activities/copier_lamp.png` | 16×16 | 3 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/copier_machine.aseprite` | `activities/copier_machine.png` | 182×106, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/copier_mark.aseprite` | `activities/copier_mark.png` | 12×12 | 8 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/copier_scan.aseprite` | `activities/copier_scan.png` | 8×10 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/deadline_back.aseprite` | `activities/deadline_back.png` | 372×4 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/deadline_fill.aseprite` | `activities/deadline_fill.png` | 8×4 | 3 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/file_arrow.aseprite` | `activities/file_arrow.png` | 16×23 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/file_drawer.aseprite` | `activities/file_drawer.png` | 362×54, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/file_folder.aseprite` | `activities/file_folder.png` | 16×36 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/file_gap.aseprite` | `activities/file_gap.png` | 2×48 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/file_tab.aseprite` | `activities/file_tab.png` | 12×5 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/gauge_back.aseprite` | `activities/gauge_back.png` | 10×18 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/gauge_marker.aseprite` | `activities/gauge_marker.png` | 6×32, origin (3,7) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/gauge_zone.aseprite` | `activities/gauge_zone.png` | 10×18 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/jam_edge.aseprite` | `activities/jam_edge.png` | 88×9 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/jam_gauge.aseprite` | `activities/jam_gauge.png` | 28×120 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/jam_limit.aseprite` | `activities/jam_limit.png` | 28×5 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/jam_page.aseprite` | `activities/jam_page.png` | 88×12 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/jam_printer.aseprite` | `activities/jam_printer.png` | 182×60, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/jam_tear.aseprite` | `activities/jam_tear.png` | 76×40 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/key.aseprite` | `activities/key.png` | 24×24 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/meeting_body.aseprite` | `activities/meeting_body.png` | 28×10 | 4 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/meeting_head.aseprite` | `activities/meeting_head.png` | 22×22 | 4 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/meeting_hit.aseprite` | `activities/meeting_hit.png` | 8×3 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/meeting_table.aseprite` | `activities/meeting_table.png` | 222×16, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/outline.aseprite` | `activities/outline.png` | 10×10 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/paper_mark.aseprite` | `activities/paper_mark.png` | 172×8 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/paper_packet.aseprite` | `activities/paper_packet.png` | 16×8 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/paper_tray.aseprite` | `activities/paper_tray.png` | 132×136 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/phone_base.aseprite` | `activities/phone_base.png` | 70×40, origin (35,9) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/phone_bubble.aseprite` | `activities/phone_bubble.png` | 266×64 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/phone_handset.aseprite` | `activities/phone_handset.png` | 78×18, origin (39,5) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/phone_ring.aseprite` | `activities/phone_ring.png` | 24×24 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/report_cell.aseprite` | `activities/report_cell.png` | 34×40, origin (1,1) | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/report_cursor.aseprite` | `activities/report_cursor.png` | 14×8 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/report_line.aseprite` | `activities/report_line.png` | 12×3 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/report_monitor.aseprite` | `activities/report_monitor.png` | 340×146 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/sheet.aseprite` | `activities/sheet.png` | 12×12 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/sheet_head.aseprite` | `activities/sheet_head.png` | 8×6 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/sheet_line.aseprite` | `activities/sheet_line.png` | 12×2 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/sort_folder.aseprite` | `activities/sort_folder.png` | 82×43, origin (1,6) | 3 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/stamp_form.aseprite` | `activities/stamp_form.png` | 172×138, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/stamp_over.aseprite` | `activities/stamp_over.png` | 36×24 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/stamp_print.aseprite` | `activities/stamp_print.png` | 36×24 | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/stamp_target.aseprite` | `activities/stamp_target.png` | 40×28 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/stamp_tool.aseprite` | `activities/stamp_tool.png` | 20×29 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/step.aseprite` | `activities/step.png` | 8×5 | 4 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/verdict.aseprite` | `activities/verdict.png` | 24×24, origin (1,1) | 2 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/window.aseprite` | `activities/window.png` | 380×258 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+| `activities/window_frame.aseprite` | `activities/window_frame.png` | 382×260, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
+
+### Эффекты
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `fx/bubble.aseprite` | `fx/bubble.png` | 18×14, origin (1,1) | 3 | эффекты и мелкое движение |
+| `fx/confetti.aseprite` | `fx/confetti.png` | 6×7 | 6 | эффекты и мелкое движение |
+| `fx/copier_light.aseprite` | `fx/copier_light_{1,2,3,4,5}.png` | 2×4 | 1 | эффекты и мелкое движение |
+| `fx/cup.aseprite` | `fx/cup_{1,2,3,4,5}.png` | 14×9, origin (4,1) | 2 | кружка в руке, взятые листы, «+», пузырь разговора |
+| `fx/cursor.aseprite` | `fx/cursor_{1,2,3,4,5}.png` | 3×2 | 1 | эффекты и мелкое движение |
+| `fx/fish.aseprite` | `fx/fish_{1,2,3,4,5}.png` | 4×2 | 2 | эффекты и мелкое движение |
+| `fx/grab_sheet.aseprite` | `fx/grab_sheet_{1,2,3,4,5}.png` | 12×14, origin (1,1) | 1 | эффекты и мелкое движение |
+| `fx/paper_fly.aseprite` | `fx/paper_fly_{1,2,3,4,5}.png` | 10×12, origin (5,6) | 1 | летающие листы в офисе |
+| `fx/plus.aseprite` | `fx/plus_{1,2,3,4,5}.png` | 7×7 | 1 | эффекты и мелкое движение |
+| `fx/server_lamp.aseprite` | `fx/server_lamp.png` | 2×1 | 1 | эффекты и мелкое движение |
+| `fx/shadow.aseprite` | `fx/shadow.png` | 22×8 | 1 | эффекты и мелкое движение |
+| `fx/smoke.aseprite` | `fx/smoke.png` | 14×14 | 11 | эффекты и мелкое движение |
+| `fx/spark.aseprite` | `fx/spark.png` | 4×3 | 2 | искры реакций, дым «Лады», конфетти повышения |
+| `fx/steam.aseprite` | `fx/steam.png` | 2×2 | 1 | эффекты и мелкое движение |
+| `fx/steam_cup.aseprite` | `fx/steam_cup.png` | 1×2 | 1 | эффекты и мелкое движение |
+| `fx/vending_scan.aseprite` | `fx/vending_scan.png` | 17×1 | 1 | эффекты и мелкое движение |
+| `fx/water_bubble.aseprite` | `fx/water_bubble.png` | 3×3 | 1 | эффекты и мелкое движение |
+| `fx/water_dot.aseprite` | `fx/water_dot.png` | 1×1 | 1 | эффекты и мелкое движение |
+
+### Метки
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `markers/arrow.aseprite` | `markers/arrow.png` | 76×76, origin (38,38) | 96 | метки над этажом (`markers.gd`) |
+| `markers/bar_back.aseprite` | `markers/bar_back.png` | 34×7 | 1 | метки над этажом (`markers.gd`) |
+| `markers/bar_fill.aseprite` | `markers/bar_fill.png` | 8×5 | 3 | метки над этажом (`markers.gd`) |
+| `markers/corners.aseprite` | `markers/corners.png` | 9×9 | 4 | метки над этажом (`markers.gd`) |
+| `markers/offer.aseprite` | `markers/offer.png` | 12×22, origin (4,2) | 1 | «!», полоски над людьми, уголки рамки, стрелка-указатель |
+| `markers/ring.aseprite` | `markers/ring.png` | 15×16 | 2 | метки над этажом (`markers.gd`) |
+| `markers/thief.aseprite` | `markers/thief.png` | 24×42, origin (12,4) | 2 | метки над этажом (`markers.gd`) |
+
+### Интерфейс
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `ui/bar_back.aseprite` | `ui/bar_back.png` | 8×8 | 1 | шкалы (репутация, подозрение и др.) |
+| `ui/bar_fill.aseprite` | `ui/bar_fill.png` | 4×4 | 1 | интерфейс |
+| `ui/bar_shine.aseprite` | `ui/bar_shine.png` | 4×4 | 1 | интерфейс |
+| `ui/button.aseprite` | `ui/button_<вариант> (6).png` | 16×15 | 1 | интерфейс |
+| `ui/card.aseprite` | `ui/card.png` | 8×8 | 1 | интерфейс |
+| `ui/card_urgent.aseprite` | `ui/card_urgent.png` | 3×6 | 1 | интерфейс |
+| `ui/chamfer_1.aseprite` | `ui/chamfer_1.png` | 4×4 | 1 | интерфейс |
+| `ui/chamfer_10.aseprite` | `ui/chamfer_10.png` | 22×22 | 1 | интерфейс |
+| `ui/chamfer_2.aseprite` | `ui/chamfer_2.png` | 6×6 | 1 | интерфейс |
+| `ui/chamfer_3.aseprite` | `ui/chamfer_3.png` | 8×8 | 1 | интерфейс |
+| `ui/chamfer_4.aseprite` | `ui/chamfer_4.png` | 10×10 | 1 | интерфейс |
+| `ui/chamfer_5.aseprite` | `ui/chamfer_5.png` | 12×12 | 1 | интерфейс |
+| `ui/chamfer_6.aseprite` | `ui/chamfer_6.png` | 14×14 | 1 | интерфейс |
+| `ui/chamfer_7.aseprite` | `ui/chamfer_7.png` | 16×16 | 1 | интерфейс |
+| `ui/chamfer_8.aseprite` | `ui/chamfer_8.png` | 18×18 | 1 | интерфейс |
+| `ui/chamfer_9.aseprite` | `ui/chamfer_9.png` | 20×20 | 1 | интерфейс |
+| `ui/effect_tag.aseprite` | `ui/effect_tag.png` | 8×11 | 1 | интерфейс |
+| `ui/hint.aseprite` | `ui/hint.png` | 12×12 | 1 | интерфейс |
+| `ui/hint_frame.aseprite` | `ui/hint_frame.png` | 12×12 | 1 | интерфейс |
+| `ui/hud_panel.aseprite` | `ui/hud_panel_<вариант> (6).png` | 160×336 | 1 | интерфейс |
+| `ui/hud_top.aseprite` | `ui/hud_top_<вариант> (6).png` | 640×24 | 1 | верхняя панель и правая панель |
+| `ui/icon_arrow.aseprite` | `ui/icon_arrow.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_case.aseprite` | `ui/icon_case.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_check.aseprite` | `ui/icon_check.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_clock.aseprite` | `ui/icon_clock.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_coin.aseprite` | `ui/icon_coin.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_cross.aseprite` | `ui/icon_cross.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_eye.aseprite` | `ui/icon_eye.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_fork.aseprite` | `ui/icon_fork.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_lock.aseprite` | `ui/icon_lock.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_mail.aseprite` | `ui/icon_mail.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_moon.aseprite` | `ui/icon_moon.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_person.aseprite` | `ui/icon_person.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_star.aseprite` | `ui/icon_star.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_suit.aseprite` | `ui/icon_suit.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_sun.aseprite` | `ui/icon_sun.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_sunrise.aseprite` | `ui/icon_sunrise.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_trophy.aseprite` | `ui/icon_trophy.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_warn.aseprite` | `ui/icon_warn.png` | 9×9 | 3 | интерфейс |
+| `ui/key_cap.aseprite` | `ui/key_cap.png` | 13×13 | 1 | клавиша в подсказках |
+| `ui/logo_en.aseprite` | `ui/logo_en.png` | 255×66 | 1 | интерфейс |
+| `ui/logo_en_glint.aseprite` | `ui/logo_en_glint.png` | 255×66 | 1 | интерфейс |
+| `ui/logo_ru.aseprite` | `ui/logo_ru.png` | 255×66 | 1 | интерфейс |
+| `ui/logo_ru_glint.aseprite` | `ui/logo_ru_glint.png` | 255×66 | 1 | интерфейс |
+| `ui/marker.aseprite` | `ui/marker_<вариант> (6).png` | 4×7 | 2 | интерфейс |
+| `ui/notepad.aseprite` | `ui/notepad_<вариант> (6).png` | 158×190, origin (0,3) | 1 | интерфейс |
+| `ui/plate.aseprite` | `ui/plate_<вариант> (6).png` | 16×16 | 1 | интерфейс |
+| `ui/plate_edge.aseprite` | `ui/plate_edge.png` | 16×16 | 1 | интерфейс |
+| `ui/plate_fill.aseprite` | `ui/plate_fill.png` | 16×16 | 1 | интерфейс |
+| `ui/quota_met.aseprite` | `ui/quota_met.png` | 10×13 | 1 | интерфейс |
+| `ui/stripes.aseprite` | `ui/stripes_<вариант> (6).png` | 16×10 | 1 | интерфейс |
+| `ui/title_back.aseprite` | `ui/title_back.png` | 640×360 | 1 | небо и дальний город меню |
+| `ui/title_bar.aseprite` | `ui/title_bar_<вариант> (6).png` | 8×18 | 1 | интерфейс |
+| `ui/title_block.aseprite` | `ui/title_block.png` | 270×192, origin (4,2) | 1 | интерфейс |
+| `ui/title_dash.aseprite` | `ui/title_dash.png` | 24×1 | 1 | интерфейс |
+| `ui/title_lamp.aseprite` | `ui/title_lamp.png` | 4×3 | 1 | интерфейс |
+| `ui/title_light.aseprite` | `ui/title_light.png` | 34×2 | 2 | интерфейс |
+| `ui/title_pane.aseprite` | `ui/title_pane.png` | 20×18 | 3 | интерфейс |
+| `ui/title_road.aseprite` | `ui/title_road.png` | 640×68 | 1 | интерфейс |
+| `ui/title_room.aseprite` | `ui/title_room.png` | 242×131, origin (9,5) | 1 | интерфейс |
+| `ui/title_room_front.aseprite` | `ui/title_room_front.png` | 242×131, origin (9,5) | 1 | интерфейс |
+| `ui/title_star.aseprite` | `ui/title_star.png` | 3×3, origin (1,1) | 2 | интерфейс |
+| `ui/title_window.aseprite` | `ui/title_window.png` | 5×6 | 3 | интерфейс |
+| `ui/window.aseprite` | `ui/window_<вариант> (6).png` | 24×24 | 1 | интерфейс |
+| `ui/window_frame.aseprite` | `ui/window_frame.png` | 24×24 | 1 | кольцо рамки (tint) и тень окна |
+| `ui/window_shadow.aseprite` | `ui/window_shadow.png` | 12×12 | 1 | интерфейс |
+
+### Экраны
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `screens/desk.aseprite` | `screens/desk.png` | 640×360 | 1 | отдельные экраны |
+| `screens/desk_light.aseprite` | `screens/desk_light.png` | 380×380, origin (190,190) | 1 | отдельные экраны |
+| `screens/ending_chair.aseprite` | `screens/ending_chair.png` | 220×200 | 1 | отдельные экраны |
+| `screens/ending_desk.aseprite` | `screens/ending_desk.png` | 424×140 | 1 | отдельные экраны |
+| `screens/ending_room.aseprite` | `screens/ending_room.png` | 640×360 | 1 | кабинет босса в финале, кресло, стол |
+| `screens/letter_paper.aseprite` | `screens/letter_paper.png` | 408×232, origin (1,1) | 1 | письмо босса и стол |
+| `screens/loading.aseprite` | `screens/loading_<вариант> (6).png` | 640×360 | 1 | отдельные экраны |
+| `screens/morning_banner.aseprite` | `screens/morning_banner.png` | 64×24 | 2 | отдельные экраны |
+| `screens/morning_city.aseprite` | `screens/morning_city.png` | 640×360 | 1 | отдельные экраны |
+| `screens/morning_cloud.aseprite` | `screens/morning_cloud.png` | 112×9, origin (1,4) | 3 | отдельные экраны |
+| `screens/morning_sky.aseprite` | `screens/morning_sky.png` | 640×360 | 1 | утро: город, башня офиса, красная плашка |
+| `screens/morning_tower.aseprite` | `screens/morning_tower.png` | 144×158 | 1 | отдельные экраны |
+| `screens/name_badge.aseprite` | `screens/name_badge.png` | 170×275, origin (1,80) | 1 | отдельные экраны |
+| `screens/name_field.aseprite` | `screens/name_field.png` | 12×12 | 1 | отдельные экраны |
+| `screens/name_form.aseprite` | `screens/name_form.png` | 346×239, origin (1,8) | 1 | анкета и пропуск |
+| `screens/promotion.aseprite` | `screens/promotion_<вариант> (6).png` | 640×360 | 1 | отдельные экраны |
+| `screens/promotion_ray.aseprite` | `screens/promotion_ray.png` | 462×76 | 1 | отдельные экраны |
+| `screens/promotion_stage.aseprite` | `screens/promotion_stage.png` | 96×20 | 1 | отдельные экраны |
+| `screens/wheel_back.aseprite` | `screens/wheel_back.png` | 234×236, origin (115,115) | 1 | отдельные экраны |
+| `screens/wheel_gloss.aseprite` | `screens/wheel_gloss.png` | 200×200, origin (100,100) | 1 | отдельные экраны |
+| `screens/wheel_glow.aseprite` | `screens/wheel_glow.png` | 246×246, origin (123,123) | 1 | отдельные экраны |
+| `screens/wheel_hub.aseprite` | `screens/wheel_hub.png` | 23×23, origin (11,11) | 1 | отдельные экраны |
+| `screens/wheel_lamp.aseprite` | `screens/wheel_lamp.png` | 7×7, origin (3,3) | 2 | отдельные экраны |
+| `screens/wheel_pointer.aseprite` | `screens/wheel_pointer.png` | 37×29, origin (18,26) | 3 | отдельные экраны |
+| `screens/wheel_rim.aseprite` | `screens/wheel_rim.png` | 226×226, origin (113,113) | 1 | колесо судьбы |
+
+### Вечерние места
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `shops/alley_back.aseprite` | `shops/alley_back.png` | 180×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/alley_cat.aseprite` | `shops/alley_cat.png` | 22×22, origin (5,9) | 2 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/alley_ground.aseprite` | `shops/alley_ground.png` | 180×56 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/alley_lamp.aseprite` | `shops/alley_lamp.png` | 22×12, origin (11,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/alley_light.aseprite` | `shops/alley_light.png` | 180×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/alley_photo.aseprite` | `shops/alley_photo.png` | 105×114 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/alley_pin.aseprite` | `shops/alley_pin.png` | 14×14, origin (1,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/bar_back.aseprite` | `shops/bar_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/bar_counter.aseprite` | `shops/bar_counter.png` | 212×54 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/card_back.aseprite` | `shops/card_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/card_emboss.aseprite` | `shops/card_emboss.png` | 188×108 | 2 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/card_paper.aseprite` | `shops/card_paper.png` | 194×115 | 3 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/card_rule.aseprite` | `shops/card_rule.png` | 72×3, origin (6,1) | 2 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/diner_back.aseprite` | `shops/diner_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/diner_counter.aseprite` | `shops/diner_counter.png` | 212×60 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/dummy_knob.aseprite` | `shops/dummy_knob.png` | 10×8, origin (1,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/fitting.aseprite` | `shops/fitting.png` | 168×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/home_back.aseprite` | `shops/home_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/home_bed.aseprite` | `shops/home_bed.png` | 112×46 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/home_floor.aseprite` | `shops/home_floor.png` | 212×30 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/home_star.aseprite` | `shops/home_star.png` | 3×3, origin (1,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/lens.aseprite` | `shops/lens.png` | 80×72, origin (12,4) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/mirror_back.aseprite` | `shops/mirror_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/mirror_frame.aseprite` | `shops/mirror_frame.png` | 48×48 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/mirror_glare.aseprite` | `shops/mirror_glare.png` | 56×64 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/mirror_lamp.aseprite` | `shops/mirror_lamp.png` | 11×11, origin (5,5) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/mirror_shelf.aseprite` | `shops/mirror_shelf.png` | 212×40 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/pharmacy_back.aseprite` | `shops/pharmacy_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/pharmacy_counter.aseprite` | `shops/pharmacy_counter.png` | 212×46 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/pharmacy_cross.aseprite` | `shops/pharmacy_cross.png` | 24×30 | 2 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/pharmacy_halo.aseprite` | `shops/pharmacy_halo.png` | 60×60, origin (30,30) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/pharmacy_med.aseprite` | `shops/pharmacy_med.png` | 36×52 | 3 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/pharmacy_taken.aseprite` | `shops/pharmacy_taken.png` | 26×24, origin (5,12) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/showcase_glass.aseprite` | `shops/showcase_glass.png` | 208×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/showcase_suit.aseprite` | `shops/showcase_suit.png` | 208×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/showcase_watch.aseprite` | `shops/showcase_watch.png` | 208×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/showroom_back.aseprite` | `shops/showroom_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/showroom_floor.aseprite` | `shops/showroom_floor.png` | 212×40 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/spark.aseprite` | `shops/spark.png` | 7×7, origin (3,3) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `shops/steam.aseprite` | `shops/steam.png` | 4×7, origin (1,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+
+### Сцена расправы
+
+| Исходник | PNG | Размер кадра | Кадров | Где используется |
+|---|---|---|---|---|
+| `cutscene/alley.aseprite` | `cutscene/alley.png` | 320×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/alley_glow.aseprite` | `cutscene/alley_glow.png` | 320×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/axe.aseprite` | `cutscene/axe.png` | 180×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/axe_blade.aseprite` | `cutscene/axe_blade.png` | 180×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/axe_hand.aseprite` | `cutscene/axe_hand.png` | 180×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/beard.aseprite` | `cutscene/beard/{b1,b2,b3}.png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/body.aseprite` | `cutscene/body/<тег> (18).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/brows.aseprite` | `cutscene/brows/<тег> (6).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/extra.aseprite` | `cutscene/extra/<тег> (9).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/eyes.aseprite` | `cutscene/eyes/<тег> (10).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/face_splash.aseprite` | `cutscene/face_splash.png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/glasses.aseprite` | `cutscene/glasses/{g1,g2,g3,g4,g5}.png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/hair.aseprite` | `cutscene/hair/<тег> (14).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/hair_back.aseprite` | `cutscene/hair_back/<тег> (7).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/head.aseprite` | `cutscene/head/{female,male}.png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/mouth.aseprite` | `cutscene/mouth/<тег> (7).png` | 128×150 | 1 | сцена расправы (таблица выше) |
+| `cutscene/puff.aseprite` | `cutscene/puff.png` | 16×16 | 1 | сцена расправы (таблица выше) |
+| `cutscene/shadow_raise.aseprite` | `cutscene/shadow_raise.png` | 150×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/shadow_stand.aseprite` | `cutscene/shadow_stand.png` | 150×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/shadow_strike.aseprite` | `cutscene/shadow_strike.png` | 150×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/shadow_victim.aseprite` | `cutscene/shadow_victim.png` | 150×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/splat.aseprite` | `cutscene/splat/{s0,s1,s2,s3}.png` | 80×80 | 1 | сцена расправы (таблица выше) |
+| `cutscene/vignette.aseprite` | `cutscene/vignette.png` | 320×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/wall.aseprite` | `cutscene/wall.png` | 320×180 | 1 | сцена расправы (таблица выше) |
+| `cutscene/wall_blur.aseprite` | `cutscene/wall_blur.png` | 320×180 | 1 | сцена расправы (таблица выше) |
+
+### Иконка игры
+
+| Исходник | Результат | Размер | Где используется |
+|---|---|---|---|
+| `icon/clerk.aseprite` | `assets/icon/clerk.png`, `clerk.ico` | 32×32 → 256×256; в ico 16, 32, 48, 64, 128, 256 | окно и ярлык |
+| `icon/clerk_small.aseprite` | входит в `clerk.ico` | 16×16 → 16 и 48 | мелкие значки |
+
+### Что рисует код
 
 | Что | Как |
 |---|---|
-| Шкалы, полосы срока, прогресс, уровень кофе, высота листа в замятии | PNG-плашка растягивается по ширине или высоте (nine-patch, tint) |
-| Цифры часов, время, деньги, тексты на табличках и вывесках | цифры часов — кадры `_digits`; остальное печатает шрифт `assets/fonts/pixel_font.txt` |
-| Стрелки часов | листы `_hours`, `_minutes`: кадр по времени |
-| Секторы колеса судьбы | углы считаются из шансов: полигоны (с PNG-текстурой), обод, лампы и указатель — PNG |
-| Частицы: листья, искры, пар, дым, конфетти, пузырьки | спрайт или кадры из PNG, траектория и прозрачность — код |
-| Свет, тени от ламп, пятна дневного света, свечение, виньетка | PointLight2D и полигоны по времени дня (`lighting.gd`, `daylight.gd`): не картинки |
-| Затемнения, вспышки, тряска, переливы неона, мерцание звёзд | цвет поверх кадра, код |
-| Тень под людьми и мебелью | `Art.shadow_texture()` (22×8), можно заменить на `fx/shadow.png` крючком в art.gd |
+| Шкалы, полосы срока и прогресса, уровень кофе, высота листа | PNG растягивается по ширине или высоте; деления шкал — линии кода |
+| Тексты, деньги, время, надписи вывесок | пиксельный шрифт `assets/fonts/pixel_font.txt`; цифры часов — кадры PNG |
+| Секторы колеса судьбы | многоугольники по шансам; обод, блик, лампы, ступица и указатель — PNG |
+| Свет, дневной свет из окон, свечение, виньетки, затемнения, вспышки | PointLight2D, градиенты, полигоны и заливки поверх кадра |
+| Подсветка целей, ореолы под стрелкой и «!», рамки тревоги на панели | пульсирующие прямоугольники и круги |
+| Тонкие линии и ровные подложки окон | разделители диалогов и магазинов, заголовок окна места, витринные панели в цвете места |
+| Стрелки часов в окне героя на фоне меню, линия подписи в договоре | линии, которые двигает игра или игрок |
+| Сцена расправы: тени под ногами, блики на асфальте, косая полоса между лицами, дождь и капли | простые фигуры и частицы поверх PNG |
+| Розовый квадрат 8×8 | метка отсутствующей картинки (`Art.error_texture`) |

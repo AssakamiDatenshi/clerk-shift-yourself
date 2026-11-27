@@ -44,9 +44,7 @@ func draw() -> void:
 		var folder := _folder(i)
 		if part > 0.0 and i == _bin and animated:
 			folder.position.y += roundf(4.0 * part)  # the pressed folder dips
-		if not pic("sort_folder", folder.position, i):
-			box(Rect2(folder.position - Vector2(0, 5), Vector2(30, 5)), COLORS[i].darkened(0.25))
-			box(folder, COLORS[i])
+		pic("sort_folder", folder.position, i)
 		text(folder.position + Vector2(0, 26), ARROWS[KEYS[i]], folder.size.x, NIGHT, 15)
 		if part > 0.0 and not window.flash_good and i == _bin:
 			frame_box(folder.grow(3), BAD)

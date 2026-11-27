@@ -1,8 +1,32 @@
 extends RefCounted
 ## Who looks how: the hero by his purchases and position, every colleague by type, floor and
-## place in the staff list. The dictionaries are read by scripts/char_painter.gd.
+## place in the staff list. The dictionaries are read by scripts/character_art.gd (the layers
+## of the hero) and scripts/cutscene_portrait.gd; the generators of tools/aseprite draw the
+## colleagues by the same values.
 
-const Painter := preload("res://scripts/char_painter.gd")
+# hair styles (the numbers of cutscene/hair/s<n> and of tools/aseprite)
+const BOWL := 0
+const NEAT := 1
+const SLICK := 2
+const LONG := 3
+const BALD := 4
+const BUN := 5
+const CURLY := 6
+const MESSY := 7
+const PARTED := 8
+const CREW := 9
+const MULLET := 10
+const PERM := 11
+const PONY := 12
+const BOB := 13
+# what a person does at the desk (frames of the "desk" animation of the generators)
+const DESK_TYPE := 0
+const DESK_PROP := 1    # chin on the hand
+const DESK_READ := 2    # a sheet held up
+const DESK_PHONE := 3
+const DESK_WRITE := 4
+const DESK_SIP := 5
+const DESK_RELAX := 6   # hands behind the head
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 
 ## Cloth of the hero's suits: [jacket, trousers, shoes, tie (alpha 0 = none), shirt].
@@ -18,7 +42,7 @@ const SUITS := {
 	"suit_white": ["f4f0e0", "e2dcc6", "fbf7ea", "00000000", "35d6d0"],
 }
 const HERO_HAIR := ["5a3820", "4a2c1a", "17141c"]   # bowl, parted, slicked back
-const HERO_STYLE := [Painter.BOWL, Painter.PARTED, Painter.SLICK]
+const HERO_STYLE := [BOWL, PARTED, SLICK]
 const HERO_GLASSES := [1, 2, 5]
 
 const SKINS := ["f0c29a", "e0a87c", "c98d62", "f6d3b3", "a66a45", "ebb592"]
@@ -26,9 +50,9 @@ const HAIRS := ["3b2618", "6b4423", "1c1c24", "b8863b", "8d8d95", "8a2f1d", "d66
 const PANTS := ["35364a", "4a3b46", "2f4446", "5a4a34", "24283c"]
 const SHOES := ["231b24", "4a2c1c", "17141c"]
 const MUGS := ["e63946", "3a86ff", "ffd23f", "2fae74", "ffffff", "ff7ac8"]
-const MALE_HAIR := [Painter.NEAT, Painter.PARTED, Painter.BALD, Painter.MULLET, Painter.CREW, Painter.SLICK,
-	Painter.MESSY, Painter.CURLY]
-const FEMALE_HAIR := [Painter.LONG, Painter.BUN, Painter.PERM, Painter.PONY, Painter.BOB, Painter.CURLY]
+const MALE_HAIR := [NEAT, PARTED, BALD, MULLET, CREW, SLICK,
+	MESSY, CURLY]
+const FEMALE_HAIR := [LONG, BUN, PERM, PONY, BOB, CURLY]
 const MALE_TOPS := ["shirt", "vest", "suspenders", "jacket", "check", "sweater", "stripes", "cardigan"]
 const FEMALE_TOPS := ["blouse", "cardigan", "jacket", "sweater", "stripes", "shirt", "vest"]
 ## Clothes colours by type, so that the types stay readable.
@@ -38,37 +62,37 @@ const CLOTHES := {
 	"gossip": ["4fae9f", "9072da", "d9a93c", "d0603c", "5f9a48"],
 }
 const GLASSES := [0, 0, 2, 4, 0, 1, 0]
-const DESKS := [Painter.DESK_TYPE, Painter.DESK_PHONE, Painter.DESK_READ, Painter.DESK_WRITE,
-	Painter.DESK_PROP, Painter.DESK_SIP]
+const DESKS := [DESK_TYPE, DESK_PHONE, DESK_READ, DESK_WRITE,
+	DESK_PROP, DESK_SIP]
 ## Key characters: each drawn by hand. Colours are "html" strings, converted in person().
 const KEYS := {
-	"grimsby": {"skin": "f6d3b3", "hair": "a9a6b4", "style": Painter.BUN, "top": "cardigan", "shirt": "74486e",
+	"grimsby": {"skin": "f6d3b3", "hair": "a9a6b4", "style": BUN, "top": "cardigan", "shirt": "74486e",
 		"accent": "4a2c4a", "inner": "eadfc8", "glasses": 4, "mood": "grumpy", "earrings": true,
-		"desk": Painter.DESK_READ},
-	"gene": {"skin": "ebb592", "hair": "b09a6a", "style": Painter.MESSY, "top": "sweater", "shirt": "948a70",
+		"desk": DESK_READ},
+	"gene": {"skin": "ebb592", "hair": "b09a6a", "style": MESSY, "top": "sweater", "shirt": "948a70",
 		"accent": "6a6250", "glasses": 0, "mood": "tired", "freckles": true, "beard": 3, "mug": "b59a6a",
-		"desk": Painter.DESK_PROP},
-	"brooks": {"skin": "eaa486", "hair": "4a2c1c", "style": Painter.BALD, "top": "suspenders", "shirt": "e8e0c4",
+		"desk": DESK_PROP},
+	"brooks": {"skin": "eaa486", "hair": "4a2c1c", "style": BALD, "top": "suspenders", "shirt": "e8e0c4",
 		"accent": "93302a", "tie": "6a4128", "glasses": 0, "mood": "grumpy", "beard": 1, "belly": true,
-		"mug": "ffffff", "desk": Painter.DESK_SIP},
-	"max": {"skin": "f0c29a", "hair": "14121a", "style": Painter.SLICK, "top": "jacket", "shirt": "1f97a8",
-		"accent": "86ecf0", "tie": "ff4fa0", "glasses": 0, "mood": "smug", "desk": Painter.DESK_PHONE},
-	"paula": {"skin": "f6d3b3", "hair": "1c1c24", "style": Painter.BOB, "top": "jacket", "shirt": "86233f",
-		"accent": "d56a80", "glasses": 2, "mood": "stern", "earrings": true, "desk": Painter.DESK_WRITE},
-	"edward": {"skin": "f6d3b3", "hair": "f0d474", "style": Painter.PARTED, "top": "jacket", "shirt": "3f66c4",
+		"mug": "ffffff", "desk": DESK_SIP},
+	"max": {"skin": "f0c29a", "hair": "14121a", "style": SLICK, "top": "jacket", "shirt": "1f97a8",
+		"accent": "86ecf0", "tie": "ff4fa0", "glasses": 0, "mood": "smug", "desk": DESK_PHONE},
+	"paula": {"skin": "f6d3b3", "hair": "1c1c24", "style": BOB, "top": "jacket", "shirt": "86233f",
+		"accent": "d56a80", "glasses": 2, "mood": "stern", "earrings": true, "desk": DESK_WRITE},
+	"edward": {"skin": "f6d3b3", "hair": "f0d474", "style": PARTED, "top": "jacket", "shirt": "3f66c4",
 		"accent": "22366e", "tie": "ffd23f", "glasses": 0, "mood": "smile", "badge": true,
-		"desk": Painter.DESK_READ},
-	"sterling": {"skin": "e0a87c", "hair": "d5d0dc", "style": Painter.SLICK, "top": "jacket", "shirt": "4c2a66",
-		"accent": "ffd23f", "tie": "ffc928", "glasses": 5, "mood": "smug", "desk": Painter.DESK_RELAX},
-	"inga": {"skin": "f6d3b3", "hair": "dfe4ee", "style": Painter.BOB, "top": "jacket", "shirt": "6e809c",
+		"desk": DESK_READ},
+	"sterling": {"skin": "e0a87c", "hair": "d5d0dc", "style": SLICK, "top": "jacket", "shirt": "4c2a66",
+		"accent": "ffd23f", "tie": "ffc928", "glasses": 5, "mood": "smug", "desk": DESK_RELAX},
+	"inga": {"skin": "f6d3b3", "hair": "dfe4ee", "style": BOB, "top": "jacket", "shirt": "6e809c",
 		"accent": "d8e0ee", "inner": "20242c", "glasses": 0, "mood": "stern", "earrings": true,
-		"desk": Painter.DESK_PHONE},
-	"howard": {"skin": "ebb592", "hair": "f0eef2", "style": Painter.BALD, "top": "jacket", "shirt": "2a2634",
+		"desk": DESK_PHONE},
+	"howard": {"skin": "ebb592", "hair": "f0eef2", "style": BALD, "top": "jacket", "shirt": "2a2634",
 		"accent": "7a7290", "tie": "b3121f", "bowtie": true, "glasses": 4, "mood": "stern", "beard": 2,
-		"desk": Painter.DESK_RELAX},
-	"roman": {"skin": "e0a87c", "hair": "43180f", "style": Painter.NEAT, "top": "jacket", "shirt": "17151f",
+		"desk": DESK_RELAX},
+	"roman": {"skin": "e0a87c", "hair": "43180f", "style": NEAT, "top": "jacket", "shirt": "17151f",
 		"accent": "d3182c", "inner": "7c1220", "glasses": 0, "mood": "smug", "beard": 3,
-		"desk": Painter.DESK_WRITE},
+		"desk": DESK_WRITE},
 }
 const COLOR_KEYS := ["skin", "hair", "shirt", "accent", "inner", "tie", "mug"]
 
@@ -177,13 +201,13 @@ static func person(info: Dictionary) -> Dictionary:
 			look["mood"] = "tired" if level < 3 else "stern"
 			if not female:
 				look["tie"] = Color("3d4f7a")
-			if look["desk"] == Painter.DESK_PROP:
-				look["desk"] = Painter.DESK_WRITE
+			if look["desk"] == DESK_PROP:
+				look["desk"] = DESK_WRITE
 		"gossip":  # a bright scarf and an open mouth
 			look["scarf"] = Color(["ff5d73", "ffd23f", "45d0ff", "b06aff"][(n + level) % 4])
 			look["mood"] = "chatty"
 			if n % 2 == 0:
-				look["desk"] = Painter.DESK_PHONE
-	if level >= 3 and look["desk"] == Painter.DESK_PROP:
-		look["desk"] = Painter.DESK_RELAX
+				look["desk"] = DESK_PHONE
+	if level >= 3 and look["desk"] == DESK_PROP:
+		look["desk"] = DESK_RELAX
 	return look

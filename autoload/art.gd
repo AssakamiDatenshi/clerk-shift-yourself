@@ -1,10 +1,9 @@
 extends Node
-## Art access point. A PNG in assets/sprites replaces the code-drawn placeholder.
-## All sprites use a 32x32 grid (Aseprite export), filter Nearest.
+## Art access point: every picture of the game is a PNG of assets/sprites, drawn in Aseprite
+## (docs/ART_PIPELINE.md), filter Nearest. A PNG the game needs and cannot find is reported
+## once with push_error and shown as a magenta mark.
 
 const PixelFont := preload("res://scripts/pixel_font.gd")
-const Painter := preload("res://scripts/char_painter.gd")
-const TileArt := preload("res://scripts/tile_art.gd")
 const TileLoader := preload("res://scripts/tile_loader.gd")
 const CharacterArt := preload("res://scripts/character_art.gd")
 const CarArt := preload("res://scripts/car_art.gd")
@@ -24,14 +23,11 @@ var palettes: Array = []   # per floor: saturation, brightness, colors
 var _cache: Dictionary = {}
 var _sprites: Dictionary = {}   # name -> SpriteArt or null
 var _reported: Dictionary = {}  # paths already reported as missing
-var _log_missing := false
+var _error: Texture2D
 var _font: Font
 
 
 func _ready() -> void:
-	# "--art-log" on the command line (before or after "--") reports every missing PNG once
-	_log_missing = (OS.get_cmdline_args() + OS.get_cmdline_user_args()).has("--art-log") \
-		or OS.get_environment("CLERK_ART_LOG") == "1"
 	palettes = JSON.parse_string(FileAccess.get_file_as_string("res://data/palettes.json"))
 	var custom := "res://assets/fonts/main.ttf"
 	_font = load(custom) if ResourceLoader.exists(custom) else PixelFont.build()
@@ -108,8 +104,7 @@ func find(sprite_name: String) -> SpriteArt:
 	return result
 
 
-## As find(), for a picture the game needs: if it is not there, the code drawing takes over
-## and the path is reported (see missing).
+## As find(), for a picture the game needs: if it is not there, that is an error (see missing).
 func sprite(sprite_name: String) -> SpriteArt:
 	var result := find(sprite_name)
 	if not result:
@@ -117,29 +112,52 @@ func sprite(sprite_name: String) -> SpriteArt:
 	return result
 
 
-## Prints "ART MISSING <path>" once per path when the art log is on.
+## As texture(), for a picture the game needs.
+func need(sprite_name: String) -> Texture2D:
+	var result := texture(sprite_name)
+	if not result:
+		missing(sprite_name)
+		return error_texture()
+	return result
+
+
+## Reports a missing picture, once per path.
 func missing(sprite_name: String) -> void:
-	if not _log_missing or _reported.has(sprite_name):
+	if _reported.has(sprite_name):
 		return
 	_reported[sprite_name] = true
-	print("ART MISSING %s%s.png" % [SPRITES.trim_prefix("res://"), sprite_name])
+	push_error("ART MISSING %s%s.png: draw it in art_src and run tools/export_all.ps1"
+		% [SPRITES.trim_prefix("res://"), sprite_name])
 
 
-## Draws a frame with its origin (or the given anchor) at "at"; false if there is no PNG:
-##   if not Art.blit(self, "screens/morning_sky", Vector2.ZERO): _draw_sky()
+## The magenta mark shown where a picture is missing.
+func error_texture() -> Texture2D:
+	if not _error:
+		var image := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+		image.fill(Color.MAGENTA)
+		_error = ImageTexture.create_from_image(image)
+	return _error
+
+
+## Draws a frame with its origin (or the given anchor) at "at". A missing picture is marked
+## there; the result says whether the picture exists.
 func blit(ci: CanvasItem, sprite_name: String, at: Vector2, frame: int = 0, color: Color = Color.WHITE,
 		anchor: Vector2 = Vector2.ZERO, scale: float = 1.0) -> bool:
 	var found := sprite(sprite_name)
 	if found:
 		found.draw(ci, at, frame, color, anchor, scale)
+	else:
+		ci.draw_texture(error_texture(), at)
 	return found != null
 
 
-## Draws a nine-patch over an area; false if there is no PNG.
+## Draws a nine-patch over an area, as blit().
 func patch(ci: CanvasItem, sprite_name: String, area: Rect2, frame: int = 0, color: Color = Color.WHITE) -> bool:
 	var found := sprite(sprite_name)
 	if found:
 		found.draw_patch(ci, area, frame, color)
+	else:
+		ci.draw_texture_rect(error_texture(), area, false)
 	return found != null
 
 
@@ -160,13 +178,13 @@ func person_look(info: Dictionary) -> Dictionary:
 
 
 func assistant_look() -> Dictionary:
-	return {"skin": SKINS[0], "hair": HAIRS[3], "style": Painter.NEAT, "shirt": Color("eef0f6"),
+	return {"skin": SKINS[0], "hair": HAIRS[3], "style": Looks.NEAT, "shirt": Color("eef0f6"),
 		"pants": Color("2b2b3a"), "shoes": Color("1a1620"), "tie": Color("2fae74"), "glasses": 0,
 		"mood": "smile", "female": false, "face_always": true, "sprites": ["assistant"]}
 
 
-## Animations of a character as SpriteFrames: PNG strips, layers of the hero or the
-## placeholder (scripts/character_art.gd).
+## Animations of a character as SpriteFrames: PNG strips or layers of the hero
+## (scripts/character_art.gd).
 func frames(look: Dictionary) -> SpriteFrames:
 	var signature := str(look)
 	if not _frames.has(signature):
@@ -194,28 +212,12 @@ func color(level: int, key: String) -> Color:
 ## Draws one 32x32 object. level selects the floor (colours of data/palettes.json, the
 ## "<name>_<level+1>" PNG), variant the look and the joins (scripts/tile_loader.gd).
 func draw_tile(ci: CanvasItem, tile: String, pos: Vector2, level: int = 0, variant: int = 0) -> void:
-	if not TileLoader.draw(ci, tile, pos, level, variant):
-		TileArt.draw(ci, tile, pos, level, variant)
-
-
-var _shadow: Texture2D
+	TileLoader.draw(ci, tile, pos, level, variant)
 
 
 ## Soft round shadow under characters and objects.
 func shadow_texture() -> Texture2D:
-	if not _shadow:
-		_shadow = texture("fx/shadow")
-	if not _shadow:
-		missing("fx/shadow")
-		var image := Image.create_empty(22, 8, false, Image.FORMAT_RGBA8)
-		for y in 8:
-			for x in 22:
-				var d := Vector2((x - 10.5) / 11.0, (y - 3.5) / 4.0).length()
-				if d < 1.0:  # darkest under the feet, fading out at the edge
-					image.set_pixel(x, y, Color(0.03, 0.01, 0.08,
-						0.46 if d < 0.55 else 0.32 if d < 0.78 else 0.16))
-		_shadow = ImageTexture.create_from_image(image)
-	return _shadow
+	return need("fx/shadow")
 
 
 # ---------------------------------------------------------------- cars (scripts/car_art.gd)

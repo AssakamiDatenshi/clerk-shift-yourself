@@ -3,7 +3,6 @@ extends Node
 ## also saves contact sheets and shop screens there.
 ## godot --path . res://tests/check_characters.tscn --quit-after 20000 -- <folder>
 
-const Painter := preload("res://scripts/char_painter.gd")
 const WatchFace := preload("res://scripts/watch_face.gd")
 const Staff := preload("res://scripts/staff.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
@@ -47,14 +46,13 @@ func _check_looks() -> void:
 	var seen := {}
 	for model in Balance.SUITS:
 		var look: Dictionary = Art.hero_look({"suit": model["id"]})
-		var image := Painter.frame(look, "idle_down", 0)
-		var key := image.get_data().hex_encode()
+		var key := _pixels(look, "idle_down")
 		check(not seen.has(key), "suit looks like another: " + model["id"])
 		seen[key] = true
 	for model in Balance.WATCHES:
 		var look: Dictionary = Art.hero_look({"watch": model["id"]})
 		for anim in ["idle_down", "walk_left", "carry_down"]:
-			var key := Painter.frame(look, anim, 0).get_data().hex_encode()
+			var key := _pixels(look, anim)
 			check(not seen.has(key), "watch not seen on the wrist: %s %s" % [model["id"], anim])
 			seen[key] = true
 	for level in 5:
@@ -62,12 +60,21 @@ func _check_looks() -> void:
 		var pictures := {}
 		for person in Staff.list(level):
 			var look: Dictionary = Art.person_look(person)
-			var key := Painter.frame(look, "idle_down", 0).get_data().hex_encode()
+			var key := _pixels(look, "idle_down")
 			check(not pictures.has(key), "twins on floor %d: %s" % [level + 1, person["id"]])
 			pictures[key] = true
 			Art.frames(look)
 	GameState.run["level"] = 0
 	Art.frames(Art.assistant_look())
+
+
+## All frames of one animation of a look, as the game shows it.
+func _pixels(look: Dictionary, anim: String) -> String:
+	var frames := Art.frames(look)
+	var result := ""
+	for i in frames.get_frame_count(anim):
+		result += frames.get_frame_texture(anim, i).get_image().get_data().hex_encode()
+	return result
 
 
 ## The hero and the staff where they are really seen.

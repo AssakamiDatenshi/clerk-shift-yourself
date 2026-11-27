@@ -2,23 +2,29 @@ extends RefCounted
 ## Floor objects from assets/sprites/tiles. Looked up in this order:
 ##   tiles/<tile>_<floor 1..5>[/<tag>].png, then tiles/<tile>[/<tag>].png
 ## tag: "m<mask>" of joined neighbours (JOINED tiles: UP 1, DOWN 2, LEFT 4, RIGHT 8) or
-## "s<style>" of the room a wall faces (tile_art.gd STYLE_*). The frames of a PNG are the
+## "s<style>" of the room a wall faces (office_view.gd WALL_STYLES). The frames of a PNG are the
 ## random looks of a piece. The "origin" slice is the top-left corner of the 32x32 cell
 ## (without it the picture stands on the bottom-left corner); "foot" places the soft shadow.
 ## ON_WALL tiles have no styles: they are drawn over the wall of the room.
 
 const CELL := 32
+# bits of the mask of joined neighbours
+const UP := 1
+const DOWN := 2
+const LEFT := 4
+const RIGHT := 8
 const JOINED := ["glass", "meeting_table", "boss_desk", "roof_edge"]
 ## Things set into a wall: their PNG is transparent around them, the wall comes first.
 const ON_WALL := ["window", "board", "clock", "door", "sign"]
 
 
-## Draws a tile from its PNG; false if there is none (the caller draws the placeholder).
-static func draw(ci: CanvasItem, tile: String, pos: Vector2, level: int, variant: int) -> bool:
+## Draws a tile from its PNG; a missing one is reported by find() and marked magenta.
+static func draw(ci: CanvasItem, tile: String, pos: Vector2, level: int, variant: int) -> void:
 	var high := 0 if tile in ON_WALL else variant >> 4
 	var found: RefCounted = find(tile, level, high)
 	if not found:
-		return false
+		ci.draw_texture(Art.error_texture(), pos + Vector2(12, 12))
+		return
 	if tile in ON_WALL:
 		Art.draw_tile(ci, "wall", pos, level, variant)
 	var anchor := Vector2(0, found.size.y - CELL)
@@ -26,7 +32,6 @@ static func draw(ci: CanvasItem, tile: String, pos: Vector2, level: int, variant
 		var foot: Rect2 = found.slice("foot")
 		ci.draw_texture_rect(Art.shadow_texture(), Rect2(found.corner(pos, anchor) + foot.position, foot.size), false)
 	found.draw(ci, pos, variant & 15, Color.WHITE, anchor)
-	return true
 
 
 static func find(tile: String, level: int, high: int) -> RefCounted:

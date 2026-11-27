@@ -1,12 +1,12 @@
 -- Hair of the characters as pixel maps. Every entry is { dx, dy, rows }, placed relative to
 -- the top-left pixel of the head (staff: 10,6; 12 wide. Hero: 9,6; 14 wide).
 -- h base, l light, H shade, d dark, s skin (ears seen from behind).
--- Hair shapes keep the silhouettes of the placeholder (scripts/char_painter.gd), so that
+-- Hair shapes keep fixed silhouettes, so that
 -- everybody (and the close-up portraits) stays recognisable.
 
 local M = {}
 
--- style numbers of scripts/char_painter.gd
+-- style numbers of scripts/looks.gd
 M.NAMES = { [0] = "bowl", "neat", "slick", "long", "bald", "bun", "curly", "messy", "parted", "crew",
 	"mullet", "perm", "pony", "bob" }
 

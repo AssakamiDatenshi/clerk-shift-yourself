@@ -517,7 +517,7 @@ function Sheet:origin(x, y)
 end
 
 --- The soft contact shadow of a piece of furniture, drawn by the game under the PNG
---- (effect "blob_shadows"). x and w in cell pixels, as _foot() of tile_art.gd takes them;
+--- (effect "blob_shadows"). x and w in cell pixels, x and width of the shadow;
 --- call after origin(). Do not paint this shadow into the picture.
 function Sheet:foot(x, w)
 	x, w = x or 2, w or 28

@@ -202,10 +202,6 @@ func _draw() -> void:
 	var height := clampf(UI.text_height(label.text, BOX.size.x - 21) + 8.0, 22.0, BOX.size.y)
 	var box := Rect2(BOX.position, Vector2(BOX.size.x, height))
 	var ring := Color(Color.WHITE if fresh else accent, alpha)
-	if Art.patch(self, "ui/hint", box, 0, Color(1, 1, 1, alpha)):
-		Art.patch(self, "ui/hint_frame", box, 0, ring)
-	else:
-		draw_rect(box, Color(UITheme.OUTLINE, alpha))
-		draw_rect(box.grow(-1), ring)
-		draw_rect(box.grow(-2), Color(0.16, 0.12, 0.27, alpha))
+	Art.patch(self, "ui/hint", box, 0, Color(1, 1, 1, alpha))
+	Art.patch(self, "ui/hint_frame", box, 0, ring)
 	Icons.draw(self, "arrow", BOX.position + Vector2(4, 5), Color(accent, alpha), 1, false)

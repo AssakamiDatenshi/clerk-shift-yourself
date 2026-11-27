@@ -7,13 +7,8 @@ const UI := preload("res://scripts/ui.gd")
 const Layout := preload("res://scripts/layout.gd")
 const VIEW := Layout.VIEW
 const OFFER := Color("ff9f1c")
-const OUTLINE := Color(0.05, 0.03, 0.08)
 const ARROW := Color("ffe11f")       # the pointer to a task target
-const ARROW_HOT := Color("ff9a1f")   # and the colour it pulses towards
 const THREAT := Color("ff1f2e")      # the "!" over a thief
-# the arrow lying along +x, tip at the origin
-const ARROW_SHAPE := [Vector2(0, 0), Vector2(-15, -14), Vector2(-15, -6), Vector2(-28, -6), Vector2(-28, 6),
-	Vector2(-15, 6), Vector2(-15, 14)]
 
 var office: Node
 var _groups: Dictionary = {}   # object cell -> Rect2 of the whole piece of furniture
@@ -47,10 +42,7 @@ func _draw() -> void:
 			var bob := roundf(sin(office.time * 5.0) * 2.0)
 			# above the name of a key person, otherwise beside the head
 			var top: Vector2 = at + (Vector2(-2, -74 + bob) if employee.info["key"] else Vector2(20, -44 + bob))
-			if not Art.blit(self, "markers/offer", top.round()):
-				draw_rect(Rect2(top - Vector2(4, 2), Vector2(12, 22)), Color.BLACK)
-				draw_rect(Rect2(top, Vector2(4, 11)), OFFER)
-				draw_rect(Rect2(top + Vector2(0, 14), Vector2(4, 4)), OFFER)
+			Art.blit(self, "markers/offer", top.round())
 	if office.assistant:
 		var at: Vector2 = _on_screen(office.assistant.pos)
 		if VIEW.grow(-6).has_point(at):
@@ -59,16 +51,14 @@ func _draw() -> void:
 	for alert in office.thieves.alerts():
 		var at: Vector2 = _on_screen(alert["pos"]) + Vector2(-16, -44)
 		if VIEW.has_point(at):
-			_bar(at, 32.0 * clampf(alert["progress"], 0.0, 1.0), 0, Color("ff4d5a"))
+			_bar(at, 32.0 * clampf(alert["progress"], 0.0, 1.0), 0)
 	_draw_threats()
 
 
 ## A bar over a person or a machine; frame of markers/bar_fill: theft, copying, ready.
-func _bar(at: Vector2, width: float, frame: int, color: Color) -> void:
-	if not Art.blit(self, "markers/bar_back", at - Vector2.ONE):
-		draw_rect(Rect2(at - Vector2.ONE, Vector2(34, 7)), OUTLINE)
-	if not Art.patch(self, "markers/bar_fill", Rect2(at, Vector2(width, 5)), frame):
-		draw_rect(Rect2(at, Vector2(width, 5)), color)
+func _bar(at: Vector2, width: float, frame: int) -> void:
+	Art.blit(self, "markers/bar_back", at - Vector2.ONE)
+	Art.patch(self, "markers/bar_fill", Rect2(at, Vector2(width, 5)), frame)
 
 
 ## An arrow over every place the player has to visit; for a place out of view it stands at
@@ -111,21 +101,6 @@ func _draw_threats() -> void:
 			if lit:
 				draw_circle(top + Vector2(0, 16), 24.0, Color(THREAT, 0.25))
 			picture.draw(self, top, 0 if lit else 1)
-			continue
-		var bar := PackedVector2Array([top + Vector2(-7, 0), top + Vector2(7, 0), top + Vector2(4, 20),
-			top + Vector2(-4, 20)])
-		var dot := Rect2(top + Vector2(-5, 24), Vector2(10, 9))
-		var fill := THREAT if lit else Color("5c0f18")
-		if lit:
-			draw_circle(top + Vector2(0, 16), 24.0, Color(THREAT, 0.25))
-		var ring := bar.duplicate()
-		ring.append(bar[0])
-		draw_polyline(ring, OUTLINE, 7.0)
-		draw_rect(dot.grow(3.5), OUTLINE)
-		draw_polyline(ring, Color.WHITE if lit else Color("c8a0a8"), 3.0)
-		draw_rect(dot.grow(1.5), Color.WHITE if lit else Color("c8a0a8"))
-		draw_colored_polygon(bar, fill)
-		draw_rect(dot, fill)
 
 
 func _on_screen(point: Vector2) -> Vector2:
@@ -180,7 +155,7 @@ func _draw_machines() -> void:
 				var at: Vector2 = (rect.position + Vector2(rect.size.x / 2.0 - 17.0, -9.0)).round()
 				if not VIEW.encloses(Rect2(at, Vector2(34, 7))):
 					continue
-				_bar(at, roundf(32.0 * done), 1 if phase == "wait" else 2, UI.ACCENT if phase == "wait" else Color("7dff9a"))
+				_bar(at, roundf(32.0 * done), 1 if phase == "wait" else 2)
 		elif step.get("game", "") == "phone":
 			var shake := roundf(sin(office.time * 40.0) * 2.0) if Effects.on("ui_animations") 				and int(office.time * 2.0) % 2 == 0 else 0.0
 			for rect in _pieces("phone"):
@@ -188,14 +163,8 @@ func _draw_machines() -> void:
 				if not VIEW.grow(-16).has_point(at):
 					continue
 				for side in [-1.0, 1.0]:
-					if Art.blit(self, "markers/ring", at + Vector2(-26.0 if side < 0.0 else 12.0, -7.0),
-							0 if side < 0.0 else 1):
-						continue
-					for i in 3:
-						var line := Rect2(at + Vector2(side * (14.0 + i * 5.0) - 1.0, -6.0 + i * 2.0),
-							Vector2(3, 14 - i * 4))
-						draw_rect(line.grow(1), OUTLINE)
-						draw_rect(line, UI.ACCENT)
+					Art.blit(self, "markers/ring", at + Vector2(-26.0 if side < 0.0 else 12.0, -7.0),
+						0 if side < 0.0 else 1)
 
 
 ## Screen rectangles of every piece of furniture of one kind.
@@ -270,16 +239,8 @@ func _corners(rect: Rect2, color: Color) -> void:
 	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 		var at: Vector2 = (rect.position + rect.size * corner).round()
 		# frames: top left, top right, bottom left, bottom right
-		if Art.blit(self, "markers/corners", at - Vector2.ONE - corner * length,
-				int(corner.x + corner.y * 2.0), color):
-			continue
-		var way: Vector2 = Vector2.ONE - corner * 2.0
-		var flat := Rect2(at, Vector2(length, 2) * way).abs()
-		var tall := Rect2(at, Vector2(2, length) * way).abs()
-		draw_rect(flat.grow(1), OUTLINE)
-		draw_rect(tall.grow(1), OUTLINE)
-		draw_rect(flat, color)
-		draw_rect(tall, color)
+		Art.blit(self, "markers/corners", at - Vector2.ONE - corner * length,
+			int(corner.x + corner.y * 2.0), color)
 
 
 ## A thick pulsing arrow with a dark and a white rim, so that it reads on every floor.
@@ -291,21 +252,3 @@ func _arrow(tip: Vector2, way: Vector2, pulse: float) -> void:
 		var directions: int = picture.frames / 3
 		var turn := posmod(roundi(way.angle() / TAU * directions), directions)
 		picture.draw(self, tip.round(), turn * 3 + clampi(roundi(pulse * 2.0), 0, 2))
-		return
-	var size := 0.92 + 0.22 * pulse
-	var side := way.orthogonal()
-	var shape := PackedVector2Array()
-	for point: Vector2 in ARROW_SHAPE:
-		shape.append(tip + (way * point.x + side * point.y) * size)
-	var ring := shape.duplicate()
-	ring.append(shape[0])
-	for corner in shape:   # round the joints of the dark rim
-		draw_circle(corner, 4.0, OUTLINE)
-	draw_polyline(ring, OUTLINE, 8.0)
-	draw_polyline(ring, Color.WHITE, 3.5)
-	# the fill as two convex pieces: the outline as one polygon fails to triangulate at some
-	# angles (its collinear points), and then the arrow is drawn empty
-	var fill := ARROW.lerp(ARROW_HOT, pulse)
-	draw_colored_polygon(PackedVector2Array([shape[0], shape[1], shape[6]]), fill)
-	var back := way * 1.5 * size   # the shaft reaches a little into the head: no seam
-	draw_colored_polygon(PackedVector2Array([shape[2] + back, shape[3], shape[4], shape[5] + back]), fill)

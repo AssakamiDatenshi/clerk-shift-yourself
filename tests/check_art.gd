@@ -4,7 +4,8 @@ extends Node
 ## no file of the project is touched). Windowed with a folder after "--": also saves shots of
 ## the office with the PNG art.
 ## godot --headless --path . res://tests/check_art.tscn --quit-after 20000
-## Add --art-log to print "ART MISSING <path>" for every picture still drawn by code.
+## A few "ART MISSING" errors in its output are expected: it asks for pictures that are not
+## there on purpose (check_nothing, check_piece, glass of a ninth floor, a hidden head layer).
 
 const CharacterArt := preload("res://scripts/character_art.gd")
 const TileLoader := preload("res://scripts/tile_loader.gd")
@@ -28,9 +29,10 @@ func _ready() -> void:
 	_check_files("res://assets/sprites")
 	_check_hero()
 	_check_tiles()
+	_check_missing()
 	await _check_drawing()
 	_forget()
-	var args := Array(OS.get_cmdline_user_args()).filter(func(item): return item != "--art-log")
+	var args := OS.get_cmdline_user_args()
 	if not args.is_empty() and DisplayServer.get_name() != "headless":
 		await _shots(str(args[0]))
 	for path in FILES:
@@ -120,7 +122,8 @@ func _check_hero() -> void:
 		check(image.get_pixel(3, 6) == Color.GREEN and image.get_pixel(3, 5).a == 0.0, "the tired head hangs")
 	_fakes.append(base % ["head_tired", "walk_down"])
 	Art._cache[base % ["head_tired", "walk_down"]] = null    # as if this layer had no picture
-	check(CharacterArt.hero_strip(look, "walk_down").is_empty(), "a missing layer leaves the placeholder")
+	check(CharacterArt.hero_strip(look, "walk_down").is_empty(), "a missing layer gives no animation")
+	check(Art._reported.has(base % ["head_tired", "walk_down"]), "a missing layer is reported")
 	look["mannequin"] = true
 	check(CharacterArt.layers(look).size() == 1, "the dummy is the suit alone")
 
@@ -137,6 +140,14 @@ func _check_tiles() -> void:
 	check(found != null and found.name == "tiles/glass_2/m3" and found.size == Vector2(32, 32), "floor and join first")
 	found = TileLoader.find("glass", 7, 3)   # a floor that has no picture of its own
 	check(found != null and found.name == "tiles/glass", "one picture for every floor and join")
+
+
+## A picture that is not there: an error, once, and a magenta mark instead.
+func _check_missing() -> void:
+	var wanted := "ui/check_nothing"
+	check(Art.sprite(wanted) == null and Art._reported.has(wanted), "a missing picture is reported")
+	check(Art.need(wanted) == Art.error_texture(), "a missing picture is marked")
+	check(Art.error_texture().get_image().get_pixel(0, 0) == Color.MAGENTA, "the mark is magenta")
 
 
 ## The nine-patches, the tinted icon and a watch assembled from pieces are drawn once.

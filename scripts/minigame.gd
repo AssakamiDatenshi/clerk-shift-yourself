@@ -20,7 +20,6 @@ const ACTIVITIES := {
 const KEYS := ["move_left", "move_up", "move_right", "move_down", "action"]
 const PANEL := Rect2(50, 56, 380, 258)
 const GOOD := Color("7dff9a")
-const BAD := Color("ff4d4d")
 const ANSWER_SECONDS := 0.35
 
 signal finished(success: bool)
@@ -163,23 +162,20 @@ func tremble() -> float:
 
 
 func _draw() -> void:
-	if not Art.blit(self, "activities/window", PANEL.position):
-		draw_rect(PANEL, Color(0.07, 0.07, 0.11, 0.96))
+	Art.blit(self, "activities/window", PANEL.position)
 	var border := UI.ACCENT.darkened(0.35)
 	if flash > 0.0:
 		border = Color.GREEN if flash_good else Color.RED
 		if Effects.on("flash"):
 			draw_rect(PANEL, Color(border, 0.7 * flash))
-	if not Art.blit(self, "activities/window_frame", PANEL.position, 0, border):
-		draw_rect(PANEL, border, false, 2.0)
+	Art.blit(self, "activities/window_frame", PANEL.position, 0, border)
 	_draw_deadline()
 	_draw_progress()
 	game.draw()
 	if answer_time > 0.0:
 		_draw_verdict(Vector2(402, 68), flash_good)
 	for spark in sparks:
-		if not Art.blit(self, "fx/spark", spark["pos"].round(), 0, spark["color"]):
-			draw_rect(Rect2(spark["pos"].round(), Vector2(3, 3)), spark["color"])
+		Art.blit(self, "fx/spark", spark["pos"].round(), 0, spark["color"])
 
 
 ## The deadline of the task runs along the top of the window; it blinks when it is short.
@@ -187,45 +183,31 @@ func _draw_deadline() -> void:
 	if not task.has("time_left"):
 		return
 	var part := clampf(float(task["time_left"]) / float(task["time"]), 0.0, 1.0)
-	var color := GOOD
 	var frame := 0   # of deadline_fill: enough, blinking, short
 	if part <= 0.35:
 		var blink := Effects.on("ui_animations") and int(Time.get_ticks_msec() / 200) % 2 == 0
-		color = Color("ffe45c") if blink else BAD
 		frame = 1 if blink else 2
 	var at := PANEL.position + Vector2(4, 4)
-	if not Art.blit(self, "activities/deadline_back", at):
-		draw_rect(Rect2(at, Vector2(PANEL.size.x - 8, 4)), Color(0.2, 0.2, 0.28))
+	Art.blit(self, "activities/deadline_back", at)
 	var left := Rect2(at, Vector2(roundf((PANEL.size.x - 8) * part), 4))
-	if not Art.patch(self, "activities/deadline_fill", left, frame):
-		draw_rect(left, color)
+	Art.patch(self, "activities/deadline_fill", left, frame)
 
 
 ## One piece per step; the steps just lost blink red.
 func _draw_progress() -> void:
 	var width := 300.0 / total
 	for i in game.total:
-		var color := Color(0.2, 0.2, 0.28)
 		var frame := 0   # of the step picture: to do, done, just answered, lost
 		if i < game.count:
-			color = Color("2f9e55")
 			frame = 1
 			if i == game.count - 1 and answer_time > 0.0:
-				color = GOOD if flash_good else BAD
 				frame = 2 if flash_good else 3
 		elif i < game.count + lost and answer_time > 0.0:
-			color = BAD
 			frame = 3
 		var piece := Rect2(90 + roundf(i * width), 94, maxf(1.0, roundf(width) - 2), 5)
-		if not Art.patch(self, "activities/step", piece, frame):
-			draw_rect(piece, color)
+		Art.patch(self, "activities/step", piece, frame)
 
 
 ## A large tick or cross in the corner of the panel.
 func _draw_verdict(at: Vector2, success: bool) -> void:
-	if Art.blit(self, "activities/verdict", at, 0 if success else 1):
-		return
-	var blocks: Array = [[0, 3], [1, 4], [2, 5], [3, 4], [4, 3], [5, 2], [6, 1]] if success \
-		else [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [6, 0], [5, 1], [4, 2], [2, 4], [1, 5], [0, 6]]
-	for block in blocks:
-		draw_rect(Rect2(at + Vector2(block[0], block[1]) * 3.0, Vector2(4, 4)), GOOD if success else BAD)
+	Art.blit(self, "activities/verdict", at, 0 if success else 1)

@@ -43,13 +43,13 @@ func setup(parent: Node, pool: int, traffic_of: RefCounted, seed_value: int = 0)
 		_looks.append(_look(i))
 	for kind in ["hat", "cap", "bag", "backpack"]:
 		var picture: RefCounted = Art.sprite("street/extra_" + kind)
-		_extras[kind] = picture.frame_texture() if picture else _paint_extra(kind)
+		_extras[kind] = picture.frame_texture() if picture else Art.error_texture()
 	for i in pool:
 		people.append(_new_person(parent, i % LOOKS))
 	limit = pool
 
 
-## A passer-by: the shapes of the staff painter with street colours. The same every evening.
+## A passer-by: a staff look in street colours. The same every evening.
 ## PNG: characters/passerby_<n>/<animation>.png or characters/passerby.png.
 func _look(index: int) -> Dictionary:
 	var type: String = TYPES[index % TYPES.size()]
@@ -63,33 +63,6 @@ func _look(index: int) -> Dictionary:
 		look["car"] = 2    # carries a briefcase
 	look["sprites"] = ["passerby_%d" % index, "passerby"]
 	return look
-
-
-## PNG: street/extra_<kind>.png, otherwise painted here.
-func _paint_extra(kind: String) -> ImageTexture:
-	var image := Image.create_empty(16, 10, false, Image.FORMAT_RGBA8)
-	var ink := Color("17121f")
-	match kind:
-		"hat":
-			image.fill_rect(Rect2i(1, 5, 14, 3), ink)
-			image.fill_rect(Rect2i(4, 1, 8, 6), ink)
-			image.fill_rect(Rect2i(5, 2, 6, 4), Color("6a5040"))
-			image.fill_rect(Rect2i(2, 6, 12, 1), Color("8a6a50"))
-			image.fill_rect(Rect2i(5, 4, 6, 1), Color("e0b040"))
-		"cap":
-			image.fill_rect(Rect2i(3, 3, 10, 5), ink)
-			image.fill_rect(Rect2i(4, 4, 8, 3), Color("e8455a"))
-			image.fill_rect(Rect2i(0, 6, 6, 2), Color("a82a3c"))
-		"bag":
-			image.fill_rect(Rect2i(4, 2, 8, 8), ink)
-			image.fill_rect(Rect2i(5, 3, 6, 6), Color("e8d8b0"))
-			image.fill_rect(Rect2i(6, 0, 4, 1), ink)
-			image.fill_rect(Rect2i(6, 5, 4, 2), Color("e0407a"))
-		_:
-			image.fill_rect(Rect2i(4, 0, 7, 10), ink)
-			image.fill_rect(Rect2i(5, 1, 5, 8), Color("2f9e8a"))
-			image.fill_rect(Rect2i(5, 5, 5, 1), Color("17504a"))
-	return ImageTexture.create_from_image(image)
 
 
 func _new_person(parent: Node, look: int) -> Dictionary:

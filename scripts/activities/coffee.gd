@@ -88,42 +88,28 @@ func hint() -> String:
 
 func draw() -> void:
 	# the machine above the cup
-	if not pic("coffee_set", Vector2(178, 120)):
-		box(Rect2(180, 122, 120, 14), Color("55524a"))
-		box(Rect2(232, 136, 16, 8), Color("9b988c"))
-		box(Rect2(CUP.end.x, CUP.position.y + 24, 18, 8), PAPER)
-		box(Rect2(CUP.end.x + 10, CUP.position.y + 24, 8, 44), PAPER)
-		box(Rect2(CUP.end.x, CUP.position.y + 60, 18, 8), PAPER)
-		box(CUP.grow(4), PAPER)
-		box(CUP, Color("2a2a34"))
+	pic("coffee_set", Vector2(178, 120))
 	var coffee := roundf(CUP.size.y * fill)
 	var drink := Rect2(CUP.position.x, CUP.end.y - coffee, CUP.size.x, coffee)
-	if not patch("coffee_liquid", drink):
-		box(drink, Color("6b3f22"))
+	patch("coffee_liquid", drink)
 	var foam := Rect2(drink.position, Vector2(CUP.size.x, minf(4.0, coffee)))
-	if not patch("coffee_foam", foam):
-		box(foam, Color("a9713f"))
+	patch("coffee_foam", foam)
 	if pouring:
 		var stream := Rect2(237, 144, 6, CUP.end.y - coffee - 144)
-		if not patch("coffee_pour", stream):
-			box(stream, Color("6b3f22"))
+		patch("coffee_pour", stream)
 	pic("coffee_glass", CUP.position)
 	# the green band where the coffee should end
 	var band := Rect2(CUP.position.x - 22, CUP.end.y - CUP.size.y * (line + zone() / 2.0), CUP.size.x + 22,
 		CUP.size.y * zone())
-	if not patch("coffee_band", band):
-		box(band, Color(0.2, 0.9, 0.4, 0.28))
+	patch("coffee_band", band)
 	var aim := Rect2(band.position.x, CUP.end.y - roundf(CUP.size.y * line), band.size.x, 2)
-	if not patch("coffee_line", aim):
-		box(aim, GOOD)
+	patch("coffee_line", aim)
 	if phase == "sugar":
 		text(Vector2(318, 160), Texts.t("work.game.coffee.sugar"), 96, GOLD)
 		text(Vector2(318, 190), "%d / %d" % [sugar, wanted], 96, GOOD if sugar == wanted else TEXT, 15)
 		for i in sugar:
 			var cube := Vector2(325 + (i % 5) * 17, 202)
-			if not pic("coffee_cube", cube):
-				box(Rect2(cube, Vector2(12, 12)), Color.WHITE)
-				box(Rect2(cube + Vector2(0, 10), Vector2(12, 2)), INK)
+			pic("coffee_cube", cube)
 		key_cap(Vector2(130, 178), ARROWS["move_up"])
 		key_cap(Vector2(130, 208), ARROWS["move_down"])
 	else:

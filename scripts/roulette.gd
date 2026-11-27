@@ -4,7 +4,6 @@ extends Control
 
 const UI := preload("res://scripts/ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
-const Icons := preload("res://scripts/icons.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
 const Logic := preload("res://scripts/roulette_logic.gd")
@@ -77,22 +76,7 @@ func _show_letter() -> void:
 
 
 func _draw_paper(ci: CanvasItem) -> void:
-	if Art.blit(ci, "screens/letter_paper", PAPER.position):
-		return
-	ci.draw_rect(Rect2(PAPER.position + Vector2(6, 8), PAPER.size), Color(0, 0, 0, 0.45))
-	ci.draw_rect(PAPER.grow(1), UITheme.OUTLINE)
-	ci.draw_rect(PAPER, UITheme.PAPER)
-	ci.draw_rect(Rect2(PAPER.position + Vector2(0, 14), Vector2(PAPER.size.x, 8)), Color("b8243c"))
-	ci.draw_rect(Rect2(PAPER.position + Vector2(0, 24), Vector2(PAPER.size.x, 2)), Color("e0a526"))
-	for i in 7:  # ruled lines
-		ci.draw_rect(Rect2(PAPER.position + Vector2(30, 80 + i * 13), Vector2(PAPER.size.x - 60, 1)),
-			Color(0.35, 0.3, 0.5, 0.14))
-	Icons.draw(ci, "mail", PAPER.position + Vector2(PAPER.size.x - 58, 36), Color("b8243c"), 3, false)
-	# the red stamp of the office
-	var stamp := PAPER.position + Vector2(PAPER.size.x - 72, 168)
-	ci.draw_arc(stamp, 30, 0.0, TAU, 40, Color("b8243c", 0.8), 2.0)
-	ci.draw_arc(stamp, 23, 0.0, TAU, 32, Color("b8243c", 0.6), 1.0)
-	Icons.draw(ci, "star", stamp - Vector2(13, 13), Color("b8243c", 0.8), 3, false)
+	Art.blit(ci, "screens/letter_paper", PAPER.position)
 
 
 ## The second page: the wheel and what its sectors mean.
@@ -224,14 +208,10 @@ func _restart() -> void:
 
 ## The dark desk behind the letter and the wheel.
 func _draw_backdrop() -> void:
-	if not Art.blit(self, "screens/desk", Vector2.ZERO):
-		draw_rect(Rect2(0, 0, 640, 360), Color("150b22"))
-		for i in 9:
-			draw_rect(Rect2(0, 200 + i * 18, 640, 1 + i / 3), Color(1.0, 0.3, 0.55, 0.05 + i * 0.008))
+	Art.blit(self, "screens/desk", Vector2.ZERO)
 	var light := Vector2(320, 170) if not at_wheel else CENTER
-	if Effects.on("lights") and not Art.blit(self, "screens/desk_light", light):
-		for ring in 5:
-			draw_circle(light, 190 - ring * 30, Color(0.6, 0.35, 0.8, 0.035))
+	if Effects.on("lights"):
+		Art.blit(self, "screens/desk_light", light)
 
 
 func _draw() -> void:
@@ -245,12 +225,9 @@ func _draw() -> void:
 		if outcome in ["demote", "fire"]:
 			shake = Vector2(sin(flash * 70.0), cos(flash * 55.0)) * flash * 7.0
 	draw_set_transform(shake.round())
-	if Effects.on("lights") and not Art.blit(self, "screens/wheel_glow", CENTER):
-		for ring in 4:
-			draw_circle(CENTER, RADIUS + 22 - ring * 4, Color(1.0, 0.4, 0.5, 0.045))
-	if not Art.blit(self, "screens/wheel_back", CENTER):
-		draw_circle(CENTER + Vector2(3, 5), RADIUS + 13, Color(0, 0, 0, 0.45))
-		draw_circle(CENTER, RADIUS + 13, Color("3a2440"))
+	if Effects.on("lights"):
+		Art.blit(self, "screens/wheel_glow", CENTER)
+	Art.blit(self, "screens/wheel_back", CENTER)
 	for sector in Logic.SECTORS:
 		var sweep: float = share[sector] * TAU
 		if sweep < 0.001:
@@ -270,21 +247,14 @@ func _draw() -> void:
 			var middle := CENTER + Vector2.from_angle(start + sweep / 2.0) * RADIUS * 0.62
 			Art.draw_text(self, middle + Vector2(-60, 4), Texts.t("roulette.sectors." + sector), 120, Color.WHITE)
 		start += sweep
-	if not Art.blit(self, "screens/wheel_rim", CENTER):
-		draw_arc(CENTER, RADIUS, 0.0, TAU, 64, Color("f4f1e4"), 3.0)
+	Art.blit(self, "screens/wheel_rim", CENTER)
 	for i in 24:  # lamps running round the rim
 		var lit := Effects.on("ui_animations") \
 			and (i + int(clock * (14.0 if time >= 0.0 and time < SPIN_SECONDS else 4.0))) % 3 == 0
 		var lamp := CENTER + Vector2.from_angle(i * TAU / 24.0) * (RADIUS + 8)
-		if not Art.blit(self, "screens/wheel_lamp", lamp.round(), 1 if lit else 0):
-			draw_circle(lamp, 3, Color("fff2a0") if lit else Color("8a6438"))
-	if not Art.blit(self, "screens/wheel_hub", CENTER):
-		draw_circle(CENTER, 11, Color("f4f1e4"))
-		Icons.draw(self, "star", CENTER - Vector2(4, 4), Color("d59a1e"), 1, false)
+		Art.blit(self, "screens/wheel_lamp", lamp.round(), 1 if lit else 0)
+	Art.blit(self, "screens/wheel_hub", CENTER)
 	var tip := CENTER + Vector2(0, -RADIUS + 10)
 	var kick := wobble * 6.0 if Effects.on("ui_animations") else 0.0
-	if not Art.blit(self, "screens/wheel_pointer", tip, clampi(roundi(kick / 3.0), 0, 2)):
-		var arrow := PackedVector2Array([tip, tip + Vector2(-10 - kick, -24), tip + Vector2(10 - kick, -24)])
-		draw_colored_polygon(arrow, Color.WHITE)
-		draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[0]]), UITheme.OUTLINE, 1.0)
+	Art.blit(self, "screens/wheel_pointer", tip, clampi(roundi(kick / 3.0), 0, 2))
 	draw_set_transform(Vector2.ZERO)

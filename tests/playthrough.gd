@@ -299,6 +299,7 @@ func _to_top_floor() -> bool:
 	GameState.run["rep"] = GameState.threshold(4) + 50
 	GameState.run["money"] = 2000
 	GameState.run["day"] = 2
+	GameState.run["letter"] = {}   # a pending letter would lead to the wheel
 	SaveManager.save_run()
 	GameState.go("menu")
 	await _wait(0.8)

@@ -109,8 +109,7 @@ func _clock(minutes: int) -> String:
 
 func _draw() -> void:
 	var colors := UITheme.colors()
-	if not Art.blit(self, "screens/promotion_" + UITheme.theme_name(), Vector2.ZERO):
-		draw_rect(Rect2(0, 0, 640, 360), colors["bg2"])
+	Art.blit(self, "screens/promotion_" + UITheme.theme_name(), Vector2.ZERO)
 	var center := Vector2(320, 28)
 	var turn := time * 0.25 if Effects.on("ui_animations") else 0.0
 	var ray: RefCounted = Art.sprite("screens/promotion_ray")
@@ -119,17 +118,13 @@ func _draw() -> void:
 		if ray:
 			draw_set_transform(center, angle)
 			ray.draw(self, Vector2.ZERO, 0, Color(colors["accent"], 0.08))
-		else:
-			draw_colored_polygon(PackedVector2Array([center, center + Vector2.from_angle(angle) * 460,
-				center + Vector2.from_angle(angle + 0.16) * 460]), Color(colors["accent"], 0.08))
 	draw_set_transform(Vector2.ZERO)
 	UITheme.stripes(self, Rect2(24, 20, 130, 10))
 	UITheme.stripes(self, Rect2(486, 20, 130, 10))
 	# the new look walks onto the stage
 	var arrived := minf(1.0, time / 1.2)
 	var hero_x := lerpf(-70.0, 20.0, arrived)
-	if not Art.blit(self, "screens/promotion_stage", Vector2(4, 244)):
-		draw_rect(Rect2(14, 252, 76, 6), Color(0, 0, 0, 0.35))
+	Art.blit(self, "screens/promotion_stage", Vector2(4, 244))
 	draw_set_transform(Vector2(hero_x, 190).round(), 0.0, Vector2(2, 2))
 	Art.draw_character(self, Vector2.ZERO, Art.hero_look(), "walk_right" if arrived < 1.0 else "talk", int(time * 6.0))
 	draw_set_transform(Vector2.ZERO)
@@ -144,8 +139,7 @@ func _draw_confetti(ci: CanvasItem) -> void:
 			if x > 90 and x < 634 and y > 0:
 				continue  # keep the text readable
 			var turn := absf(sin(time * 5.0 + i))
-			if not Art.blit(ci, "fx/confetti", Vector2(roundf(x), roundf(y)), 6 - clampi(roundi(6.0 * turn), 1, 6),
-					colors[i % colors.size()]):
-				ci.draw_rect(Rect2(roundf(x), roundf(y), maxf(1.0, 6.0 * turn), 7), colors[i % colors.size()])
+			Art.blit(ci, "fx/confetti", Vector2(roundf(x), roundf(y)), 6 - clampi(roundi(6.0 * turn), 1, 6),
+				colors[i % colors.size()])
 	if Effects.on("transitions") and time < 0.5:
 		ci.draw_rect(Rect2(0, 0, 640, 360), Color(1, 0.95, 0.8, 0.85 * (1.0 - time / 0.5)))

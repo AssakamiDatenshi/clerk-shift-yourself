@@ -390,9 +390,7 @@ func _axe() -> void:
 
 ## The hand on the handle, in the sleeve and the skin of the hero.
 func _hand() -> ImageTexture:
-	var picture := Art.texture("cutscene/axe_hand")
-	if not picture:
-		return null
+	var picture := Art.need("cutscene/axe_hand")
 	return ImageTexture.create_from_image(_portraits.hand(_looks["hero"], picture.get_image()))
 
 
@@ -444,10 +442,10 @@ func _shadow(body: String, at: Vector2) -> Sprite2D:
 	return sprite
 
 
-func _shadow_texture(who: String, body: String) -> ImageTexture:
-	var art = Art.find("cutscene/" + body)
+func _shadow_texture(who: String, body: String) -> Texture2D:
+	var art = Art.sprite("cutscene/" + body)
 	if not art:
-		return null
+		return Art.error_texture()
 	var image: Image = art.texture.get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	var place := Rect2i(art.slice("head"))
@@ -496,7 +494,7 @@ func _strike() -> void:
 
 func _splat(parent: Node, number: int, centre: Vector2, times: float) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = Art.texture("cutscene/splat/s%d" % (number % 4))
+	sprite.texture = Art.need("cutscene/splat/s%d" % (number % 4))
 	sprite.position = centre
 	sprite.scale = Vector2(times, times)
 	sprite.add_to_group(BLOOD_GROUP)
@@ -658,7 +656,7 @@ func _rect(parent: Node, area: Rect2, color: Color) -> ColorRect:
 
 func _sprite(parent: Node, picture: String, at: Vector2 = Vector2.ZERO, times: float = 1.0) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = Art.texture("cutscene/" + picture)
+	sprite.texture = Art.need("cutscene/" + picture)
 	sprite.centered = false
 	sprite.position = at
 	sprite.scale = Vector2(times, times)
@@ -710,7 +708,7 @@ func _rain(parent: Node) -> void:
 ## Steam from a grate in the ground.
 func _steam(parent: Node, at: Vector2) -> void:
 	var steam := _particles(parent, at, int(settings["particles"]["steam"]), 2.4)
-	steam.texture = Art.texture("cutscene/puff")
+	steam.texture = Art.need("cutscene/puff")
 	steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	steam.emission_rect_extents = Vector2(11, 1)
 	steam.direction = Vector2(-0.15, -1)

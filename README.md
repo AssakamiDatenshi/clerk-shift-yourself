@@ -33,6 +33,38 @@
 Репутация даёт повышения, но без нужных костюма и часов она упирается в замок. Не пропускай обед,
 следи за ворами, три выговора — увольнение.
 
+## Как поправить картинку
+Вся графика нарисована в Aseprite. У каждой картинки есть исходник `art_src\<папка>\<имя>.aseprite`,
+а игра берёт PNG из `assets\sprites\` (значок — из `assets\icon\`). PNG и лежащие рядом `*.json`
+руками не правь: их перезаписывает экспорт.
+
+1. Найди исходник по таблице в [ASSETS.md](ASSETS.md) («Инвентаризация арта»). У каждого PNG в
+   соседнем `.json` поле `src` тоже называет его исходник.
+2. Открой файл двойным щелчком или из Aseprite: **File → Open**.
+3. Поправь. Слои: `shadow`, `color`, `shade`, `outline`, `light`. Группы `@1` … `@5` — этажи
+   (в интерфейсе ещё `@menu`), теги — анимации и варианты, slices (`origin`, `foot`, `patch` и
+   другие) говорят игре, куда ставить картинку. Не меняй размер кадра, имена тегов и slices.
+   Слой с именем на `_` и скрытый слой в PNG не попадают.
+4. Сохрани (**Ctrl+S**) и экспортируй из PowerShell в папке проекта:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\export_all.ps1
+```
+
+Один файл или папку — быстрее: `... -File tools\export_all.ps1 -Only tiles/plant`. Если скрипт не
+находит Aseprite, укажи путь: `-Aseprite "D:\steam\steamapps\common\Aseprite\Aseprite.exe"`.
+В конце должно быть `EXPORT OK`.
+
+5. Запусти игру из исходников: свежий PNG виден сразу. Новым файлам нужен импорт
+   (`... Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`), а `Clerk.exe` надо
+   собрать заново.
+
+Исходники впервые нарисованы скриптами `toolsseprite\make_*.lua`
+(`toolsseprite\generate.ps1 -Name <имя>`). Готовый `.aseprite` они **никогда не
+перезаписывают без `-Force`**, поэтому твои правки в безопасности; с `-Force` правки в выбранных
+файлах пропадут. Если нужной картинки нет, игра пишет ошибку `ART MISSING <путь>` и показывает
+розовый квадрат. Подробно — [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md).
+
 ## Настройки
 Меню **Настройки** (в главном меню, в паузе офиса и на улице):
 
@@ -72,11 +104,11 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 ```
 
 ```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn --quit-after 1000000
+& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn --fixed-fps 30 --quit-after 2000000
 ```
 
 ```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/debug_run.tscn --quit-after 20000000
+& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/debug_run.tscn --fixed-fps 60 --quit-after 200000
 ```
 
 Первая проверяет части игры, вторая проходит игру от меню до финала, третья — путь через
@@ -86,4 +118,4 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 ## Документы
 - [PROGRESS.md](PROGRESS.md) — что сделано и что проверить.
 - [QUESTIONS.md](QUESTIONS.md) — спорные решения.
-- [ASSETS.md](ASSETS.md) — имена файлов для замены графики и звука.
+- [ASSETS.md](ASSETS.md) — список арта с размерами и имена звуков для замены.

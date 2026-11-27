@@ -4,7 +4,7 @@ extends Node2D
 
 const TileNode := preload("res://scripts/tile_node.gd")
 const Layout := preload("res://scripts/layout.gd")
-const TileArt := preload("res://scripts/tile_art.gd")
+const TileLoader := preload("res://scripts/tile_loader.gd")
 const ActorView := preload("res://scripts/actor_view.gd")
 const Lighting := preload("res://scripts/lighting.gd")
 const Papers := preload("res://scripts/papers.gd")
@@ -31,12 +31,13 @@ const CEILING := ["1", "2", "3", "4", "5"]             # hang over people's head
 const CLUTTER := ["B", "G", "J", "C", "Q", "X", "S"]   # litter on the floor, a heavy detail
 const CEILING_ALPHA := 0.92
 const CEILING_NEAR := 40.0   # a fixture fades when the hero walks under it
-# the walls of a room look according to what covers its floor (see tile_art.gd STYLE_*)
+# the walls of a room look according to what covers its floor: the tag "s<style>" of the
+# wall PNG (0 usual, 1 tiled, 2 brick, 3 wood, 4 accent, 5 light)
 const WALL_STYLES := {"tiles": 1, "kitchen": 1, "concrete": 2, "herringbone": 3, "parquet": 3,
 	"meeting_carpet": 4, "marble": 5}
 const BIG_DECOR := ["R", "H", "L", "W", "I", "V"]  # painted first, small things lie on top of them
-const SIDES := [[Vector2i.UP, TileArt.UP], [Vector2i.DOWN, TileArt.DOWN], [Vector2i.LEFT, TileArt.LEFT],
-	[Vector2i.RIGHT, TileArt.RIGHT]]
+const SIDES := [[Vector2i.UP, TileLoader.UP], [Vector2i.DOWN, TileLoader.DOWN],
+	[Vector2i.LEFT, TileLoader.LEFT], [Vector2i.RIGHT, TileLoader.RIGHT]]
 const RUG_FROM_LEVEL := 3    # carpets get a golden border from the director's floor
 
 var office: Node
@@ -171,7 +172,7 @@ func _joined(map: RefCounted, cell: Vector2i, tile: String) -> int:
 		var object: String = map.objects.get(other, "")
 		var joins := object == tile
 		if tile == "glass":  # a partition also runs into a wall above or beside it
-			joins = joins or (map.is_wall(other) and side[1] != TileArt.DOWN and other.y < map.height)
+			joins = joins or (map.is_wall(other) and side[1] != TileLoader.DOWN and other.y < map.height)
 		elif tile == "roof_edge":  # here the mask says on which sides the roof lies
 			joins = other.y < map.height and other.x >= 0 and other.x < map.width and other.y >= 0 \
 				and object != "roof_edge" and not map.is_wall(other)
@@ -317,20 +318,11 @@ func _draw_cup(ci: CanvasItem) -> void:
 	var at: Vector2 = (player.pos + Vector2(side, -3)).round()
 	var level: int = office.level
 	var left: bool = player.dir == Art.DIR_LEFT
-	if not Art.blit(ci, "fx/cup_%d" % (level + 1), at, 1 if left else 0):
-		var handle := -3.0 if left else 7.0
-		ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(8, 9)), Color(0.07, 0.05, 0.1))
-		ci.draw_rect(Rect2(at + Vector2(handle - 1.0, 1), Vector2(4, 5)), Color(0.07, 0.05, 0.1))
-		ci.draw_rect(Rect2(at + Vector2(handle, 2), Vector2(2, 3)), Art.color(level, "paper"))
-		ci.draw_rect(Rect2(at, Vector2(6, 7)), Art.color(level, "paper"))
-		ci.draw_rect(Rect2(at + Vector2(0, 2), Vector2(6, 2)), Art.color(level, "mug"))
-		ci.draw_rect(Rect2(at + Vector2(1, 0), Vector2(4, 1)), Color("5a3418"))
+	Art.blit(ci, "fx/cup_%d" % (level + 1), at, 1 if left else 0)
 	for i in 2:
 		var rise := fmod(office.time * 8.0 + i * 3.0, 6.0)
 		var puff := at + Vector2(1 + i * 3, roundf(-3.0 - rise))
-		var thin := Color(1, 1, 1, 0.7 - rise * 0.1)
-		if not Art.blit(ci, "fx/steam_cup", puff, 0, thin):
-			ci.draw_rect(Rect2(puff, Vector2(1, 2)), thin)
+		Art.blit(ci, "fx/steam_cup", puff, 0, Color(1, 1, 1, 0.7 - rise * 0.1))
 
 
 ## Taking papers can be seen while walking too: sheets fly into the hero's hands and a paper
@@ -357,26 +349,16 @@ func _draw_grab(ci: CanvasItem) -> void:
 	_sheet(ci, top + Vector2(-2, 2), level, alpha)
 	_sheet(ci, top, level, alpha)
 	var plus := Color(Art.color(level, "window_warm"), alpha)
-	if not Art.blit(ci, "fx/plus_%d" % (level + 1), top + Vector2(10, -1), 0, Color(1, 1, 1, alpha)):
-		ci.draw_rect(Rect2(top + Vector2(10, -1), Vector2(7, 7)), Color(0.07, 0.05, 0.1, alpha))
-		ci.draw_rect(Rect2(top + Vector2(11, 2), Vector2(5, 1)), plus)
-		ci.draw_rect(Rect2(top + Vector2(13, 0), Vector2(1, 5)), plus)
+	Art.blit(ci, "fx/plus_%d" % (level + 1), top + Vector2(10, -1), 0, Color(1, 1, 1, alpha))
 	if Effects.on("particles") and done > 0.35 and done < 0.7:  # a flash as they land
 		var reach := roundf(8.0 + (done - 0.35) * 40.0)
 		for way in [Vector2(-1, 0), Vector2(1, 0), Vector2(-0.7, -0.7), Vector2(0.7, -0.7)]:
 			var from: Vector2 = (feet + Vector2(0, -11) + way * reach).round()
-			if not Art.blit(ci, "fx/spark", from - Vector2(1, 1), 0, plus):
-				ci.draw_rect(Rect2(from - Vector2(1, 1), Vector2(3, 3)), plus)
+			Art.blit(ci, "fx/spark", from - Vector2(1, 1), 0, plus)
 
 
 func _sheet(ci: CanvasItem, at: Vector2, level: int, alpha: float) -> void:
-	if Art.blit(ci, "fx/grab_sheet_%d" % (level + 1), at, 0, Color(1, 1, 1, alpha)):
-		return
-	ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(12, 14)), Color(0.07, 0.05, 0.1, alpha))
-	ci.draw_rect(Rect2(at, Vector2(10, 12)), Color(Art.color(level, "paper"), alpha))
-	for row in 3:
-		ci.draw_rect(Rect2(at + Vector2(2, 2 + row * 3), Vector2(6 - row, 1)),
-			Color(Art.color(level, "paper_ink"), alpha))
+	Art.blit(ci, "fx/grab_sheet_%d" % (level + 1), at, 0, Color(1, 1, 1, alpha))
 
 
 func _draw_bubbles(ci: CanvasItem) -> void:
@@ -384,12 +366,4 @@ func _draw_bubbles(ci: CanvasItem) -> void:
 		if employee.activity != "talk":
 			continue
 		var at: Vector2 = (employee.pos + Vector2(8, -30)).round()
-		if Art.blit(ci, "fx/bubble", at, int(office.time * 6.0) % 3):
-			continue
-		ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(18, 11)), Color("17121f"))
-		ci.draw_rect(Rect2(at, Vector2(16, 9)), Color("fdfbf2"))
-		ci.draw_rect(Rect2(at + Vector2(2, 9), Vector2(3, 3)), Color("17121f"))
-		ci.draw_rect(Rect2(at + Vector2(3, 9), Vector2(1, 2)), Color("fdfbf2"))
-		for i in 3:
-			var up := 1.0 if int(office.time * 6.0) % 3 == i else 0.0
-			ci.draw_rect(Rect2(at + Vector2(3 + i * 4, 4 - up), Vector2(2, 2)), Color("4a3a66"))
+		Art.blit(ci, "fx/bubble", at, int(office.time * 6.0) % 3)

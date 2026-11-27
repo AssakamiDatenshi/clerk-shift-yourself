@@ -1,10 +1,10 @@
 extends RefCounted
 ## Close-up portraits of the scene in the alley. The layers are drawn in Aseprite
 ## (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put
-## together by the same look dictionary the small sprite is painted from (scripts/looks.gd),
+## together by the same look dictionary the small sprite follows (scripts/looks.gd),
 ## so skin, hair, glasses, clothes and small things always match.
 
-const Painter := preload("res://scripts/char_painter.gd")
+const WHITE := Color("f4f4f8")   # the shirt under a jacket
 const FOLDER := "cutscene/"
 const SIZE := Vector2i(128, 150)
 const HEAD_ROWS := 108   # the part of a portrait a shadow takes its head from
@@ -79,7 +79,7 @@ func compose(look: Dictionary, expression: String, rim: Color = Color(0, 0, 0, 0
 	out.resize(SIZE.x * SIZE.y * 4)
 	var female: bool = look.get("female", false)
 	var shirt: Color = look["shirt"]
-	var inner: Color = look.get("inner", Painter.WHITE)
+	var inner: Color = look.get("inner", WHITE)
 	var tie: Color = look.get("tie", Color(0, 0, 0, 0))
 	var colors := {"skin": look["skin"], "hair": look["hair"], "shirt": shirt,
 		"accent": look.get("accent", shirt.darkened(0.3)), "inner": inner, "tie": tie if tie.a > 0.0 else inner,
@@ -133,7 +133,8 @@ func _packed(color: Color) -> int:
 	return (color.r8 << 16) | (color.g8 << 8) | color.b8
 
 
-## The pixels of a layer, or an empty array if there is no such picture.
+## The pixels of a layer, or an empty array if there is no such picture. Only some hair
+## styles have a layer behind the head; every other layer must exist.
 func part(name: String) -> PackedByteArray:
 	if not _parts.has(name):
 		var data := PackedByteArray()
@@ -145,6 +146,8 @@ func part(name: String) -> PackedByteArray:
 			image.convert(Image.FORMAT_RGBA8)
 			if image.get_size() == SIZE:
 				data = image.get_data()
+		elif not name.begins_with("hair_back/"):
+			Art.missing(FOLDER + name)
 		_parts[name] = data
 	return _parts[name]
 

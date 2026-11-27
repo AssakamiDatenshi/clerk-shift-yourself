@@ -4,7 +4,7 @@
 -- The layers of the close-up faces (head, hair, eyes ... body, extra, axe_hand) are drawn in
 -- the key colours of data/cutscene.json and their shades; the game swaps them for the colours
 -- of the person (scripts/cutscene_portrait.gd). Their shapes follow the small sprites of
--- scripts/char_painter.gd: the same fourteen hair styles, five kinds of glasses, nine tops
+-- scripts/looks.gd: the same fourteen hair styles, five kinds of glasses, nine tops
 -- and nine suits. All of them are 128x150 and lie on top of each other.
 local A = dofile((debug.getinfo(1, "S").source:sub(2):match("^(.*[/\\])") or "") .. "lib/clerk.lua")
 

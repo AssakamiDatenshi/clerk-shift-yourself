@@ -63,14 +63,11 @@ func _build(title: String, body: String, options: Array) -> void:
 	DrawNode.make(self, func(ci: CanvasItem):
 		var box := Rect2(origin - Vector2(3, 3), Vector2(width + 6, height + 6))
 		UITheme.window(ci, box)
-		var colors := UITheme.colors()
 		var strip := Rect2(origin + Vector2(0, 3), Vector2(width, 18))
-		if not Art.patch(ci, "ui/title_bar_" + UITheme.theme_name(), strip):
-			ci.draw_rect(Rect2(strip.position, Vector2(width, 17)), colors["bg2"])
-			ci.draw_rect(Rect2(origin + Vector2(0, 20), Vector2(width, 1)), colors["accent"])
+		Art.patch(ci, "ui/title_bar_" + UITheme.theme_name(), strip)
 		UITheme.stripes(ci, Rect2(origin + Vector2(title_width + 22, 6), Vector2(width - title_width - 34, 10)))
 		ci.draw_rect(Rect2(origin + Vector2(8, height - FOOTER + 3), Vector2(width - 16, 1)),
-			Color(colors["accent"], 0.35)))
+			Color(UITheme.accent(), 0.35)))
 	UI.label(self, title, origin + Vector2(12, 6), Vector2(width - 24, 12), 11, UITheme.accent())
 	UI.label(self, body, origin + Vector2(12, HEADER + 1), Vector2(width - 24, body_height), 11)
 	var wrapped: Array = []

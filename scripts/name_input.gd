@@ -4,7 +4,6 @@ extends Control
 
 const UI := preload("res://scripts/ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
-const Icons := preload("res://scripts/icons.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const Backdrop := preload("res://scripts/title_backdrop.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
@@ -55,22 +54,16 @@ func _ready() -> void:
 	edit.add_theme_color_override("font_placeholder_color", Color("23518c", 0.35))
 	edit.add_theme_color_override("caret_color", Color("b8243c"))
 	edit.add_theme_color_override("selection_color", Color("ffd34d", 0.6))
-	var line := StyleBoxFlat.new()
-	line.bg_color = Color("fffaE6")
-	line.border_color = Color("b8243c")
-	line.border_width_bottom = 2
-	line.content_margin_left = 8
-	line.content_margin_right = 8
+	var style := StyleBoxTexture.new()
 	var picture: RefCounted = Art.sprite("screens/name_field")
-	var style: StyleBox = line
 	if picture:
-		var box := StyleBoxTexture.new()
-		box.texture = picture.texture
+		style.texture = picture.texture
 		for side in 4:  # left, top, right, bottom in both lists
-			box.set_texture_margin(side, picture.patch[side])
-		box.content_margin_left = 8
-		box.content_margin_right = 8
-		style = box
+			style.set_texture_margin(side, picture.patch[side])
+	else:
+		style.texture = Art.error_texture()
+	style.content_margin_left = 8
+	style.content_margin_right = 8
 	edit.add_theme_stylebox_override("normal", style)
 	edit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	page.add_child(edit)
@@ -110,49 +103,15 @@ func _typed(text: String) -> void:
 
 
 func _draw_form(ci: CanvasItem) -> void:
-	if Art.blit(ci, "screens/name_form", FORM.position):
-		return
-	ci.draw_rect(Rect2(FORM.position + Vector2(5, 7), FORM.size), Color(0, 0, 0, 0.45))
-	ci.draw_rect(FORM.grow(1), UITheme.OUTLINE)
-	ci.draw_rect(FORM, UITheme.PAPER)
-	ci.draw_rect(Rect2(FORM.position + Vector2(10, 8), Vector2(FORM.size.x - 20, 20)), Color("2b2450"))
-	ci.draw_rect(Rect2(FORM.position + Vector2(10, 29), Vector2(FORM.size.x - 20, 2)), Color("ff3ea5"))
-	for y in [185.0, 211.0]:
-		ci.draw_rect(Rect2(FORM.position.x + 108, y, FORM.size.x - 130, 1), Color("2b2238", 0.35))
-	# holes of the folder and a paper clip
-	for y in [100.0, 200.0]:
-		ci.draw_circle(Vector2(FORM.position.x + 9, y), 4, Color("1b1136"))
-	var clip := FORM.position + Vector2(FORM.size.x - 36, -7)
-	ci.draw_rect(Rect2(clip, Vector2(14, 26)), Color("9aa0b8"), false, 2.0)
-	ci.draw_rect(Rect2(clip + Vector2(4, 5), Vector2(6, 16)), Color("c9cede"), false, 1.0)
-	# a stamp waiting for its owner
-	var stamp := FORM.position + Vector2(FORM.size.x - 54, 190)
-	ci.draw_arc(stamp, 24, 0.0, TAU, 32, Color("b8243c", 0.5), 2.0)
-	Icons.draw(ci, "case", stamp - Vector2(13, 13), Color("b8243c", 0.55), 3, false)
+	Art.blit(ci, "screens/name_form", FORM.position)
 
 
 ## The pass on its cord, swinging a little.
 func _draw_badge(ci: CanvasItem) -> void:
 	var photo := Rect2(BADGE.position + Vector2(48, 40), Vector2(68, 80))
-	if Art.blit(ci, "screens/name_badge", BADGE.position):
-		Art.draw_text(ci, BADGE.position + Vector2(0, 24), Texts.t("name.badge"), BADGE.size.x, Color("ffd34d"))
-		_draw_photo(ci, photo)
-		return
-	var top := BADGE.position + Vector2(BADGE.size.x / 2.0, 0)
-	ci.draw_line(Vector2(top.x - 40, -4), top, Color("ff3ea5"), 3.0)
-	ci.draw_line(Vector2(top.x + 40, -4), top, Color("ff3ea5"), 3.0)
-	ci.draw_rect(Rect2(BADGE.position + Vector2(5, 7), BADGE.size), Color(0, 0, 0, 0.45))
-	UITheme.chamfer(ci, BADGE.grow(1), UITheme.OUTLINE, 5)
-	UITheme.chamfer(ci, BADGE, Color("f4f1e4"), 5)
-	ci.draw_rect(Rect2(BADGE.position + Vector2(0, 10), Vector2(BADGE.size.x, 22)), Color("2b2450"))
-	ci.draw_rect(Rect2(top - Vector2(9, 4), Vector2(18, 9)), Color("9aa0b8"))
-	ci.draw_rect(Rect2(top - Vector2(5, 1), Vector2(10, 3)), Color("1b1136"))
+	Art.blit(ci, "screens/name_badge", BADGE.position)
 	Art.draw_text(ci, BADGE.position + Vector2(0, 24), Texts.t("name.badge"), BADGE.size.x, Color("ffd34d"))
-	ci.draw_rect(photo.grow(2), UITheme.INK)
-	ci.draw_rect(photo, Color("8fd8ee"))
 	_draw_photo(ci, photo)
-	for i in 24:  # a bar code
-		ci.draw_rect(Rect2(BADGE.position.x + 40 + i * 3.5, BADGE.position.y + 157, 1 + i % 3 / 2, 9), UITheme.INK)
 
 
 ## The photograph: head and shoulders.

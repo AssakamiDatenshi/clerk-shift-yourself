@@ -48,17 +48,12 @@ func hint() -> String:
 
 func draw() -> void:
 	var step := (TRAY.size.y - 10.0) / most
-	if not pic("paper_tray", TRAY.position - Vector2(6, 6)):
-		box(TRAY.grow(6), Color("9b988c"))
-		box(TRAY, Color("2a2a34"))
+	pic("paper_tray", TRAY.position - Vector2(6, 6))
 	for i in loaded:
 		var packet := Rect2(TRAY.position.x + 8, roundf(TRAY.end.y - (i + 1) * step), TRAY.size.x - 16, step - 1)
-		if not patch("paper_packet", packet):
-			box(packet, PAPER)
-			box(Rect2(packet.position, Vector2(packet.size.x, 1)), INK)
+		patch("paper_packet", packet)
 	var mark := roundf(TRAY.end.y - wanted * step)
-	if not pic("paper_mark", Vector2(TRAY.position.x - 26, mark - 4), 1 if loaded == wanted else 0):
-		box(Rect2(TRAY.position.x - 22, mark - 1, TRAY.size.x + 44, 2), GOOD if loaded == wanted else GOLD)
+	pic("paper_mark", Vector2(TRAY.position.x - 26, mark - 4), 1 if loaded == wanted else 0)
 	text(Vector2(TRAY.end.x + 26, mark + 5), str(wanted), 30, GOLD)
 	var rows := [["move_up", "+%d" % int(Balance.PAPER_BUNDLE)], ["move_right", "+1"], ["move_down", "-1"]]
 	for i in rows.size():
