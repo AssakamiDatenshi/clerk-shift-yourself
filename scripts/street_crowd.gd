@@ -42,7 +42,8 @@ func setup(parent: Node, pool: int, traffic_of: RefCounted, seed_value: int = 0)
 	for i in LOOKS:
 		_looks.append(_look(i))
 	for kind in ["hat", "cap", "bag", "backpack"]:
-		_extras[kind] = _paint_extra(kind)
+		var picture: RefCounted = Art.sprite("street/extra_" + kind)
+		_extras[kind] = picture.frame_texture() if picture else _paint_extra(kind)
 	for i in pool:
 		people.append(_new_person(parent, i % LOOKS))
 	limit = pool
@@ -64,6 +65,7 @@ func _look(index: int) -> Dictionary:
 	return look
 
 
+## PNG: street/extra_<kind>.png, otherwise painted here.
 func _paint_extra(kind: String) -> ImageTexture:
 	var image := Image.create_empty(16, 10, false, Image.FORMAT_RGBA8)
 	var ink := Color("17121f")

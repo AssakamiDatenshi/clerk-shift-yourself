@@ -249,17 +249,23 @@ func update(delta: float) -> void:
 
 func _draw_sky(ci: CanvasItem) -> void:
 	var camera := roundf(street.camera)
-	for i in 12:
-		ci.draw_rect(Rect2(0, i * 7, 320, 7), Color("0a0422").lerp(Color("8a2470"), i / 11.0))
-	ci.draw_circle(Vector2(262, 22), 14, Color(1.0, 0.7, 0.9, 0.18))
-	ci.draw_circle(Vector2(262, 22), 10, Color("ffe6f4"))
-	ci.draw_circle(Vector2(258, 19), 2, Color("f0c8e4"))
-	for i in 45:
-		var star := Vector2((i * 83) % 320, (i * 37) % 50)
-		var twinkle := 0.5 + 0.5 * sin(time * 2.0 + i) if Effects.on("flicker") else 0.7
-		ci.draw_rect(Rect2(star, Vector2(1, 1)), Color(1, 1, 1, twinkle))
+	if not Art.blit(ci, "street/sky", Vector2.ZERO):
+		for i in 12:
+			ci.draw_rect(Rect2(0, i * 7, 320, 7), Color("0a0422").lerp(Color("8a2470"), i / 11.0))
+		ci.draw_circle(Vector2(262, 22), 14, Color(1.0, 0.7, 0.9, 0.18))
+		ci.draw_circle(Vector2(262, 22), 10, Color("ffe6f4"))
+		ci.draw_circle(Vector2(258, 19), 2, Color("f0c8e4"))
+	_draw_stars(ci)
 	for layer in 2:
 		var shift := camera * (0.15 + layer * 0.2)
+		# a strip that repeats along the whole width of the view
+		var strip: RefCounted = Art.sprite("street/skyline_far" if layer == 0 else "street/skyline_near")
+		if strip:
+			var left := -roundf(fposmod(shift, strip.size.x))
+			while left < Map.SEEN.x:
+				strip.draw(ci, Vector2(left, Map.GROUND - strip.size.y))
+				left += strip.size.x
+			continue
 		var colour := Color("3a1660") if layer == 0 else Color("1e0c40")
 		var first := int(shift / 27.0) - 1
 		for i in range(first, first + 15):
@@ -273,7 +279,45 @@ func _draw_sky(ci: CanvasItem) -> void:
 						Color("ffb454", 0.45 + layer * 0.25))
 
 
+## Stars twinkle: every frame of the PNG (a group of stars) has a rhythm of its own.
+func _draw_stars(ci: CanvasItem) -> void:
+	var picture: RefCounted = Art.sprite("street/stars")
+	for i in (picture.frames if picture else 45):
+		var step := 2.1 if picture else 1.0
+		var twinkle := 0.5 + 0.5 * sin(time * 2.0 + i * step) if Effects.on("flicker") else 0.7
+		if picture:
+			picture.draw(ci, Vector2.ZERO, i, Color(1, 1, 1, twinkle))
+		else:
+			ci.draw_rect(Rect2(Vector2((i * 83) % 320, (i * 37) % 50), Vector2(1, 1)), Color(1, 1, 1, twinkle))
+
+
+## One chunk of the ground. The PNG holds the street without its markings.
 func _draw_ground(ci: CanvasItem, from: float) -> void:
+	var picture: RefCounted = Art.sprite("street/ground")
+	if picture:
+		picture.draw(ci, Vector2(from, Map.GROUND), posmod(int(from / GROUND_CHUNK), picture.frames))
+	else:
+		_paint_ground(ci, from)
+	for i in int(GROUND_CHUNK / 32):
+		var x := from + i * 32.0 + 6.0
+		if Map.crossing_at(x) < 0 and Map.crossing_at(x + 16.0) < 0:
+			if not Art.blit(ci, "street/lane_dash", Vector2(x, 135)):
+				ci.draw_rect(Rect2(x, 135, 16, 1), Color("e8d060", 0.8))
+	for i in Map.CROSSINGS.size():
+		var middle: float = Map.CROSSINGS[i]
+		if middle < from or middle >= from + GROUND_CHUNK:
+			continue
+		if Art.blit(ci, "street/crosswalk", Vector2(middle, Map.ROAD_TOP)):
+			continue
+		for stripe in 7:
+			ci.draw_rect(Rect2(middle - Map.CROSS_HALF + 3, Map.ROAD_TOP + 3 + stripe * 6, Map.CROSS_HALF * 2.0 - 6, 3),
+				Color("d8d4ee", 0.85))
+		for lane in 2:
+			var line: float = middle - Map.LANE_DIRS[lane] * (Map.CROSS_HALF + 2.0)
+			ci.draw_rect(Rect2(line - 1, Map.ROAD_TOP + 2 + lane * 22, 2, 19), Color("d8d4ee", 0.7))
+
+
+func _paint_ground(ci: CanvasItem, from: float) -> void:
 	var pave := Color("57477a")
 	var seam := Color("3f335c")
 	# the far pavement
@@ -291,20 +335,6 @@ func _draw_ground(ci: CanvasItem, from: float) -> void:
 	# the roadway
 	ci.draw_rect(Rect2(from, Map.ROAD_TOP, GROUND_CHUNK, Map.ROAD_BOTTOM - Map.ROAD_TOP), Color("1d1832"))
 	ci.draw_rect(Rect2(from, Map.ROAD_TOP, GROUND_CHUNK, 2), Color("0e0b1c"))
-	for i in int(GROUND_CHUNK / 32):
-		var x := from + i * 32.0 + 6.0
-		if Map.crossing_at(x) < 0 and Map.crossing_at(x + 16.0) < 0:
-			ci.draw_rect(Rect2(x, 135, 16, 1), Color("e8d060", 0.8))
-	for i in Map.CROSSINGS.size():
-		var middle: float = Map.CROSSINGS[i]
-		if middle < from or middle >= from + GROUND_CHUNK:
-			continue
-		for stripe in 7:
-			ci.draw_rect(Rect2(middle - Map.CROSS_HALF + 3, Map.ROAD_TOP + 3 + stripe * 6, Map.CROSS_HALF * 2.0 - 6, 3),
-				Color("d8d4ee", 0.85))
-		for lane in 2:
-			var line: float = middle - Map.LANE_DIRS[lane] * (Map.CROSS_HALF + 2.0)
-			ci.draw_rect(Rect2(line - 1, Map.ROAD_TOP + 2 + lane * 22, 2, 19), Color("d8d4ee", 0.7))
 	# the near pavement
 	ci.draw_rect(Rect2(from, Map.ROAD_BOTTOM, GROUND_CHUNK, 28), Color("493c68"))
 	ci.draw_rect(Rect2(from, Map.ROAD_BOTTOM, GROUND_CHUNK, 2), Color("ff3ea5", 0.85))
@@ -314,6 +344,8 @@ func _draw_ground(ci: CanvasItem, from: float) -> void:
 
 ## Neon mirrored in the wet pavement.
 func _draw_reflection(ci: CanvasItem, x: float, neon: Color) -> void:
+	if Art.blit(ci, "street/reflection", Vector2(x, Map.GROUND + 3), 0, neon):
+		return
 	for i in 7:
 		var width := 52.0 - i * 5 + (i % 3) * 6
 		ci.draw_rect(Rect2(x - width / 2.0, Map.GROUND + 3 + i * 4, width, 1), Color(neon, 0.32 - i * 0.035))
@@ -323,8 +355,9 @@ func _draw_neon(ci: CanvasItem, x: float, text: String, color: Color, widest: fl
 	var glow := 0.86 + 0.14 * sin(time * 4.0 + x) if Effects.on("flicker") else 1.0
 	var width := minf(widest, Art.text_width(text) + 16.0)
 	var box := Rect2(roundf(x - width / 2.0), Facades.SIGN_Y, width, 14)
-	ci.draw_rect(box, Color("0a0716", 0.92))
-	ci.draw_rect(box.grow(-0.5), Color(color, glow), false, 1.0)
+	if not Art.patch(ci, "street/neon_box", Rect2(box.position, box.size.round()), 0, Color(color, glow)):
+		ci.draw_rect(box, Color("0a0716", 0.92))
+		ci.draw_rect(box.grow(-0.5), Color(color, glow), false, 1.0)
 	ci.draw_string(Art.font(), Vector2(box.position.x, box.position.y + 11), text, HORIZONTAL_ALIGNMENT_CENTER,
 		width, Art.FONT_SIZE, Color(color, glow).lightened(0.2))
 
@@ -334,7 +367,9 @@ func _draw_place_sign(ci: CanvasItem, id: String, x: float, neon: Color) -> void
 	var text := Texts.t("street.places." + id)
 	if id == "alley":   # no neon here, only an old plate
 		var width := Art.text_width(text) + 4.0
-		ci.draw_rect(Rect2(x - width / 2.0, ALLEY_PLATE_Y, width, 13), Color("1a1018", 0.9))
+		var board := Rect2(roundf(x - width / 2.0), ALLEY_PLATE_Y, roundf(width), 13)
+		if not Art.patch(ci, "street/sign_plate", board, 1):
+			ci.draw_rect(board, Color("1a1018", 0.9))
 		ci.draw_string(Art.font(), Vector2(x - width / 2.0, ALLEY_PLATE_Y + 10), text, HORIZONTAL_ALIGNMENT_CENTER,
 			width, Art.FONT_SIZE, Color("c8606a") if open else Color("6a6684"))
 	else:
@@ -346,7 +381,9 @@ func _draw_place_sign(ci: CanvasItem, id: String, x: float, neon: Color) -> void
 		note = Texts.t("street.visited")
 	if note != "":
 		var width := Art.text_width(note) + 6.0
-		ci.draw_rect(Rect2(roundf(x - width / 2.0), Map.GROUND - 28, width, 13), Color("0a0716", 0.9))
+		var board := Rect2(roundf(x - width / 2.0), Map.GROUND - 28, roundf(width), 13)
+		if not Art.patch(ci, "street/sign_plate", board, 0):
+			ci.draw_rect(board, Color("0a0716", 0.9))
 		ci.draw_string(Art.font(), Vector2(roundf(x - width / 2.0), Map.GROUND - 18), note,
 			HORIZONTAL_ALIGNMENT_CENTER, width, Art.FONT_SIZE, Color("e8e4ff"))
 
@@ -354,9 +391,15 @@ func _draw_place_sign(ci: CanvasItem, id: String, x: float, neon: Color) -> void
 ## Steam from a grating at the mouth of the alley.
 func _draw_steam(ci: CanvasItem) -> void:
 	var at := Vector2(Map.ALLEY.position.x + 45, 78)
+	var puff: RefCounted = Art.sprite("street/steam")
 	for i in 5:
 		var rise := fposmod(time * 9.0 + i * 5.0, 25.0)
 		var drift := sin(time * 1.5 + i * 2.0) * 3.0
+		if puff:    # the frames grow as the steam rises
+			var share := rise / 25.0
+			puff.draw(ci, (at + Vector2(drift, -rise)).round(), mini(int(share * puff.frames), puff.frames - 1),
+				Color(1, 1, 1, 1.0 - share))
+			continue
 		ci.draw_circle(at + Vector2(drift, -rise), 2.0 + rise * 0.18, Color(0.75, 0.72, 0.85, 0.16 * (1.0 - rise / 25.0)))
 
 
@@ -368,5 +411,7 @@ func _draw_signal(ci: CanvasItem, node: Node2D) -> void:
 
 ## A little arrow over the hero, so that he is not lost in the crowd.
 func _draw_marker(ci: CanvasItem) -> void:
+	if Art.blit(ci, "street/hero_marker", Vector2.ZERO):
+		return
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(-5, -4), Vector2(5, -4), Vector2(0, 2)]), Color("17121f"))
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(-3, -3), Vector2(3, -3), Vector2(0, 0)]), Color("ffd23f"))

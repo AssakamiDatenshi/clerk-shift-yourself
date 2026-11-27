@@ -35,8 +35,8 @@ var stops := 0                 # how many times a car came to a halt before a ze
 var honks := 0
 var rng := RandomNumberGenerator.new()
 var _honk_wait := 3.0
-var _beam: ImageTexture
-var _tail: ImageTexture
+var _beam: Texture2D
+var _tail: Texture2D
 var _unshaded := CanvasItemMaterial.new()
 
 
@@ -48,8 +48,8 @@ func setup(parent: Node, pool: int, seed_value: int = 0) -> void:
 		rng.randomize()
 	_unshaded.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	_beam = _glow_cone(Color(1.0, 0.93, 0.65), 52, 22)
-	_tail = _glow_cone(Color(1.0, 0.15, 0.1), 12, 10)
+	_beam = _light_picture("street/headlight", Color(1.0, 0.93, 0.65), 52, 22)
+	_tail = _light_picture("street/taillight", Color(1.0, 0.15, 0.1), 12, 10)
 	var names: Array = Art.TRAFFIC.keys()
 	for i in pool:
 		cars.append(_new_car(parent, str(names[i % names.size()])))
@@ -94,6 +94,12 @@ func _new_car(parent: Node, model: String) -> Dictionary:
 		"stuck": 0.0, "patience": 3.0, "react": 0.0, "held": false, "horn_time": 0.0}
 
 
+## The light of a lamp: its PNG, otherwise the wedge painted here.
+func _light_picture(sprite_name: String, color: Color, width: int, height: int) -> Texture2D:
+	var picture: RefCounted = Art.sprite(sprite_name)
+	return picture.frame_texture() if picture else _glow_cone(color, width, height)
+
+
 ## A soft wedge of light going to the right.
 func _glow_cone(color: Color, width: int, height: int) -> ImageTexture:
 	var image := Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
@@ -109,7 +115,13 @@ func _glow_cone(color: Color, width: int, height: int) -> ImageTexture:
 
 func _draw_horn(ci: CanvasItem, node: Node2D) -> void:
 	if node.visible:
-		Art.draw_text(ci, Vector2(-50, 0), Texts.t("street.honk"), 100, Color("ffe36e"))
+		var word := Texts.t("street.honk")
+		Art.draw_text(ci, Vector2(-50, 0), word, 100, Color("ffe36e"))
+		var strokes: RefCounted = Art.sprite("street/horn")
+		if strokes:    # frame 0 left of the word, frame 1 right of it
+			var reach := roundf(Art.text_width(word) / 2.0) + 8.0
+			for side in 2:
+				strokes.draw(ci, Vector2(reach if side else -reach, -4), side)
 
 
 # ---------------------------------------------------------------- the lights
