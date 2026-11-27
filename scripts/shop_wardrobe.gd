@@ -6,6 +6,7 @@ extends "res://scripts/shop_window.gd"
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const WatchFace := preload("res://scripts/watch_face.gd")
 const Confirm := preload("res://scripts/cabinet_confirm.gd")
+const ShopArt := preload("res://scripts/shop_art.gd")
 const BOX := Rect2(8, 7, 624, 346)     # the whole window
 const SHOWCASE := Rect2(16, 70, 208, 168)
 const FITTING := Rect2(234, 70, 168, 168)
@@ -245,6 +246,27 @@ func _draw_picture(ci: CanvasItem) -> void:
 func _draw_showcase(ci: CanvasItem, id: String) -> void:
 	_panel(ci, SHOWCASE, Color("190f2c"))
 	var middle := SHOWCASE.position.x + SHOWCASE.size.x / 2.0
+	if not Art.blit(ci, "shops/showcase_" + kind, SHOWCASE.position):
+		_paint_showcase(ci)
+	if kind == "suit":
+		_dummy(ci, Vector2(middle - 96, SHOWCASE.position.y + 50), id, 6, Rect2(0, 17, 32, 15))
+	else:
+		var at := Vector2(middle - WatchFace.SIZE.x, SHOWCASE.position.y + 78)
+		ci.draw_set_transform(at, 0.0, Vector2(2, 2))
+		WatchFace.draw(ci, Rect2(Vector2.ZERO, WatchFace.SIZE), id, SHOWN_TIME, 0.85)
+		ci.draw_set_transform(Vector2.ZERO)
+	if not Art.blit(ci, "shops/showcase_glass", SHOWCASE.position):
+		for i in 3:  # glints on the glass
+			ci.draw_line(Vector2(SHOWCASE.position.x + 12 + i * 9, SHOWCASE.position.y + 64 - i * 6),
+				Vector2(SHOWCASE.position.x + 34 + i * 9, SHOWCASE.position.y + 24 - i * 6), Color(1, 1, 1, 0.09), 2.0)
+	if fmod(time, 1.6) < 0.5 and Effects.on("particles"):
+		ShopArt.glint(ci, SHOWCASE.position + Vector2(40 + int(time / 1.6) * 53 % 130,
+			44 + int(time / 1.6) * 31 % 80))
+
+
+## The spotlight, the shelf and the dummy's neck or the cushion.
+func _paint_showcase(ci: CanvasItem) -> void:
+	var middle := SHOWCASE.position.x + SHOWCASE.size.x / 2.0
 	for i in 4:  # a spotlight from above
 		var half := 34.0 + i * 16.0
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(middle - 14, SHOWCASE.position.y + 18),
@@ -253,34 +275,23 @@ func _draw_showcase(ci: CanvasItem, id: String) -> void:
 	ci.draw_rect(Rect2(SHOWCASE.position.x, SHOWCASE.end.y - 24, SHOWCASE.size.x, 24), Color("5a2440"))
 	ci.draw_rect(Rect2(SHOWCASE.position.x, SHOWCASE.end.y - 24, SHOWCASE.size.x, 2), accent.darkened(0.1))
 	if kind == "suit":
-		var top := Vector2(middle - 96, SHOWCASE.position.y + 50)
-		ci.draw_rect(Rect2(middle - 6, top.y - 22, 12, 6), Color("8a5a30"))   # knob and neck of the dummy
-		ci.draw_rect(Rect2(middle - 12, top.y - 16, 24, 20), MANNEQUIN.darkened(0.12))
-		_dummy(ci, top, id, 6, Rect2(0, 17, 32, 15))
+		var top := SHOWCASE.position.y + 50
+		ci.draw_rect(Rect2(middle - 6, top - 22, 12, 6), Color("8a5a30"))   # knob and neck of the dummy
+		ci.draw_rect(Rect2(middle - 12, top - 16, 24, 20), MANNEQUIN.darkened(0.12))
 	else:
 		var cushion := Rect2(middle - 100, SHOWCASE.position.y + 64, 200, 72)
 		UITheme.chamfer(ci, cushion, Color("0c0716"), 6)
 		UITheme.chamfer(ci, cushion.grow(-2), Color("3a1c5a"), 5)
-		var at := Vector2(middle - WatchFace.SIZE.x, SHOWCASE.position.y + 78)
-		ci.draw_set_transform(at, 0.0, Vector2(2, 2))
-		WatchFace.draw(ci, Rect2(Vector2.ZERO, WatchFace.SIZE), id, SHOWN_TIME, 0.85)
-		ci.draw_set_transform(Vector2.ZERO)
-	for i in 3:  # glints on the glass
-		ci.draw_line(Vector2(SHOWCASE.position.x + 12 + i * 9, SHOWCASE.position.y + 64 - i * 6),
-			Vector2(SHOWCASE.position.x + 34 + i * 9, SHOWCASE.position.y + 24 - i * 6), Color(1, 1, 1, 0.09), 2.0)
-	if fmod(time, 1.6) < 0.5 and Effects.on("particles"):
-		var spark := SHOWCASE.position + Vector2(40 + int(time / 1.6) * 53 % 130, 44 + int(time / 1.6) * 31 % 80)
-		ci.draw_rect(Rect2(spark - Vector2(3, 0), Vector2(7, 1)), Color.WHITE)
-		ci.draw_rect(Rect2(spark - Vector2(0, 3), Vector2(1, 7)), Color.WHITE)
 
 
 ## The hero wearing the model: he turns round to show a suit, and holds still for a watch,
 ## with the wrist magnified beside him.
 func _draw_fitting(ci: CanvasItem, id: String) -> void:
 	_panel(ci, FITTING, Color("2a2244"))
-	for i in 7:  # a mirror wall
-		ci.draw_rect(Rect2(FITTING.position.x + 6 + i * 24, FITTING.position.y + 20, 12, 122), Color("352c56"))
-	ci.draw_rect(Rect2(FITTING.position.x, FITTING.end.y - 26, FITTING.size.x, 26), Color("6a4a52"))
+	if not Art.blit(ci, "shops/fitting", FITTING.position):
+		for i in 7:  # a mirror wall
+			ci.draw_rect(Rect2(FITTING.position.x + 6 + i * 24, FITTING.position.y + 20, 12, 122), Color("352c56"))
+		ci.draw_rect(Rect2(FITTING.position.x, FITTING.end.y - 26, FITTING.size.x, 26), Color("6a4a52"))
 	var look := Art.hero_look({kind: id})
 	var turns := ["idle_down", "walk_left", "walk_down", "walk_right"]
 	var anim: String = turns[int(time / 1.7) % turns.size()] if kind == "suit" else "idle_down"
@@ -295,11 +306,12 @@ func _draw_fitting(ci: CanvasItem, id: String) -> void:
 	ci.draw_texture_rect(frame, Rect2(at, Vector2(32, 32) * scale_by), false)
 	if kind == "watch":
 		var lens := Rect2(FITTING.end - Vector2(70, 96), Vector2(64, 64))
-		var wrist := at + Vector2(22.5, 21.5) * scale_by
-		ci.draw_line(wrist + Vector2(6, 0), lens.position + Vector2(0, 40), accent, 1.0)
-		UITheme.chamfer(ci, lens.grow(3), UITheme.OUTLINE, 8)
-		UITheme.chamfer(ci, lens.grow(2), accent, 7)
-		ci.draw_rect(lens, Color("4a3e6c"))
+		if not Art.blit(ci, "shops/lens", lens.position):
+			var wrist := at + Vector2(22.5, 21.5) * scale_by
+			ci.draw_line(wrist + Vector2(6, 0), lens.position + Vector2(0, 40), accent, 1.0)
+			UITheme.chamfer(ci, lens.grow(3), UITheme.OUTLINE, 8)
+			UITheme.chamfer(ci, lens.grow(2), accent, 7)
+			ci.draw_rect(lens, Color("4a3e6c"))
 		ci.draw_texture_rect_region(frame, lens, Rect2(18, 17, 8, 8))
 
 
@@ -311,7 +323,8 @@ func _draw_thumb(ci: CanvasItem, area: Rect2, i: int) -> void:
 	ci.draw_rect(area.grow(-2), Color("3a2c5c") if chosen else Color("1c1430"))
 	if kind == "suit":
 		_dummy(ci, area.position + Vector2(5, 10), id, 2, Rect2(7, 17, 18, 15))
-		ci.draw_rect(Rect2(area.position + Vector2(19, 4), Vector2(8, 6)), MANNEQUIN.darkened(0.15))
+		if not Art.blit(ci, "shops/dummy_knob", area.position + Vector2(19, 4)):
+			ci.draw_rect(Rect2(area.position + Vector2(19, 4), Vector2(8, 6)), MANNEQUIN.darkened(0.15))
 	else:
 		WatchFace.draw(ci, Rect2(area.position + Vector2(2, 1.5), WatchFace.SIZE), id, SHOWN_TIME, 0.85)
 	# marks: what is worn, what is owned, what satisfies the position

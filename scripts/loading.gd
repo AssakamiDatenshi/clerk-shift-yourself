@@ -66,9 +66,10 @@ func _input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var colors := UITheme.colors()
-	draw_rect(Rect2(0, 0, 640, 360), colors["bg2"])
-	draw_rect(Rect2(0, 270, 640, 36), colors["bg"])
-	draw_rect(Rect2(0, 270, 640, 1), colors["accent"])
+	if not Art.blit(self, "screens/loading_" + UITheme.theme_name(), Vector2.ZERO):
+		draw_rect(Rect2(0, 0, 640, 360), colors["bg2"])
+		draw_rect(Rect2(0, 270, 640, 36), colors["bg"])
+		draw_rect(Rect2(0, 270, 640, 1), colors["accent"])
 	var shake := Vector2(2, 0) if int(time * 6) % 2 == 0 else Vector2.ZERO
 	# the nerd and the desk, drawn at triple size
 	draw_set_transform(Vector2(260, 128), 0.0, Vector2(3, 3))

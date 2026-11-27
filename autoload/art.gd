@@ -204,6 +204,9 @@ var _shadow: Texture2D
 ## Soft round shadow under characters and objects.
 func shadow_texture() -> Texture2D:
 	if not _shadow:
+		_shadow = texture("fx/shadow")
+	if not _shadow:
+		missing("fx/shadow")
 		var image := Image.create_empty(22, 8, false, Image.FORMAT_RGBA8)
 		for y in 8:
 			for x in 22:

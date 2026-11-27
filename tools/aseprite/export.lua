@@ -1,6 +1,7 @@
 -- Exports every art_src/**/*.aseprite to the PNG files of assets/sprites. Run by
 -- tools/export_all.ps1. Everything follows from the file itself:
 --   art_src/<dir>/<name>.aseprite   -> assets/sprites/<dir>/<name>.png (frames side by side)
+--   art_src/icon/*.aseprite         -> assets/icon/clerk.png and clerk.ico (see export_icon)
 --   top-level layer groups "@x"     -> one export per group, <name>_x (other layers are common)
 --   animation tags                  -> one strip per tag, <name>[_x]/<tag>.png
 --   slices                          -> "origin", "foot", "patch" (with a centre), "tint" and
@@ -128,10 +129,60 @@ local function export(path)
 	spr:close()
 end
 
+-- art_src/icon/clerk.aseprite (32x32) and clerk_small.aseprite (16x16) are the game icon:
+-- assets/icon/clerk.png (256x256) and clerk.ico (16 to 256, PNG entries), whole multiples only.
+local function export_icon()
+	local folder = join(join(root, "assets"), "icon")
+	app.fs.makeAllDirectories(folder)
+	local function picture(name)
+		local spr = assert(app.open(join(join(source_root, "icon"), name .. ".aseprite")), "no icon source " .. name)
+		local img = Image(spr.width, spr.height, ColorMode.RGB)
+		img:drawSprite(spr, 1)
+		spr:close()
+		return img
+	end
+	local small, large = picture("clerk_small"), picture("clerk")
+	local temp = join(folder, "_icon_part.png")
+	local function save(path, data)
+		if read(path) ~= data then
+			local file = assert(io.open(path, "wb"))
+			file:write(data)
+			file:close()
+			changed = changed + 1
+		end
+		count = count + 1
+	end
+	local function png_of(source, size)
+		local img = source:clone()
+		if img.width ~= size then img:resize(size, size) end
+		img:saveAs(temp)
+		local data = assert(read(temp), "could not write " .. temp)
+		os.remove(temp)
+		return data
+	end
+	local sizes = { { 16, small }, { 32, large }, { 48, small }, { 64, large }, { 128, large }, { 256, large } }
+	local entries, blobs, offset = {}, {}, 6 + 16 * #sizes
+	local biggest
+	for _, item in ipairs(sizes) do
+		local size, data = item[1], png_of(item[2], item[1])
+		entries[#entries + 1] = string.pack("<BBBBI2I2I4I4", size % 256, size % 256, 0, 0, 1, 32, #data, offset)
+		blobs[#blobs + 1] = data
+		offset = offset + #data
+		biggest = data
+	end
+	save(join(folder, "clerk.png"), biggest)
+	save(join(folder, "clerk.ico"), string.pack("<I2I2I2", 0, 1, #sizes) .. table.concat(entries) .. table.concat(blobs))
+end
+
 local sources = walk(source_root, "aseprite", {})
 local used = 0
+local icon_wanted = false
 for _, path in ipairs(sources) do
-	if not only or slashes(path):find(only, 1, true) then
+	local is_icon = slashes(path):find("/art_src/icon/", 1, true) ~= nil
+	if is_icon and (not only or slashes(path):find(only, 1, true)) then
+		icon_wanted = true
+		used = used + 1
+	elseif not is_icon and (not only or slashes(path):find(only, 1, true)) then
 		local ok, why = pcall(export, path)
 		if ok then
 			used = used + 1
@@ -139,6 +190,11 @@ for _, path in ipairs(sources) do
 			failures[#failures + 1] = slashes(path) .. ": " .. tostring(why)
 		end
 	end
+end
+
+if icon_wanted then
+	local ok, why = pcall(export_icon)
+	if not ok then failures[#failures + 1] = "art_src/icon: " .. tostring(why) end
 end
 
 -- after a full export: PNG files an earlier export made and no source makes any more

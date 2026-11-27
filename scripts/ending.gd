@@ -71,17 +71,20 @@ func _draw() -> void:
 	if time >= SWING:
 		draw_rect(Rect2(0, 0, 640, 360), Color("a3000e"))
 		return
-	_draw_room()
+	if not Art.blit(self, "screens/ending_room", Vector2.ZERO):
+		_draw_room()
 	# the assistant comes from the right and ends up behind the chair
 	var walk := clampf((time - WALK_IN) / (RAISE - WALK_IN - 0.5), 0.0, 1.0)
 	var helper_x := roundf(lerpf(660.0, 370.0, walk))
 	if time >= WALK_IN:
 		_draw_helper(helper_x, walk)
-	_draw_chair()
+	if not Art.blit(self, "screens/ending_chair", Vector2(210, 86)):
+		_draw_chair()
 	draw_set_transform(Vector2(256, 130), 0.0, Vector2(4, 4))
 	Art.draw_character(self, Vector2.ZERO, hero, "idle_down", 0)
 	draw_set_transform(Vector2.ZERO)
-	_draw_desk()
+	if not Art.blit(self, "screens/ending_desk", Vector2(108, 196)):
+		_draw_desk()
 	if caption and caption.text != "":  # a dark strip keeps the words readable
 		draw_rect(Rect2(0, 325, 640, 22), Color(0.03, 0.01, 0.05, 0.8))
 

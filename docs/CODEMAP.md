@@ -33,7 +33,7 @@
 ## Скрипты
 
 ### autoload/
-- **art.gd** (236) — Art access point. A PNG in assets/sprites replaces the code-drawn placeholder. All sprites use a 32x32 grid (Aseprite export), filter Nearest.
+- **art.gd** (239) — Art access point. A PNG in assets/sprites replaces the code-drawn placeholder. All sprites use a 32x32 grid (Aseprite export), filter Nearest.
   `font, text_size, text_width, draw_text, texture, find, sprite, missing, blit, patch, hero_look, person_look, assistant_look, frames, …`
 - **config.gd** (60) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, muted, fullscreen, debug_pa
   `get_value, set_value`
@@ -94,7 +94,7 @@
   `make`
 - **employee.gd** (123) — An office worker: sits at a desk or walks between desks.
   `setup, frame, act, update, route, face, step_along`
-- **ending.gd** (294) — The only ending: the boss in the red chair, the faithful assistant and a red axe. No gore: the picture cuts to red and then to black.
+- **ending.gd** (297) — The only ending: the boss in the red chair, the faithful assistant and a red axe. No gore: the picture cuts to red and then to black.
 - **feedback.gd** (178) — Reactions to what happens during a working day: coloured frames, shakes, sparks and floating numbers. It only watches the office and changes nothing there. A child of the
   `setup, react, burst, float_number`
 - **feedback_hints.gd** (212) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
@@ -113,7 +113,7 @@
 - **layout.gd** (9) — Where the office screen puts things. The floor is drawn ZOOM times larger than its pixels, so the characters are big and every pixel stays square.
 - **lighting.gd** (158) — 2D lights and soft shadows of an office floor: ceiling lamps, floor lamps, windows, monitors. Everything here is switched off by the "lights" effect. The light of the win
   `light_texture, setup, add_light, add_occluder, apply, update`
-- **loading.gd** (89) — Loading screen: papers rain on a nerd sitting at a computer.
+- **loading.gd** (90) — Loading screen: papers rain on a nerd sitting at a computer.
 - **logo.gd** (115) — The title in the manner of the eighties: chrome letters with a sunset in their lower half, a deep shadow, a lean and a glint that runs across now and then. Painted from t
 - **looks.gd** (190) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/char_painter.gd.
   `hero, person`
@@ -129,7 +129,7 @@
 - **menu.gd** (68) — The title screen: the logo over the living night city and the main menu.
 - **minigame.gd** (232) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
-- **morning.gd** (221) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
+- **morning.gd** (241) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
   `proceed`
 - **name_input.gd** (194) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
 - **night_street.gd** (163) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
@@ -150,18 +150,18 @@
   `glyphs, build`
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
-- **promotion.gd** (142) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
+- **promotion.gd** (152) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
 - **reprisal.gd** (730) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
-- **roulette.gd** (290) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
+- **roulette.gd** (291) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
 - **roulette_logic.gd** (75) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
 - **settings_menu.gd** (63) — The "Settings" window of the main menu and the pause menus.
   `open`
-- **shop_art.gd** (305) — The pictures in the windows of the night street: drawn from code into the given area.
-  `person, bar, pharmacy, diner, card, mirror, showroom, alley, home`
-- **shop_wardrobe.gd** (326) — The watch shop and the atelier: what the position asks for, the model in the shop window and on the hero, its name, price and reputation bonus, and all models in a row to
+- **shop_art.gd** (437) — The pictures in the windows of the night street: drawn from code into the given area.
+  `person, bar, pharmacy, diner, card, glint, mirror, showroom, alley, home`
+- **shop_wardrobe.gd** (339) — The watch shop and the atelier: what the position asks for, the model in the shop window and on the hero, its name, price and reputation bonus, and all models in a row to
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`

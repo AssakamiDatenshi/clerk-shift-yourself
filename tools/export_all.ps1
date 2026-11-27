@@ -1,4 +1,5 @@
-# Re-exports every art_src/**/*.aseprite to the PNG files the game uses (assets/sprites).
+# Re-exports every art_src/**/*.aseprite to the PNG files the game uses (assets/sprites)
+# and the game icon (art_src/icon -> assets/icon/clerk.png and clerk.ico).
 #   powershell -ExecutionPolicy Bypass -File tools\export_all.ps1
 #   ... -Only tiles/plant        only sources whose path contains this text
 #   ... -Aseprite "C:\...\Aseprite.exe"

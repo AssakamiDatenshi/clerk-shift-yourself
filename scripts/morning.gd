@@ -11,6 +11,7 @@ const LINE := 21.0          # step between two pieces of news when there is room
 const BOARD := Rect2(30, 54, 580, 180)   # the room for the board with the news
 const TEXT_LEFT := 62.0
 const TEXT_WIDTH := 530.0
+const CLOUDS := [[40, 196, 90], [250, 150, 70], [390, 206, 110]]   # x, y, width
 
 var time := 0.0
 var alarm_y := -1.0       # where the announcement banner is, -1 if there is none
@@ -104,6 +105,10 @@ func _draw_banner(ci: CanvasItem) -> void:
 	var arrived := clampf((time - alarm_delay) * 3.0, 0.0, 1.0) if Effects.on("transitions") else 1.0
 	var width := 640.0 * arrived
 	var pulse := 0.5 + 0.5 * sin(time * 6.0) if Effects.on("ui_animations") else 1.0
+	var strip := Rect2(0, alarm_y - 5, width, _banner_height + 4)
+	if Art.patch(ci, "screens/morning_banner", strip):
+		Art.patch(ci, "screens/morning_banner", strip, 1, Color(1, 1, 1, 0.5 + 0.5 * pulse))
+		return
 	ci.draw_rect(Rect2(0, alarm_y - 3, width, _banner_height), Color("7a0d18", 0.97))
 	ci.draw_rect(Rect2(0, alarm_y - 5, width, 2), Color("ff3040", 0.5 + 0.5 * pulse))
 	ci.draw_rect(Rect2(0, alarm_y - 3 + _banner_height, width, 2), Color("ff3040", 0.5 + 0.5 * pulse))
@@ -124,6 +129,8 @@ func _draw() -> void:
 				var age := fmod(time * 1.5 + i * 0.2, 1.0)
 				var puff := roundf(4.0 + age * 10.0)
 				var at := (Vector2(x - 4 - age * 40, 308 - age * 14) - Vector2(puff, puff) / 2.0).round()
+				if Art.blit(self, "fx/smoke", at, int(puff) - 4, Color(1, 1, 1, 0.45 * (1 - age))):
+					continue
 				var grey := Color(0.7, 0.7, 0.75, 0.45 * (1 - age))
 				draw_rect(Rect2(at + Vector2(1, 0), Vector2(puff - 2, puff)), grey)
 				draw_rect(Rect2(at + Vector2(0, 1), Vector2(puff, puff - 2)), grey)
@@ -137,6 +144,22 @@ func _draw() -> void:
 
 ## A morning sky over the city and the office tower with its entrance.
 func _draw_city() -> void:
+	if not Art.blit(self, "screens/morning_sky", Vector2.ZERO):
+		_paint_sky()
+	var drift := fmod(time * 3.0, 24.0)
+	for i in CLOUDS.size():
+		var cloud: Array = CLOUDS[i]
+		var at := Vector2(roundf(cloud[0] + drift), cloud[1])
+		if not Art.blit(self, "screens/morning_cloud", at, i):
+			draw_rect(Rect2(at.x, at.y, cloud[2], 4), Color("ffc2a8", 0.28))
+			draw_rect(Rect2(at.x + 14, at.y - 3, cloud[2] - 34, 3), Color("ffc2a8", 0.2))
+	if not Art.blit(self, "screens/morning_city", Vector2.ZERO):
+		_paint_street()
+	if not Art.blit(self, "screens/morning_tower", Vector2(496, 160)):
+		_draw_tower()
+
+
+func _paint_sky() -> void:
 	var dawn := [Color("14163a"), Color("1c1b44"), Color("28214e"), Color("382656"), Color("4c2d5c"),
 		Color("653660"), Color("8a4562"), Color("b85c62"), Color("e08460"), Color("f6ac6a")]
 	for i in dawn.size():
@@ -151,11 +174,9 @@ func _draw_city() -> void:
 	draw_circle(Vector2(132, 232), 27, Color("ffe2a0"))
 	for stripe in 4:
 		draw_rect(Rect2(102, 224 + stripe * 8, 60, 1 + stripe), Color("e08460"))
-	var drift := fmod(time * 3.0, 24.0)
-	for cloud in [[40, 196, 90], [250, 150, 70], [390, 206, 110]]:
-		var cx := roundf(cloud[0] + drift)
-		draw_rect(Rect2(cx, cloud[1], cloud[2], 4), Color("ffc2a8", 0.28))
-		draw_rect(Rect2(cx + 14, cloud[1] - 3, cloud[2] - 34, 3), Color("ffc2a8", 0.2))
+
+
+func _paint_street() -> void:
 	for i in 17:  # far towers
 		var height := 22 + (i * 29) % 46
 		draw_rect(Rect2(i * 39 - 6, 268 - height, 30, height), Color("3d2a52"))
@@ -188,7 +209,6 @@ func _draw_city() -> void:
 	for leaf in [[233, 290, 16, 11], [244, 286, 15, 15], [240, 296, 20, 6]]:
 		draw_rect(Rect2(leaf[0], leaf[1], leaf[2], leaf[3]), Color("2f6a4c"))
 		draw_rect(Rect2(leaf[0] + 2, leaf[1] + 2, 5, 2), Color("58a272"))
-	_draw_tower()
 
 
 func _draw_tower() -> void:

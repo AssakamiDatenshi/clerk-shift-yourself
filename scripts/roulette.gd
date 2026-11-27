@@ -224,11 +224,12 @@ func _restart() -> void:
 
 ## The dark desk behind the letter and the wheel.
 func _draw_backdrop() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color("150b22"))
-	for i in 9:
-		draw_rect(Rect2(0, 200 + i * 18, 640, 1 + i / 3), Color(1.0, 0.3, 0.55, 0.05 + i * 0.008))
+	if not Art.blit(self, "screens/desk", Vector2.ZERO):
+		draw_rect(Rect2(0, 0, 640, 360), Color("150b22"))
+		for i in 9:
+			draw_rect(Rect2(0, 200 + i * 18, 640, 1 + i / 3), Color(1.0, 0.3, 0.55, 0.05 + i * 0.008))
 	var light := Vector2(320, 170) if not at_wheel else CENTER
-	if Effects.on("lights"):
+	if Effects.on("lights") and not Art.blit(self, "screens/desk_light", light):
 		for ring in 5:
 			draw_circle(light, 190 - ring * 30, Color(0.6, 0.35, 0.8, 0.035))
 
@@ -244,7 +245,7 @@ func _draw() -> void:
 		if outcome in ["demote", "fire"]:
 			shake = Vector2(sin(flash * 70.0), cos(flash * 55.0)) * flash * 7.0
 	draw_set_transform(shake.round())
-	if Effects.on("lights"):
+	if Effects.on("lights") and not Art.blit(self, "screens/wheel_glow", CENTER):
 		for ring in 4:
 			draw_circle(CENTER, RADIUS + 22 - ring * 4, Color(1.0, 0.4, 0.5, 0.045))
 	if not Art.blit(self, "screens/wheel_back", CENTER):
