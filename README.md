@@ -62,8 +62,8 @@ powershell -ExecutionPolicy Bypass -File tools\export_all.ps1
    (`... Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`), а `Clerk.exe` надо
    собрать заново.
 
-Исходники впервые нарисованы скриптами `toolsseprite\make_*.lua`
-(`toolsseprite\generate.ps1 -Name <имя>`). Готовый `.aseprite` они **никогда не
+Исходники впервые нарисованы скриптами `tools\aseprite\make_*.lua`
+(`tools\aseprite\generate.ps1 -Name <имя>`). Готовый `.aseprite` они **никогда не
 перезаписывают без `-Force`**, поэтому твои правки в безопасности; с `-Force` правки в выбранных
 файлах пропадут. Если нужной картинки нет, игра пишет ошибку `ART MISSING <путь>` и показывает
 розовый квадрат. Подробно — [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md).
@@ -104,7 +104,21 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 Получится один файл `build\Clerk.exe`. Папка `build` в git не попадает.
 
 ## Проверки
-Из PowerShell в папке проекта; в конце вывода должно быть `OK`, а в выводе не должно быть
+Все проверки без окна одной командой, из PowerShell в папке проекта:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\check_all.ps1
+```
+
+В конце — таблица «имя — время — результат» и строка `CHECK ALL: OK`. Проверка считается
+упавшей, если она не дошла до своего `OK`, вышла с ошибкой или в выводе есть `SCRIPT ERROR` или
+неожиданный `ART MISSING`; полный вывод каждой — в `build\check_logs`. Полный прогон идёт около
+25 минут, половину занимает `check_floorgen`. Снимки интерфейса (`check_ui`) требуют окна и
+пропускаются. Одну проверку или несколько:
+`... -File tools\check_all.ps1 -Only check_work,check_lunch`. Другой путь к Godot — ключ `-Godot`
+или переменная `GODOT`.
+
+Отдельные проверки так же; в конце вывода должно быть `OK`, а в выводе не должно быть
 `SCRIPT ERROR`.
 
 ```powershell
@@ -125,5 +139,7 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 
 ## Документы
 - [PROGRESS.md](PROGRESS.md) — что сделано и что проверить.
+- [docs/PLAN.md](docs/PLAN.md) — план улучшения по этапам и раздел «Передача».
+- [docs/PLAYTEST.md](docs/PLAYTEST.md) — чек-лист игры руками и замечания.
 - [QUESTIONS.md](QUESTIONS.md) — спорные решения.
 - [ASSETS.md](ASSETS.md) — список арта с размерами и имена звуков для замены.
