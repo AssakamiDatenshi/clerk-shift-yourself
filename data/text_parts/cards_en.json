@@ -1,0 +1,36 @@
+{
+  "wardrobe": {
+    "card": {
+      "card_plain": "cheap office stock",
+      "card_cream": "cream",
+      "card_blue": "blue stripe",
+      "card_linen": "linen",
+      "card_stripe": "neon diagonals",
+      "card_ivory": "ivory",
+      "card_navy": "navy and silver",
+      "card_black": "black and gold",
+      "card_marble": "marble",
+      "card_platinum": "platinum"
+    },
+    "need_card": "cards \"{item}\" or better, ${n}",
+    "buy_card": "cards \"{item}\"",
+    "wear_card": "take your \"{item}\" cards"
+  },
+  "lock": {
+    "kind_card": "cards"
+  },
+  "shops": {
+    "need_card": "As a {position} you need cards of level {n} or higher to be promoted.",
+    "need_none_card": "As a {position} you need no special cards to be promoted.",
+    "satisfied_card": "Yours will do: {item}. A higher level adds reputation.",
+    "in_hand": "In your hand",
+    "bonus_card": "Reputation: +{n}%",
+    "buy_card": "Order - ${n}",
+    "wear_card": "Take these cards",
+    "worn_card": "These are your cards",
+    "worn_option_card": "Already in your pocket"
+  },
+  "street": {
+    "cards_title": "Business cards"
+  }
+}

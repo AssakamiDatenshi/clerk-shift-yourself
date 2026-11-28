@@ -8,6 +8,7 @@ extends Node
 ## saves screenshots there.
 ## Without --fixed-fps the game and the bot run SPEED times faster than real time.
 
+const PLACE_OF := {"suit": "atelier", "watch": "watch", "card": "cards"}   # where each kind is sold
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
@@ -801,7 +802,7 @@ func street_leave(street: Node) -> void:
 
 ## Buys (or puts on) a suit or a watch in its shop, flipping the models with the arrows.
 func buy_model(street: Node, kind: String, id: String) -> bool:
-	var place := "watch" if kind == "watch" else "atelier"
+	var place: String = PLACE_OF[kind]
 	if not await street_enter(street, place):
 		return false
 	var window: Control = street.modal
@@ -827,7 +828,7 @@ func _evening(street: Node) -> void:
 	var errands: Array = []   # [x, place, what]
 	var money: int = GameState.run["money"]
 	for kind in Wardrobe.missing():
-		var place := "watch" if kind == "watch" else "atelier"
+		var place: String = PLACE_OF[kind]
 		var id := Wardrobe.cheapest(kind, Wardrobe.required(kind))
 		var price := Wardrobe.price_of(kind, id)
 		if price <= money and street.is_open(place):
@@ -837,20 +838,13 @@ func _evening(street: Node) -> void:
 	if int(GameState.run["suspicion"]) >= 25 and money >= Balance.BAR_COST:
 		spare -= Balance.BAR_COST
 		errands.append(["bar", "pay", 0])
-	if street.is_open("cards"):
-		var part := ""
-		for name in Balance.CARD_PRICES:
-			var next: int = int(GameState.run["card"][name]) + 1
-			if next < Balance.CARD_PRICES[name].size() and Balance.CARD_PRICES[name][next] <= spare / 2:
-				part = name
-		if part != "":
-			var line := 0
-			for name in Balance.CARD_PRICES:
-				if name == part:
-					break
-				line += int(int(GameState.run["card"][name]) + 1 < Balance.CARD_PRICES[name].size())
-			spare -= Balance.CARD_PRICES[part][int(GameState.run["card"][part]) + 1]
-			errands.append(["cards", "option", line])
+	# a better card than the position asks for, when the money is to spare
+	if street.is_open("cards") and not Wardrobe.missing().has("card") and Wardrobe.tier("card") < Balance.CARD_MAX:
+		var id := Wardrobe.cheapest("card", Wardrobe.tier("card") + 1)
+		var price := Wardrobe.price_of("card", id)
+		if price <= spare / 2:
+			spare -= price
+			errands.append(["cards", "card", id])
 	var car: int = int(GameState.run["car"]) + 1
 	if street.is_open("cars") and car < Balance.CAR_PRICES.size() and Balance.CAR_PRICES[car] <= spare:
 		errands.append(["cars", "option", 0])
@@ -870,7 +864,7 @@ func _evening(street: Node) -> void:
 		if fatal or not street.is_open(errand[0]):
 			continue
 		match errand[1]:
-			"watch", "suit":
+			"watch", "suit", "card":
 				await buy_model(street, errand[1], errand[2])
 			"pay", "option", "dinner", "med":
 				if await street_enter(street, errand[0]):

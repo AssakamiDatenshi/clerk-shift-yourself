@@ -27,7 +27,6 @@
     "quoted": "«{item}»",
     "top": "Должность «{position}»: вы на вершине, повышать некуда.",
     "top_bonus": "Лучшие вещи дают бонус к репутации.",
-    "cards_text": "Бумага: {paper}.\nШрифт: {font}.\nТиснение: {emboss}.",
     "note": " ({s})",
     "alley_target": "{name}{note}: подозрения +{n}"
   }

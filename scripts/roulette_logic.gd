@@ -16,8 +16,7 @@ static func weights(run: Dictionary) -> Dictionary:
 		var rule: Array = Balance.ROULETTE_PER[counter]
 		var added: float = float(run["counters"][counter]) * rule[1]
 		result[rule[0]] += added if counter == "kills" else minf(added, Balance.ROULETTE_PER_CAP)
-	var card: Dictionary = run["card"]
-	result["nothing"] += (int(card["paper"]) + int(card["font"]) + int(card["emboss"])) * Balance.ROULETTE_PER_CARD
+	result["nothing"] += Wardrobe.tier_of("card", run["card"]) * Balance.ROULETTE_PER_CARD
 	result["nothing"] += Wardrobe.tier_of("suit", run["suit"]) * Balance.ROULETTE_PER_SUIT
 	var standing := BossLetter.progress(run)
 	for sector in Balance.ROULETTE_PROGRESS:

@@ -39,7 +39,7 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (487) — State of the current run and the rules that change it.
+- **game_state.gd** (495) — State of the current run and the rules that change it.
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -157,17 +157,17 @@
   `open, finish`
 - **roulette.gd** (262) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
-- **roulette_logic.gd** (75) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
+- **roulette_logic.gd** (74) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
 - **settings_menu.gd** (63) — The "Settings" window of the main menu and the pause menus.
   `open`
-- **shop_art.gd** (189) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.
-  `person, bar, pharmacy, diner, card, glint, mirror, showroom, alley, home`
-- **shop_wardrobe.gd** (306) — The watch shop and the atelier: what the position asks for, the model in the shop window and on the hero, its name, price and reputation bonus, and all models in a row to
+- **shop_art.gd** (184) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.
+  `person, bar, pharmacy, diner, business_card, glint, mirror, showroom, alley, home`
+- **shop_wardrobe.gd** (324) — The watch shop, the atelier and the print shop of business cards: what the position asks for, the model in the shop window and on the hero (a card: in his hand), its name
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
-- **shops.gd** (269) — What happens inside the places of the night street. One action per place per evening.
+- **shops.gd** (239) — What happens inside the places of the night street. One action per place per evening.
   `open`
 - **snack.gd** (29) — The kitchen corner of a floor (the water cooler or the coffee machine with no task waiting): a snack for money, at most Balance.SNACKS_PER_DAY a day, and a free glass of 
   `open`
@@ -207,7 +207,7 @@
   `label, slide_in, outline, panel, window, plate, icon, keys, text_height, rect`
 - **ui_theme.gd** (106) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
   `theme_name, colors, accent, chamfer, window, plate, stripes, bar, key_width, key_cap`
-- **wardrobe.gd** (125) — Suits and watches: the models, what the hero owns and wears, and what his position asks for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No wa
+- **wardrobe.gd** (127) — Suits, watches and business cards: the models, what the hero owns and wears, and what his position asks for. kind is "suit", "watch" or "card"; a model is {"id", "tier"} 
   `models, prices, tier_price, tier_of, equipped, tier, has_watch, owns, price_of, wear, required, missing, cheapest, capped, …`
 - **watch_face.gd** (112) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model shows the time, how much of the day is 
   `draw, is_lunch`
@@ -240,7 +240,7 @@
 
 ### tests/
 - **_shot.gd** (36) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
-- **balance_sim.gd** (780) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
+- **balance_sim.gd** (781) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_art.gd** (214) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (294) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
@@ -257,5 +257,5 @@
 - **debug_run.gd** (460) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
 - **playthrough.gd** (660) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1022) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
-- **walkthrough.gd** (970) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree
+- **test_runner.gd** (1023) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **walkthrough.gd** (964) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

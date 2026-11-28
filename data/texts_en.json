@@ -399,30 +399,7 @@
     "watch_buy": "Buy a watch - ${n}",
     "watch_have": "Your watch is already on your wrist.",
     "cards_title": "Business cards (points: {n} of {card_max})",
-    "cards_preview": "{name}\n{position}\nPaper: {paper}. Font: {font}. Embossing: {emboss}.",
     "cards_buy": "{part}: {item} - ${n}",
-    "card_parts": {
-      "paper": "Paper",
-      "font": "Font",
-      "emboss": "Embossing"
-    },
-    "card_items": {
-      "paper": [
-        "office stock",
-        "thick cream",
-        "ivory"
-      ],
-      "font": [
-        "typewriter",
-        "classic serif",
-        "designer"
-      ],
-      "emboss": [
-        "none",
-        "plain",
-        "gold"
-      ]
-    },
     "atelier_title": "Tailor",
     "atelier_text": "Now wearing: {item}.",
     "atelier_buy": "Order: {item} - ${n}",

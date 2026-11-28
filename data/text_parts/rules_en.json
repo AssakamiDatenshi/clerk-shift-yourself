@@ -17,7 +17,9 @@
     "open_now": "Lunch! The canteen is open until {t}.",
     "last_call": "Lunch is ending: be there by {t}."
   },
-  "summary": {"lunch_missed": "Lunch missed: reputation {n}"},
+  "summary": {
+    "lunch_missed": "Lunch missed: reputation {n}"
+  },
   "thief": {
     "prompt": "Catch in the act: {name}",
     "alarm_papers": "Somebody is going through your desk!",
@@ -85,7 +87,7 @@
         "Reports are typed at your own computer.",
         "You are now paid after every finished task.",
         "Lunch from {from} to {to}: on time earns reputation, missing it costs.",
-        "Cards, tailor and salon open at night: without the right suit and watch reputation stops.",
+        "Evenings: business cards, the tailor and the salon are open. Without the right suit, watch and cards your reputation hits a ceiling.",
         "In the alley you can settle matters. Only a rival or a thief brings reputation."
       ],
       [

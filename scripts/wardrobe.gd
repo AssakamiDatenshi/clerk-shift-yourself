@@ -1,19 +1,20 @@
 extends RefCounted
-## Suits and watches: the models, what the hero owns and wears, and what his position asks
-## for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No watch at
-## all is the id "" of tier 0.
+## Suits, watches and business cards: the models, what the hero owns and wears, and what his
+## position asks for. kind is "suit", "watch" or "card"; a model is {"id", "tier"}
+## (data/balance.gd). No watch at all is the id "" of tier 0.
 
 const Difficulty := preload("res://scripts/difficulty.gd")
-const KINDS := ["suit", "watch"]
-const OWNED := {"suit": "suits", "watch": "watches"}   # where a run keeps what is owned
+const KINDS := ["suit", "watch", "card"]
+const OWNED := {"suit": "suits", "watch": "watches", "card": "cards"}   # where a run keeps what is owned
+const STARTER := {"suit": "suit_start", "watch": "", "card": "card_plain"}   # what every run begins with
 
 
 static func models(kind: String) -> Array:
-	return Balance.SUITS if kind == "suit" else Balance.WATCHES
+	return {"suit": Balance.SUITS, "watch": Balance.WATCHES, "card": Balance.CARDS}[kind]
 
 
 static func prices(kind: String) -> Array:
-	return Balance.SUIT_PRICES if kind == "suit" else Balance.WATCH_PRICES
+	return {"suit": Balance.SUIT_PRICES, "watch": Balance.WATCH_PRICES, "card": Balance.CARD_PRICES}[kind]
 
 
 ## What a model of a tier costs at the difficulty of the run.
@@ -61,7 +62,8 @@ static func wear(kind: String, id: String) -> bool:
 
 ## The lowest tier with which the hero may be promoted from a position.
 static func required(kind: String, at_level: int = -1) -> int:
-	var table: Array = Balance.REQUIRED_SUIT if kind == "suit" else Balance.REQUIRED_WATCH
+	var table: Array = {"suit": Balance.REQUIRED_SUIT, "watch": Balance.REQUIRED_WATCH,
+		"card": Balance.REQUIRED_CARD}[kind]
 	return int(table[clampi(GameState.level() if at_level < 0 else at_level, 0, table.size() - 1)])
 
 

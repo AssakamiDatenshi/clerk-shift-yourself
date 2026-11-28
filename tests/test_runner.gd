@@ -333,7 +333,7 @@ func _check_street() -> void:
 		await frames(2)
 	check(GameState.run["watch"] != "" and GameState.run["suit"] != "suit_start" and GameState.run["car"] == 1,
 		"street: shopping")
-	check(GameState.card_points() == 1 and GameState.run["pending_kill"] != "", "street: card or target")
+	check(GameState.card_points() >= 1 and GameState.run["pending_kill"] != "", "street: card or target")
 	check(GameState.run["dinner"] and not GameState.run["meds_bought"].is_empty(), "street: dinner or medicine")
 	street.queue_free()
 	await frames(2)
@@ -413,7 +413,8 @@ func _check_career() -> void:
 	dress(0)
 	GameState.run["rep"] = GameState.threshold(1) - 1
 	check(not GameState.can_promote(), "career: promoted below the threshold")
-	GameState.run["card"] = {"paper": 2, "font": 2, "emboss": 2}
+	GameState.run["cards"].append("card_platinum")
+	GameState.run["card"] = "card_platinum"
 	check(GameState.threshold(1) == int(Balance.PROMOTION_REP[1]), "career: threshold changed by a card")
 	GameState.start_new_day()
 	check(not GameState.can_promote(), "career: promoted by time or money")
@@ -806,7 +807,7 @@ func _check_damaged_files() -> void:
 	run = GameState.run
 	check(run["level"] == 4 and run["day"] == 1 and run["money"] == 0 and run["suspicion"] == Balance.SUSPICION_MAX,
 		"damaged values: numbers not repaired")
-	check(run["card"]["paper"] == 2 and run["suit"] == "suit_start" and run["car"] == 3 and run["dead"] == [] and run["news"] == []
+	check(run["card"] == "card_platinum" and run["suit"] == "suit_start" and run["car"] == 3 and run["dead"] == [] and run["news"] == []
 		and run["relations"] == {}, "damaged values: parts not repaired")
 	for scene_name in ["morning", "office", "night_street", "roulette"]:
 		await _show(scene_name)

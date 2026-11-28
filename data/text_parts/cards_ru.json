@@ -1,0 +1,36 @@
+{
+  "wardrobe": {
+    "card": {
+      "card_plain": "дешёвая конторская",
+      "card_cream": "кремовая",
+      "card_blue": "голубая с полосой",
+      "card_linen": "льняная",
+      "card_stripe": "в неоновую полоску",
+      "card_ivory": "слоновая кость",
+      "card_navy": "синяя с серебром",
+      "card_black": "чёрная с золотом",
+      "card_marble": "мраморная",
+      "card_platinum": "платиновая"
+    },
+    "need_card": "визитки «{item}» или лучше, {n} $",
+    "buy_card": "визитки «{item}»",
+    "wear_card": "взять свои визитки «{item}»"
+  },
+  "lock": {
+    "kind_card": "визитки"
+  },
+  "shops": {
+    "need_card": "Должность «{position}»: для повышения нужны визитки уровня {n} или выше.",
+    "need_none_card": "Должность «{position}»: особые визитки для повышения не нужны.",
+    "satisfied_card": "У вас подходят: {item}. Уровень выше даёт бонус к репутации.",
+    "in_hand": "В руке",
+    "bonus_card": "Репутация: +{n}%",
+    "buy_card": "Заказать — {n} $",
+    "wear_card": "Взять эти визитки",
+    "worn_card": "Это ваши визитки",
+    "worn_option_card": "Уже в кармане"
+  },
+  "street": {
+    "cards_title": "Визитки"
+  }
+}

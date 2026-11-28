@@ -1,7 +1,7 @@
 extends "res://scripts/shop_window.gd"
-## The watch shop and the atelier: what the position asks for, the model in the shop window
-## and on the hero, its name, price and reputation bonus, and all models in a row to flip
-## through with left and right (or the mouse).
+## The watch shop, the atelier and the print shop of business cards: what the position asks
+## for, the model in the shop window and on the hero (a card: in his hand), its name, price and
+## reputation bonus, and all models in a row to flip through with left and right (or the mouse).
 
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const WatchFace := preload("res://scripts/watch_face.gd")
@@ -68,7 +68,7 @@ func _open_shop() -> void:
 	UI.label(self, need[1], Vector2(38, 49), Vector2(0, 0), 11, edge.lightened(0.25))
 	UI.label(self, Texts.t("shops.window"), SHOWCASE.position + Vector2(0, 5), Vector2(SHOWCASE.size.x, 12), 11,
 		accent.lightened(0.45), HORIZONTAL_ALIGNMENT_CENTER)
-	UI.label(self, Texts.t("shops.on_you"), FITTING.position + Vector2(0, 5), Vector2(FITTING.size.x, 12), 11,
+	UI.label(self, Texts.t("shops.in_hand" if kind == "card" else "shops.on_you"), FITTING.position + Vector2(0, 5), Vector2(FITTING.size.x, 12), 11,
 		accent.lightened(0.45), HORIZONTAL_ALIGNMENT_CENTER)
 	var tops := [8, 42, 60, 78, 104, 134]
 	for i in tops.size():
@@ -121,18 +121,20 @@ func _show_model() -> void:
 	var owned := Wardrobe.owns(kind, id)
 	var price := Wardrobe.price_of(kind, id)
 	var full := Wardrobe.tier_price(kind, tier)
-	var rate: float = Balance.SUIT_REP_BONUS if kind == "suit" else Balance.WATCH_REP_BONUS
-	var bonus := roundi(maxi(0, tier - Wardrobe.required(kind)) * rate * 100.0)
+	# clothes and watches count above what the position asks for, a card with its whole tier
+	var above := maxi(0, tier - Wardrobe.required(kind))
+	var bonus := roundi(tier * Balance.CARD_REP_BONUS * 100.0) if kind == "card" \
+		else roundi(above * (Balance.SUIT_REP_BONUS if kind == "suit" else Balance.WATCH_REP_BONUS) * 100.0)
 	var needed := 0 if GameState.is_top() else Wardrobe.required(kind)
 	_say(0, Wardrobe.title(kind, id), UITheme.accent())
 	_say(1, Texts.t("shops.tier", {"n": tier, "max": Wardrobe.prices(kind).size() - 1}), UITheme.DIM)
 	_say(2, Texts.t("shops.owned") if owned else Texts.t("shops.price", {"n": full}),
 		UITheme.GOOD if owned or GameState.can_pay(price) else UITheme.BAD)
-	_say(3, Texts.t("shops.bonus", {"n": bonus}) if bonus > 0 else Texts.t("shops.bonus_none"),
+	_say(3, Texts.t(_key("bonus"), {"n": bonus}) if bonus > 0 else Texts.t("shops.bonus_none"),
 		UITheme.GOLD if bonus > 0 else UITheme.DIM)
 	var state := ""
 	if worn:
-		state = Texts.t("shops.worn")
+		state = Texts.t(_key("worn"))
 	elif not GameState.can_pay(price):
 		state = Texts.t("shops.short", {"n": price - int(GameState.run["money"])})
 	_say(4, state, UITheme.TEXT if worn else UITheme.BAD)
@@ -140,17 +142,22 @@ func _show_model() -> void:
 	if needed > 0:
 		fit = Texts.t("shops.fits" if tier >= needed else "shops.too_low")
 	_say(5, fit, UITheme.GOOD if tier >= needed else UITheme.WARN)
-	var action := Texts.t("shops.buy", {"n": price})
+	var action := Texts.t(_key("buy"), {"n": price})
 	if worn:
-		action = Texts.t("shops.worn_option")
+		action = Texts.t(_key("worn_option"))
 	elif owned:
-		action = Texts.t("shops.wear")
+		action = Texts.t(_key("wear"))
 	if menu:
 		remove_child(menu)
 		menu.queue_free()
 	_make_menu([{"text": action, "enabled": not worn and GameState.can_pay(price), "call": _take.bind(id)},
 		{"text": Texts.t("common.back")}], Vector2(170, 296), 300, 3, true)
 	_picture.queue_redraw()
+
+
+## Cards are not worn: the print shop has words of its own for these lines.
+func _key(line: String) -> String:
+	return "shops.%s_card" % line if kind == "card" else "shops." + line
 
 
 func _say(line: int, text: String, color: Color) -> void:
@@ -249,6 +256,9 @@ func _draw_showcase(ci: CanvasItem, id: String) -> void:
 	Art.blit(ci, "shops/showcase_" + kind, SHOWCASE.position)
 	if kind == "suit":
 		_dummy(ci, Vector2(middle - 96, SHOWCASE.position.y + 50), id, 6, Rect2(0, 17, 32, 15))
+	elif kind == "card":
+		ShopArt.business_card(ci, SHOWCASE.position + Vector2(10, 30), id, str(GameState.run["name"]),
+			GameState.position_name(), time)
 	else:
 		var at := Vector2(middle - WatchFace.SIZE.x, SHOWCASE.position.y + 78)
 		ci.draw_set_transform(at, 0.0, Vector2(2, 2))
@@ -265,7 +275,7 @@ func _draw_showcase(ci: CanvasItem, id: String) -> void:
 func _draw_fitting(ci: CanvasItem, id: String) -> void:
 	_panel(ci, FITTING, Color("2a2244"))
 	Art.blit(ci, "shops/fitting", FITTING.position)
-	var look := Art.hero_look({kind: id})
+	var look := Art.hero_look({} if kind == "card" else {kind: id})
 	var turns := ["idle_down", "walk_left", "walk_down", "walk_right"]
 	var anim: String = turns[int(time / 1.7) % turns.size()] if kind == "suit" else "idle_down"
 	var all := Art.frames(look)
@@ -277,6 +287,12 @@ func _draw_fitting(ci: CanvasItem, id: String) -> void:
 	var at := Vector2(x, feet - 31 * scale_by)
 	ci.draw_texture_rect(Art.shadow_texture(), Rect2(at + Vector2(5, 27) * scale_by, Vector2(22, 8) * scale_by), false)
 	ci.draw_texture_rect(frame, Rect2(at, Vector2(32, 32) * scale_by), false)
+	if kind == "card":
+		# held out to a colleague, a little up and down
+		var lift := roundf(sin(time * 2.6) * 2.0) if Effects.on("ui_animations") else 0.0
+		ci.draw_set_transform(FITTING.end - Vector2(98, 76 - lift), 0.0, Vector2(2, 2))
+		Art.blit(ci, "cards/%s_small" % id, Vector2.ZERO)
+		ci.draw_set_transform(Vector2.ZERO)
 	if kind == "watch":
 		var lens := Rect2(FITTING.end - Vector2(70, 96), Vector2(64, 64))
 		Art.blit(ci, "shops/lens", lens.position)
@@ -292,6 +308,8 @@ func _draw_thumb(ci: CanvasItem, area: Rect2, i: int) -> void:
 	if kind == "suit":
 		_dummy(ci, area.position + Vector2(5, 10), id, 2, Rect2(7, 17, 18, 15))
 		Art.blit(ci, "shops/dummy_knob", area.position + Vector2(19, 4))
+	elif kind == "card":
+		Art.blit(ci, "cards/%s_small" % id, area.position + Vector2(28, 0))
 	else:
 		WatchFace.draw(ci, Rect2(area.position + Vector2(2, 1.5), WatchFace.SIZE), id, SHOWN_TIME, 0.85)
 	# marks: what is worn, what is owned, what satisfies the position

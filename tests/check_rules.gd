@@ -123,13 +123,13 @@ func _check_cap() -> void:
 ## enough for it.
 func _check_soft_lock() -> void:
 	var spent := 0
-	var owned := {"suit": 0, "watch": 0}
+	var owned := {"suit": 0, "watch": 0, "card": 0}
 	for level in GameState.positions.size() - 1:
 		for kind in Wardrobe.KINDS:
 			var tier := Wardrobe.required(kind, level)
 			if tier == 0:
 				continue
-			var place: String = "atelier" if kind == "suit" else "watch"
+			var place: String = {"suit": "atelier", "watch": "watch", "card": "cards"}[kind]
 			_check(int(Balance.UNLOCK_LEVEL[place]) <= level, "soft lock: %s closed on floor %d" % [place, level + 1])
 			_check(Wardrobe.models(kind).any(func(model): return model["tier"] >= tier),
 				"soft lock: no %s of tier %d" % [kind, tier])

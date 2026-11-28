@@ -1,74 +1,73 @@
 {
-	"cabinet": {
-		"title": "My office",
-		"prompt": "My office",
-		"size": "Size {n} of {max}. Stations: {used} of {slots}.",
-		"rent": "Rent {n} $, paid once in {days} days. Days until the charge: {left}.",
-		"helper": {
-			"none": "No assistant hired. Wage {n} $ every morning.",
-			"working": "The assistant works today. Wage {n} $ every morning.",
-			"unpaid": "The assistant was not paid ({n} $): no help today.",
-			"away": "The assistant comes back when you are a manager again."
-		},
-		"upgrade": "Enlarge: {n} $ (stations {slots}, rent {rent} $)",
-		"stations_option": "Stations ({used} of {slots})",
-		"stations_title": "Office stations",
-		"stations_text": "Places taken: {used} of {slots}. A new station appears next morning and stays on every floor.",
-		"stations_full": "All places are taken ({used} of {slots}). Enlarge the office to add more.",
-		"station": {
-			"phone": "Phone",
-			"sort_table": "Sorting table",
-			"printer": "Printer",
-			"copier": "Copier",
-			"coffee": "Coffee machine",
-			"stamp_desk": "Stamp desk"
-		},
-		"station_buy": "{item}: {n} $",
-		"station_owned": "{item}: already bought",
-		"installed": "Bought. It will be set up by tomorrow morning.",
-		"upgraded": "The office is enlarged. It will be rearranged by morning.",
-		"hire": "Hire the assistant: {n} $ (then {wage} $ a day)",
-		"pay_today": "Pay the assistant for today: {n} $",
-		"dismiss": "Dismiss the assistant",
-		"helper_later": "Assistant: from the position \"{position}\"",
-		"hired": "The assistant is hired and already here.",
-		"dismissed": "The assistant no longer works for you.",
-		"locked_title": "The office is locked",
-		"locked_text": "The rent is not paid. Pay {n} $ to open the office. In the morning it is charged by itself if you have enough.",
-		"pay": "Pay the rent: {n} $",
-		"unlocked": "Rent paid. The office is open.",
-		"hud_locked": "Office locked ({n} $)",
-		"hud_rent": "Rent tomorrow: {n} $",
-		"news": {
-			"rent_paid": "Office rent charged: {n} $.",
-			"rent_failed": "Not enough for the rent ({n} $): your office is locked.",
-			"reopened": "Rent paid ({n} $): your office is open again.",
-			"still_locked": "Your office is still locked: {n} $ needed.",
-			"wage_paid": "Assistant's wage: {n} $.",
-			"wage_unpaid": "Not enough to pay the assistant ({n} $): no help today."
-		},
-		"confirm": {
-			"title": "Please confirm",
-			"buy": "Really buy {item} for {n} $?",
-			"no": "No",
-			"yes": "Yes, buy",
-			"hire": "Really hire the assistant for {n} $ a day? The first wage is paid now.",
-			"hire_paid": "Really hire the assistant? Today is paid already, then {n} $ a day.",
-			"yes_hire": "Yes, hire",
-			"dismiss": "Really dismiss the assistant? Today's wage is not returned.",
-			"yes_dismiss": "Yes, dismiss",
-			"rent": "Really pay the office rent of {n} $? The next charge comes in {days} days.",
-			"yes_pay": "Yes, pay"
-		},
-		"items": {
-			"upgrade": "a bigger office",
-			"station": "the station \"{item}\"",
-			"bar": "an evening at the bar",
-			"card": "new business cards ({part}: {item})",
-			"look": "a salon service ({part}: {item})",
-			"car": "a car ({item})",
-			"med": "the medicine \"{item}\"",
-			"dinner": "a dinner"
-		}
-	}
+  "cabinet": {
+    "title": "My office",
+    "prompt": "My office",
+    "size": "Size {n} of {max}. Stations: {used} of {slots}.",
+    "rent": "Rent {n} $, paid once in {days} days. Days until the charge: {left}.",
+    "helper": {
+      "none": "No assistant hired. Wage {n} $ every morning.",
+      "working": "The assistant works today. Wage {n} $ every morning.",
+      "unpaid": "The assistant was not paid ({n} $): no help today.",
+      "away": "The assistant comes back when you are a manager again."
+    },
+    "upgrade": "Enlarge: {n} $ (stations {slots}, rent {rent} $)",
+    "stations_option": "Stations ({used} of {slots})",
+    "stations_title": "Office stations",
+    "stations_text": "Places taken: {used} of {slots}. A new station appears next morning and stays on every floor.",
+    "stations_full": "All places are taken ({used} of {slots}). Enlarge the office to add more.",
+    "station": {
+      "phone": "Phone",
+      "sort_table": "Sorting table",
+      "printer": "Printer",
+      "copier": "Copier",
+      "coffee": "Coffee machine",
+      "stamp_desk": "Stamp desk"
+    },
+    "station_buy": "{item}: {n} $",
+    "station_owned": "{item}: already bought",
+    "installed": "Bought. It will be set up by tomorrow morning.",
+    "upgraded": "The office is enlarged. It will be rearranged by morning.",
+    "hire": "Hire the assistant: {n} $ (then {wage} $ a day)",
+    "pay_today": "Pay the assistant for today: {n} $",
+    "dismiss": "Dismiss the assistant",
+    "helper_later": "Assistant: from the position \"{position}\"",
+    "hired": "The assistant is hired and already here.",
+    "dismissed": "The assistant no longer works for you.",
+    "locked_title": "The office is locked",
+    "locked_text": "The rent is not paid. Pay {n} $ to open the office. In the morning it is charged by itself if you have enough.",
+    "pay": "Pay the rent: {n} $",
+    "unlocked": "Rent paid. The office is open.",
+    "hud_locked": "Office locked ({n} $)",
+    "hud_rent": "Rent tomorrow: {n} $",
+    "news": {
+      "rent_paid": "Office rent charged: {n} $.",
+      "rent_failed": "Not enough for the rent ({n} $): your office is locked.",
+      "reopened": "Rent paid ({n} $): your office is open again.",
+      "still_locked": "Your office is still locked: {n} $ needed.",
+      "wage_paid": "Assistant's wage: {n} $.",
+      "wage_unpaid": "Not enough to pay the assistant ({n} $): no help today."
+    },
+    "confirm": {
+      "title": "Please confirm",
+      "buy": "Really buy {item} for {n} $?",
+      "no": "No",
+      "yes": "Yes, buy",
+      "hire": "Really hire the assistant for {n} $ a day? The first wage is paid now.",
+      "hire_paid": "Really hire the assistant? Today is paid already, then {n} $ a day.",
+      "yes_hire": "Yes, hire",
+      "dismiss": "Really dismiss the assistant? Today's wage is not returned.",
+      "yes_dismiss": "Yes, dismiss",
+      "rent": "Really pay the office rent of {n} $? The next charge comes in {days} days.",
+      "yes_pay": "Yes, pay"
+    },
+    "items": {
+      "upgrade": "a bigger office",
+      "station": "the station \"{item}\"",
+      "bar": "an evening at the bar",
+      "look": "a salon service ({part}: {item})",
+      "car": "a car ({item})",
+      "med": "the medicine \"{item}\"",
+      "dinner": "a dinner"
+    }
+  }
 }

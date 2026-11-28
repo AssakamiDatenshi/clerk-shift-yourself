@@ -399,30 +399,7 @@
     "watch_buy": "Купить часы — {n} $",
     "watch_have": "Часы уже на руке.",
     "cards_title": "Визитки (очки: {n} из {card_max})",
-    "cards_preview": "{name}\n{position}\nБумага: {paper}. Шрифт: {font}. Тиснение: {emboss}.",
     "cards_buy": "{part}: {item} — {n} $",
-    "card_parts": {
-      "paper": "Бумага",
-      "font": "Шрифт",
-      "emboss": "Тиснение"
-    },
-    "card_items": {
-      "paper": [
-        "офисная",
-        "плотная кремовая",
-        "слоновая кость"
-      ],
-      "font": [
-        "машинописный",
-        "строгая антиква",
-        "дизайнерский"
-      ],
-      "emboss": [
-        "нет",
-        "простое",
-        "золотое"
-      ]
-    },
     "atelier_title": "Ателье",
     "atelier_text": "Сейчас: {item}.",
     "atelier_buy": "Сшить: {item} — {n} $",

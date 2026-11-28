@@ -25,7 +25,7 @@ static func open(street: Node, place: String) -> Control:
 		"watch":
 			return ShopWardrobe.show_shop(street, "watch", "watch", NEON["watch"])
 		"cards":
-			return _cards(street)
+			return ShopWardrobe.show_shop(street, "cards", "card", NEON["cards"])
 		"atelier":
 			return ShopWardrobe.show_shop(street, "atelier", "suit", NEON["atelier"])
 		"barber":
@@ -145,36 +145,6 @@ static func _food(street: Node) -> Control:
 static func _morning(with_dinner: bool) -> String:
 	var value := DayEffects.morning_satiety(with_dinner)
 	return Texts.t("food.state.%d" % DayEffects.fatigue_at(value), {"v": roundi(value)})
-
-
-## The picture shows the card as it would be after the highlighted purchase.
-static func _cards(street: Node) -> Control:
-	var card: Dictionary = GameState.run["card"]
-	var items: Dictionary = Texts.raw("street.card_items")
-	var body := Texts.t("shops.cards_text", {"paper": items["paper"][card["paper"]],
-		"font": items["font"][card["font"]], "emboss": items["emboss"][card["emboss"]]})
-	var options: Array = []
-	var shown: Array = []   # the card each option leads to
-	for part in Balance.CARD_PRICES:
-		var next: int = int(card[part]) + 1
-		if next >= (Balance.CARD_PRICES[part] as Array).size():
-			continue
-		var price := Difficulty.price(Balance.CARD_PRICES[part][next])
-		var text := Texts.t("street.cards_buy", {"part": Texts.t("street.card_parts." + part),
-			"item": items[part][next], "n": price})
-		var wanted := Texts.t("cabinet.items.card", {"part": Texts.t("street.card_parts." + part),
-			"item": items[part][next]})
-		options.append(_purchase(street, "cards", text, wanted, price, func(): GameState.run["card"][part] = next))
-		var after := card.duplicate()
-		after[part] = next
-		shown.append(after)
-	options.append(_back())
-	var hero_name := str(GameState.run["name"])
-	var position_name := GameState.position_name()
-	return _show(street, "cards", Texts.t("street.cards_title", {"n": GameState.card_points()}), body, options,
-		func(ci: CanvasItem, area: Rect2, selected: int, time: float):
-			var values: Dictionary = shown[selected] if selected < shown.size() else GameState.run["card"]
-			ShopArt.card(ci, area, values, hero_name, position_name, time))
 
 
 ## The mirror shows the hero as he would look after the highlighted purchase.

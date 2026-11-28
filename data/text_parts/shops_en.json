@@ -27,7 +27,6 @@
     "quoted": "«{item}»",
     "top": "{position}: you are at the top, nowhere left to rise.",
     "top_bonus": "The best things add reputation.",
-    "cards_text": "Paper: {paper}.\nFont: {font}.\nEmbossing: {emboss}.",
     "note": " ({s})",
     "alley_target": "{name}{note}: suspicion +{n}"
   }

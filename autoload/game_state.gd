@@ -77,7 +77,7 @@ func fresh_run(hero_name: String) -> Dictionary:
 		"letter": {}, "letter_day": 0, "letter_mark": {"late": 0, "failed": 0, "missed_lunch": 0, "kills": 0},
 		"welcome": false,                      # promoted by the wheel: the welcome is still to be shown
 		"seed": randi(), "known_thieves": [],  # who the thieves are, and which the hero has seen
-		"card": {"paper": 0, "font": 0, "emboss": 0},
+		"card": "card_plain", "cards": ["card_plain"],
 		"suit": "suit_start", "suits": ["suit_start"], "look": {"hair": 0, "glasses": 0, "care": 0},
 		"car": 0, "car_model": "",
 		"pending_kill": "", "news": [], "warnings": 0,
@@ -113,18 +113,17 @@ func repaired(saved: Dictionary) -> Dictionary:
 	result["suspicion"] = clampi(result["suspicion"], 0, Balance.SUSPICION_MAX)
 	for key in ["rep", "money", "warnings"]:
 		result[key] = maxi(0, result[key])
-	for part in Balance.CARD_PRICES:
-		result["card"][part] = clampi(result["card"][part], 0, Balance.CARD_PRICES[part].size() - 1)
 	for part in Balance.LOOK_PRICES:
 		result["look"][part] = clampi(result["look"][part], 0, Balance.LOOK_PRICES[part].size() - 1)
 	for kind in Wardrobe.KINDS:
 		var known: Array = Wardrobe.models(kind).map(func(model): return model["id"])
 		var owned: Array = result[Wardrobe.OWNED[kind]].filter(func(id): return id in known)
-		if kind == "suit" and not "suit_start" in owned:
-			owned.append("suit_start")
+		var starter: String = Wardrobe.STARTER[kind]
+		if starter != "" and not starter in owned:
+			owned.append(starter)
 		result[Wardrobe.OWNED[kind]] = owned
 		if not result[kind] in owned:
-			result[kind] = "suit_start" if kind == "suit" else ""
+			result[kind] = starter
 	result["car"] = clampi(result["car"], 0, Balance.CAR_PRICES.size() - 1)
 	if not result["car_model"] in TOP_CARS:
 		result["car_model"] = ""
@@ -158,6 +157,15 @@ func _modern(saved: Dictionary) -> Dictionary:
 		var old: String = ["suit_start", "suit_navy", "suit_black"][clampi(int(result["suit"]), 0, 2)]
 		result["suits"] = ["suit_start", old]
 		result["suit"] = old
+	if result.get("card") is Dictionary:
+		# cards used to be three parts bought one by one: their sum is the tier of the model now
+		var points := 0
+		for value in (result["card"] as Dictionary).values():
+			points += int(value) if value is int or value is float else 0
+		points = clampi(points, 0, Balance.CARD_MAX)
+		var model: String = Balance.CARDS.filter(func(entry): return entry["tier"] == points)[0]["id"]
+		result["cards"] = ["card_plain"] if points == 0 else ["card_plain", model]
+		result["card"] = model
 	var roulette: Variant = result.get("roulette")
 	var letter: Variant = result.get("letter")
 	if roulette is bool and roulette and (not letter is Dictionary or letter.is_empty()):
@@ -206,9 +214,9 @@ func position_name(at_level: int = -1) -> String:
 
 # ---------------------------------------------------------------- scales
 
+## The tier of the card the hero hands out.
 func card_points() -> int:
-	var card: Dictionary = run["card"]
-	return int(card["paper"]) + int(card["font"]) + int(card["emboss"])
+	return Wardrobe.tier("card")
 
 
 ## Status multiplies the reputation the hero earns.

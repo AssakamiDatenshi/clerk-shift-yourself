@@ -20,6 +20,7 @@ const Suspicion := preload("res://scripts/suspicion.gd")
 const Roulette := preload("res://scripts/roulette_logic.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
+const PLACE_OF := {"suit": "atelier", "watch": "watch", "card": "cards"}   # where each kind is sold
 const SEEDS := 8     # runs share this many sets of floors: building one takes a while
 const STEP := 0.25
 const DAYS_PER_LEVEL := 150
@@ -305,7 +306,7 @@ func _reserve() -> int:
 func _evening() -> void:
 	var visited := {}
 	for kind in Wardrobe.missing():
-		var place := "watch" if kind == "watch" else "atelier"
+		var place: String = PLACE_OF[kind]
 		if GameState.unlocked(place) and Wardrobe.wear(kind, Wardrobe.cheapest(kind, Wardrobe.required(kind))):
 			visited[place] = true
 	if int(GameState.run["suspicion"]) >= 25 and GameState.pay(Balance.BAR_COST):
@@ -317,7 +318,7 @@ func _evening() -> void:
 			GameState.visit_bar()
 			spare -= Balance.BAR_COST
 		# the next floor's clothes are bought ahead only from money far to spare
-		for group in [["cards", Balance.CARD_PRICES, "card"], ["barber", Balance.LOOK_PRICES, "look"]]:
+		for group in [["barber", Balance.LOOK_PRICES, "look"]]:
 			if not GameState.unlocked(group[0]):
 				continue
 			var best := ""
@@ -331,7 +332,7 @@ func _evening() -> void:
 				GameState.run[group[2]][best] += 1
 				spare -= int(best_price)
 		for kind in Wardrobe.KINDS:
-			var place := "watch" if kind == "watch" else "atelier"
+			var place: String = PLACE_OF[kind]
 			var tier := Wardrobe.tier(kind) + 1
 			if visited.has(place) or not GameState.unlocked(place) or tier >= Wardrobe.prices(kind).size():
 				continue

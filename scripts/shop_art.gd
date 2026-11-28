@@ -5,6 +5,15 @@ extends RefCounted
 const Staff := preload("res://scripts/staff.gd")
 
 
+const CARD_INKS := {   # the name and the position on each card
+	"card_plain": ["33333c", "6a6a76"], "card_cream": ["2a2018", "6a5a44"], "card_blue": ["141a3a", "44507a"],
+	"card_linen": ["3a2c20", "7a6048"], "card_stripe": ["1a1426", "5a4a70"], "card_ivory": ["6a4a08", "8a6c28"],
+	"card_navy": ["eef1fa", "b9c2d6"], "card_black": ["f4d060", "c8a850"], "card_marble": ["24242c", "6a5a30"],
+	"card_platinum": ["1c2030", "50586c"],
+}
+const SHINING_CARDS := ["card_ivory", "card_black", "card_marble", "card_platinum"]
+
+
 ## The top part of a tall picture, cut to the size of the area.
 static func _wall(ci: CanvasItem, sprite_name: String, area: Rect2) -> void:
 	var picture: RefCounted = Art.sprite(sprite_name)
@@ -77,33 +86,19 @@ static func diner(ci: CanvasItem, area: Rect2, time: float, sign: String) -> voi
 		Art.blit(ci, "shops/steam", (o + at).round(), 0, Color(1, 1, 1, 0.5 * (1.0 - rise / 30.0)))
 
 
-## The hero's business card as it would look with the shown paper, font and embossing.
-static func card(ci: CanvasItem, area: Rect2, values: Dictionary, name_text: String, position_text: String,
+## The hero's business card of a model, with his name and position on it.
+static func business_card(ci: CanvasItem, at: Vector2, id: String, name_text: String, position_text: String,
 		time: float) -> void:
-	var o := area.position
-	_wall(ci, "shops/card_back", area)
-	var font: int = values["font"]
-	var emboss: int = values["emboss"]
-	var size := Vector2(area.size.x - 24, 108)
-	var at := o + ((area.size - size) / 2.0).round()
-	Art.blit(ci, "shops/card_paper", at, values["paper"])
-	var ink: Color = [Color("33333c"), Color("2a2018"), Color("141a3a")][font]
-	var gold := Color("c89018")
-	if emboss >= 1:
-		Art.blit(ci, "shops/card_emboss", at, emboss - 1)
-	var align := HORIZONTAL_ALIGNMENT_LEFT if font == 0 else HORIZONTAL_ALIGNMENT_CENTER
-	var big := Art.text_width(name_text, 22) <= size.x - 28
+	Art.blit(ci, "cards/" + id, at)
+	var inks: Array = CARD_INKS.get(id, CARD_INKS["card_plain"])
 	var type := Art.font()
-	var name_size := Art.text_size(22 if big and font > 0 else 11)
-	if emboss == 2:
-		ci.draw_string(type, at + Vector2(15, 47), name_text, align, size.x - 28, name_size, Color("f4d060"))
-		ink = Color("6a4a08")
-	ci.draw_string(type, at + Vector2(14, 46), name_text, align, size.x - 28, name_size, ink)
-	if font >= 1:
-		Art.blit(ci, "shops/card_rule", at + Vector2(size.x / 2.0 - 30, 56), font - 1, gold if font == 2 else ink)
-	ci.draw_string(type, at + Vector2(14, 74), position_text, align, size.x - 28, Art.FONT_SIZE, ink.lightened(0.2))
-	if emboss == 2 and fmod(time, 1.4) < 0.4:
-		glint(ci, at + Vector2(10 + int(time / 1.4) * 67 % int(size.x - 20), 8))
+	var big := Art.text_width(name_text, 22) <= 150
+	ci.draw_string(type, at + Vector2(16, 49), name_text, HORIZONTAL_ALIGNMENT_LEFT, 156,
+		Art.text_size(22 if big else 11), Color(str(inks[0])))
+	ci.draw_string(type, at + Vector2(16, 72), position_text, HORIZONTAL_ALIGNMENT_LEFT, 156, Art.FONT_SIZE,
+		Color(str(inks[1])))
+	if id in SHINING_CARDS and fmod(time, 1.4) < 0.4:
+		glint(ci, at + Vector2(10 + int(time / 1.4) * 67 % 168, 8))
 
 
 ## A spark on gold or glass.
