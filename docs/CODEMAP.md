@@ -53,7 +53,7 @@
 ### scripts/
 - **actor_view.gd** (49) — A character on screen: AnimatedSprite2D over a round shadow. The node position is the feet.
   `pose`
-- **assistant.gd** (180) — The hero's assistant (from the manager level): takes assignments over and does them himself, one after another - at most Balance.ASSISTANT_SLOTS at a time. He walks to th
+- **assistant.gd** (183) — The hero's assistant (from the manager level): takes assignments over and does them himself, one after another - at most Balance.ASSISTANT_SLOTS at a time. He walks to th
   `create, capacity, is_busy, is_full, accept, give_back, work, goal_of, part_seconds, estimate, backlog`
 - **assistant_panel.gd** (131) — The window of delegation (Q, or talk to the assistant): what he is doing now, how many assignments he can hold, and what the hero may hand over - his own papers, the erra
   `open`
@@ -90,9 +90,9 @@
   `enabled, is_open, screen, open, close, skip_day, add_rep, add_money, add_suspicion, ask_seed, set_seed, go_to_floor`
 - **dialog.gd** (117) — Modal window with a title, a text and options. Closes itself before running an option. The same window serves talks, shops, the canteen, pause and settings.
   `open`
-- **difficulty.gd** (42) — The difficulty of the run: chosen before a new game and kept in run["difficulty"]. The first one is the base balance of data/balance.gd, the others multiply it (Balance.D
+- **difficulty.gd** (43) — The difficulty of the run: chosen before a new game and kept in run["difficulty"]. The first one is the base balance of data/balance.gd, the others multiply it (Balance.D
   `current, valid, value, price, quota, suspicion, title`
-- **difficulty_select.gd** (179) — The screen between "New game" and the name: four cards, one for every difficulty, with a badge, a few words and the record of that difficulty. The panel below lists what 
+- **difficulty_select.gd** (184) — The screen between "New game" and the name: four cards, one for every difficulty, with a badge, a few words and the record of that difficulty. The panel below lists what 
   `changes, select, confirm`
 - **draw_node.gd** (18) — A node that draws itself with a given function: draw.call(self). Used to split scenery into separate canvas items (lights and sorting work per item).
   `make`
@@ -246,12 +246,7 @@
   `setup, press, hint, draw`
 
 ### tests/
-- **_shot.gd** (36) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
-- **_shot_final.gd** (42) — Temporary: pictures of the finale and of the results, windowed.
-- **_shot_hair.gd** (43) — Temporary: the hero's hair kinds and stages side by side, and the barber's window.
-- **_shot_help.gd** (54) — Temporary: the office with an assistant at work and the window of delegation.
-- **_shot_menu.gd** (46) — Temporary: the title screen in both languages and qualities, and the music's level.
-- **balance_sim.gd** (785) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
+- **balance_sim.gd** (848) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_art.gd** (214) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (330) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (294) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
@@ -265,8 +260,8 @@
 - **check_ui.gd** (222) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (102) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
 - **check_work.gd** (610) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
-- **debug_run.gd** (460) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
-- **playthrough.gd** (660) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
+- **debug_run.gd** (463) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
+- **playthrough.gd** (667) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
 - **test_runner.gd** (1027) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
-- **walkthrough.gd** (964) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree
+- **walkthrough.gd** (1085) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

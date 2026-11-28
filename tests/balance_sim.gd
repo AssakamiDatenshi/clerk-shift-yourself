@@ -9,6 +9,8 @@ extends Node
 ## "-- careers 600" sets the number of careers per kind of player, "-- floors" only measures
 ## single days, "-- careers 600 short" prints only the main careers, "-- careers 600 only
 ## attentive/sensible,average/killer" prints just these (several runs may work side by side).
+## "diff employee" plays on a difficulty (default intern). Styles "nohelp", "starver" and
+## "slob" go without the assistant, without food and without the barber.
 ## It is an estimate of a person, not a person: see SKILLS.
 
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -20,18 +22,26 @@ const Suspicion := preload("res://scripts/suspicion.gd")
 const Roulette := preload("res://scripts/roulette_logic.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
+const Assistant := preload("res://scripts/assistant.gd")
+const Thieves := preload("res://scripts/thieves.gd")
 const Grooming := preload("res://scripts/grooming.gd")
 const PLACE_OF := {"suit": "atelier", "watch": "watch", "card": "cards"}   # where each kind is sold
 const SEEDS := 8     # runs share this many sets of floors: building one takes a while
 const STEP := 0.25
 const DAYS_PER_LEVEL := 150
 const CAREERS := 400
-const MAX_CAREER_DAYS := 60
+const MAX_CAREER_DAYS := 120
 # react: pause at every interaction; walk: detour factor; hold: tasks carried at once;
 # key, doc, hit and the rest: seconds per piece of each mini-game; great, good: how often the
 # work is graded so (the rest is poor); notice: how often a theft is seen in time;
 # skip_lunch: how often lunch is forgotten
 const SKILLS := {
+	# flawless play: nothing forgotten, every piece of work done well and fast
+	"perfect": {"react": 0.45, "walk": 1.0, "hold": 4, "key": 0.34, "doc": 0.45, "hit": 0.85, "file": 1.15,
+		"place": 1.35, "count": 1.15, "digit": 0.75, "stamp": 1.05, "call": 1.35, "coffee": 2.9, "paper": 1.9,
+		"jam": 0.5, "clause": 1.1, "great": 0.95, "good": 0.05, "notice": 1.0, "skip_lunch": 0.0,
+		"waits_queue": true, "tray": 1.0},
 	"attentive": {"react": 0.7, "walk": 1.05, "hold": 3, "key": 0.45, "doc": 0.6, "hit": 1.0, "file": 1.5,
 		"place": 1.8, "count": 1.5, "digit": 1.0, "stamp": 1.4, "call": 1.8, "coffee": 3.4, "paper": 2.4,
 		"jam": 0.6, "clause": 1.5, "great": 0.7, "good": 0.25, "notice": 0.9, "skip_lunch": 0.03,
@@ -46,6 +56,9 @@ const SKILLS := {
 # it can be paid; kill: gets rid of a thief or a rival every few evenings
 const STYLES := {
 	"sensible": {"meal": "good", "extras": true, "cars": false, "kill": false},
+	"nohelp":   {"meal": "good", "extras": true, "cars": false, "kill": false, "helper": false},
+	"starver":  {"meal": "tea", "extras": true, "cars": false, "kill": false, "starve": true},
+	"slob":     {"meal": "good", "extras": true, "cars": false, "kill": false, "slob": true},
 	"frugal":   {"meal": "cheap", "extras": false, "cars": false, "kill": false},
 	"hungry":   {"meal": "tea", "extras": true, "cars": false, "kill": false},
 	"glutton":  {"meal": "glutton", "extras": false, "cars": false, "kill": false},
@@ -71,8 +84,29 @@ var _path_cache: Dictionary = {}   # floor -> {[from, to] -> [length, end]}
 var _staff: Dictionary = {}       # floor -> everybody who ever worked there
 var _objects: Dictionary = {}     # object -> its cells on the floor of the day
 var _floor_key := ""
-var _carried: Dictionary = {}    # the task the assistant is delivering
-var _carried_due := 0.0          # when he arrives
+var helper: RefCounted           # the assistant of the day (the game's own code), or null
+var stub: Stub                   # what he sees of the office
+var difficulty := "intern"
+
+
+## The office as the assistant needs it.
+class Stub:
+	var sim: Node
+	var map: RefCounted
+	var tasks: RefCounted
+	var player := {"pos": Vector2.ZERO}
+
+	func person_position(id: String) -> Vector2:
+		return map.center(sim.cells.get(id, map.spawn))
+
+	func object_point(object: String, from: Vector2) -> Vector2:
+		var best := from
+		var distance := INF
+		for cell in map.cells_of(object):
+			if from.distance_to(map.center(cell)) < distance:
+				best = map.center(cell)
+				distance = from.distance_to(best)
+		return best
 
 
 func _ready() -> void:
@@ -84,6 +118,8 @@ func _ready() -> void:
 	seed(12345)
 	Sound.process_mode = Node.PROCESS_MODE_DISABLED
 	var args := OS.get_cmdline_user_args()
+	if args.has("diff"):
+		difficulty = str(args[args.find("diff") + 1])
 	var careers := CAREERS
 	if args.has("careers"):
 		careers = int(args[args.find("careers") + 1])
@@ -162,7 +198,7 @@ func _report(at_level: int) -> void:
 	if at_level < GameState.positions.size() - 1:
 		rise = float(GameState.threshold(at_level + 1) - GameState.threshold(at_level)) / maxf(1.0, sum["rep"])
 	print("%5d | %8.1f | %4.1f | %4.0f%% | %4.1f | %5d (%3.0f%%) | %4.0f | %+8.0f | %6.1f | %.2f / %.2f" % [at_level + 1,
-		sum["appeared"], sum["done"], 100.0 * sum["done"] / sum["appeared"], sum["late"], Balance.DAY_QUOTA[at_level],
+		sum["appeared"], sum["done"], 100.0 * sum["done"] / sum["appeared"], sum["late"], Difficulty.quota(at_level),
 		100.0 * sum["quota"], sum["pay"], sum["rep"], rise, float(caught) / DAYS_PER_LEVEL,
 		float(robbed) / DAYS_PER_LEVEL])
 	var spread: Array = []
@@ -175,7 +211,7 @@ func _report(at_level: int) -> void:
 
 ## A new run on one of a few sets of floors.
 func _new_run() -> void:
-	GameState.new_run("Sim")
+	GameState.new_run("Sim", difficulty)
 	GameState.run["seed"] = randi() % SEEDS
 
 
@@ -266,8 +302,8 @@ func _careers(skill_name: String, style_name: String, careers: int, demotions: i
 	var quota_share: Array = []
 	for i in all_days.size():
 		quota_share.append(roundi(100.0 * quota_days[i] / maxi(1, all_days[i])))
-	var title := "%s/%s%s" % [skill_name, style_name, "" if demotions == 0 else " demoted %d" % demotions]
-	print("career %-22s finale %2d%% | warnings %2d%% (by floor %s) | fired by the wheel %2d%% | stalled %d%%" % [title,
+	var title := "%s %s/%s%s" % [difficulty, skill_name, style_name, "" if demotions == 0 else " demoted %d" % demotions]
+	print("career %-32s finale %2d%% | warnings %2d%% (by floor %s) | fired by the wheel %2d%% | stalled %d%%" % [title,
 		roundi(100.0 * won / careers), roundi(100.0 * _total(ends["warnings"]) / careers), ends["warnings"],
 		roundi(100.0 * ends["wheel"] / careers), roundi(100.0 * ends["stalled"] / careers)])
 	print("    all runs: %.1f days, demotions for warnings %.2f a run (by floor %s), mornings with a shut office %.2f a run" % [
@@ -310,17 +346,19 @@ func _evening() -> void:
 		var place: String = PLACE_OF[kind]
 		if GameState.unlocked(place) and Wardrobe.wear(kind, Wardrobe.cheapest(kind, Wardrobe.required(kind))):
 			visited[place] = true
-	if int(GameState.run["suspicion"]) >= 25 and GameState.pay(Balance.BAR_COST):
+	var bar := Difficulty.price(Balance.BAR_COST)
+	if int(GameState.run["suspicion"]) >= 25 and GameState.pay(bar):
 		GameState.visit_bar()
 		visited["bar"] = true
 	# the barber on the day the hair is due (the frugal let it grow a day longer)
-	if Grooming.days_since() + 1 >= Balance.HAIRCUT_EVERY + (0 if style["extras"] else 1) and Grooming.cut():
+	if not style.get("slob", false) \
+			and Grooming.days_since() + 1 >= Balance.HAIRCUT_EVERY + (0 if style["extras"] else 1) and Grooming.cut():
 		visited["barber"] = true
 	var spare := int(GameState.run["money"]) - _reserve()
 	if style["extras"]:
-		if not visited.has("bar") and spare >= Balance.BAR_COST * 8 and GameState.pay(Balance.BAR_COST):
+		if not visited.has("bar") and spare >= bar * 8 and GameState.pay(bar):
 			GameState.visit_bar()
-			spare -= Balance.BAR_COST
+			spare -= bar
 		# the next floor's clothes are bought ahead only from money far to spare
 		for group in [["barber", Balance.LOOK_PRICES, "look"]]:
 			if not GameState.unlocked(group[0]):
@@ -329,9 +367,9 @@ func _evening() -> void:
 			var best_price := INF
 			for part in group[1]:
 				var next: int = int(GameState.run[group[2]][part]) + 1
-				if next < group[1][part].size() and group[1][part][next] < best_price:
+				if next < group[1][part].size() and Difficulty.price(group[1][part][next]) < best_price:
 					best = part
-					best_price = group[1][part][next]
+					best_price = Difficulty.price(group[1][part][next])
 			if best != "" and best_price <= spare / 2 and GameState.pay(int(best_price)):
 				GameState.run[group[2]][best] += 1
 				spare -= int(best_price)
@@ -350,8 +388,8 @@ func _evening() -> void:
 	if style["cars"]:
 		var next: int = int(GameState.run["car"]) + 1
 		if GameState.unlocked("cars") and next < Balance.CAR_PRICES.size() \
-				and Balance.CAR_PRICES[next] <= int(GameState.run["money"]) - _reserve() \
-				and GameState.pay(Balance.CAR_PRICES[next]):
+				and Difficulty.price(Balance.CAR_PRICES[next]) <= int(GameState.run["money"]) - _reserve() \
+				and GameState.pay(Difficulty.price(Balance.CAR_PRICES[next])):
 			GameState.run["car"] = next
 	if style["kill"] and GameState.unlocked("alley") and int(GameState.run["suspicion"]) < 15 \
 			and Suspicion.can_eliminate(GameState.level()):
@@ -365,6 +403,8 @@ func _evening() -> void:
 func _evening_food() -> void:
 	var spare := int(GameState.run["money"]) - _reserve()
 	var price := DayEffects.dinner_price()
+	if style.get("starve", false):
+		return
 	if GameState.unlocked("food") and (DayEffects.morning_satiety() < 75.0 and spare >= price \
 			or style["extras"] and spare >= price * 10):
 		DayEffects.buy_dinner()
@@ -378,7 +418,7 @@ func _evening_food() -> void:
 
 ## A hungry hero walks to the kitchen corner: a snack if there is money, else the free water.
 func _bite() -> bool:
-	if DayEffects.satiety() >= float(Balance.FATIGUE_BELOW[0]):
+	if style.get("starve", false) or DayEffects.satiety() >= float(Balance.FATIGUE_BELOW[0]):
 		return false
 	var snack := DayEffects.snacks_left() > 0 and GameState.can_pay(DayEffects.snack_price())
 	if not snack and bool(GameState.run.get("water", false)):
@@ -408,15 +448,41 @@ func _furnish() -> void:
 		return
 
 
-## The assistant is hired while his wage is easy to bear and sent home when it is not.
+## The assistant is hired while his wage can be paid and sent home when it cannot.
 func _staff_the_desk() -> void:
-	if level < Balance.ASSISTANT_FROM_LEVEL or not style["extras"] or Cabinet.locked():
-		return
-	var spare := int(GameState.run["money"]) - _reserve()
-	if not Cabinet.hired() and spare >= Balance.ASSISTANT_WAGE * 6:
-		Cabinet.hire()
-	elif Cabinet.hired() and spare < Balance.ASSISTANT_WAGE:
+	if level < Balance.ASSISTANT_FROM_LEVEL or not style.get("helper", true) or Cabinet.locked():
 		Cabinet.dismiss()
+		return
+	if not Cabinet.hired() or not Cabinet.wage_paid_today():
+		Cabinet.hire()
+
+
+## Hands the assistant what he can make in time and what costs the hero the most.
+func _delegate() -> void:
+	if not helper:
+		return
+	stub.player.pos = pos
+	while not helper.is_full():
+		var back: Array = helper.backlog(stub)
+		var best: Dictionary = {}
+		var best_gain := -INF
+		for task in manager.delegatable():
+			var from := "hero" if manager.active.has(task) else str(task["giver"])
+			var need: float = back[0] + helper.estimate(task, back[1], from, stub)[0]
+			if need * 1.08 > float(task["time_left"]):
+				continue
+			var mine := _need(task, map.cell_of(pos))
+			if from == "hero" and mine < need * 0.6:
+				continue   # the hero is much quicker with it
+			var gain := mine - need * 0.5 + (4.0 if from != "hero" else 0.0)
+			if gain > best_gain:
+				best_gain = gain
+				best = task
+		if best.is_empty():
+			return
+		var giver := "hero" if manager.active.has(best) else str(best["giver"])
+		manager.delegate(best)
+		helper.accept(best, giver)
 
 
 # ---------------------------------------------------------------- one day
@@ -435,7 +501,7 @@ func day(at_level: int) -> Dictionary:
 		_staff[staff_key] = Staff.list(level)
 	var dead: Array = GameState.run["dead"]
 	var people: Array = _staff[staff_key].filter(func(person): return not dead.has(person["id"]))
-	_carried = {}
+	helper = null
 	_objects = {}
 	cells = {}
 	for person in people:
@@ -449,6 +515,13 @@ func day(at_level: int) -> Dictionary:
 	_debt = 0.0
 	manager = TaskManager.new()
 	manager.setup(level, people)
+	if Cabinet.assistant_works(level):
+		stub = Stub.new()
+		stub.sim = self
+		stub.map = map
+		stub.tasks = manager
+		helper = Assistant.new()
+		helper.create(map.free_neighbours(map.spawn)[0], map, level)
 	lunch = Lunch.new()
 	lunch.level = level
 	_hire_thieves()
@@ -468,6 +541,7 @@ func day(at_level: int) -> Dictionary:
 			continue
 		if _bite():
 			continue
+		_delegate()
 		var choice := _choose()
 		# lunch is next when its time has come, or when one more piece of work would miss it
 		if lunch.applies() and goes_to_lunch and not went and elapsed >= opens 				and (elapsed >= goes_at or elapsed + _action_seconds(choice) > _seconds_of(Balance.LUNCH_END) - 4.0):
@@ -547,11 +621,9 @@ func _pass_time(seconds: float) -> void:
 		elapsed += delta
 		DayEffects.drain(delta / Balance.DAY_SECONDS, level)
 		manager.update(delta)
-		if not _carried.is_empty() and elapsed >= _carried_due:
-			var parcel := _carried
-			_carried = {}
-			parcel["with_assistant"] = false
-			manager.advance(parcel)
+		if helper:
+			stub.player.pos = pos
+			helper.work(delta / DayEffects.time_mult(), stub)
 		_thieves_work()
 		lunch.update(_clock())
 
@@ -562,13 +634,13 @@ func _pass_time(seconds: float) -> void:
 func _hire_thieves() -> void:
 	thieves = []
 	var due: float = Balance.THIEF_FIRST_TRY[level] + randf() * Balance.THIEF_RANDOM_DELAY
-	for _i in Balance.THIEF_COUNT[level]:
+	for _i in Thieves.count(level):
 		thieves.append({"due": due, "start": -1.0, "end": 0.0, "done": false, "seen": false, "kind": ""})
 		due += Balance.THIEF_PAUSE[level] + randf() * Balance.THIEF_RANDOM_DELAY
 
 
 func _on_desk() -> Array:
-	return manager.active.filter(func(task): return not task.get("carry", false))
+	return manager.active.filter(func(task): return not task.get("carry", false) and not task.get("with_assistant", false))
 
 
 func _available(kind: String) -> bool:
@@ -717,15 +789,6 @@ func _need(task: Dictionary, from: Vector2i) -> float:
 
 func _do_step(task: Dictionary) -> void:
 	var step := manager.step_of(task)
-	# the assistant, who follows the hero, takes the last delivery off his hands
-	if step.has("person") and task["step"] == task["steps"].size() - 1 and _carried.is_empty() \
-			and Cabinet.assistant_works(level):
-		_pass_time(float(skill["react"]) + 0.8)
-		if manager.active.has(task):
-			_carried = task
-			task["with_assistant"] = true
-			_carried_due = elapsed + _path(map.cell_of(pos), cells[step["person"]])[0] * 32.0 / Balance.ASSISTANT_SPEED
-		return
 	var target: Vector2i = cells[step["person"]] if step.has("person") else _object_cell(step["object"])
 	_walk_to(target)
 	if not manager.active.has(task) or elapsed >= Balance.DAY_SECONDS:
@@ -761,7 +824,7 @@ func _choose() -> Dictionary:
 				urgent = task
 		else:
 			fallback = task
-	if manager.active.size() < mini(int(skill["hold"]), Balance.MAX_ACTIVE):
+	if manager.hero_count() < mini(int(skill["hold"]), Balance.MAX_ACTIVE):
 		var best: Dictionary = {}
 		var best_score := INF
 		for offer in manager.offers:

@@ -20,8 +20,8 @@ const ONLY := {"T": [0], "W": [4], "K": [4]}
 const SINGLE := ["M", "E", "X", "F", "H", "h", "O", "t", "K"]   # never more than one
 const ONE_PIECE := ["C", "R", "W", "T"]                          # at most one joined piece
 # letters the action button asks about; the second list yields to a colleague beside them
-const PROMPTS := "SMRECKXhOFtT"
-const IDLE := "SMRXhOFtT"
+const PROMPTS := "SMRECKXhOFtTH"
+const IDLE := "SMRXhOFtTH"
 const IDLE_PENALTY := 40.0
 const WALKED_TO := "SXOFhtRTCM"   # things assignments and lunch send the hero to
 

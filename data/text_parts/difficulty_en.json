@@ -23,7 +23,7 @@
     "lines": {
       "task_time": "deadlines {p}% shorter",
       "offer_interval": "assignments {p}% more often",
-      "quota": "quota {p}% higher",
+      "quota_add": "quota higher: up to +{n} a day",
       "pay": "pay {p}% lower",
       "price": "prices {p}% higher",
       "suspicion": "suspicion grows {p}% faster",

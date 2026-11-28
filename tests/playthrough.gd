@@ -8,7 +8,8 @@ extends "res://tests/walkthrough.gd"
 ## godot --headless --path . res://tests/playthrough.tscn --fixed-fps 30 --quit-after 2000000
 ## With "-- <seed> [days]" the career is played with another run of luck and another limit.
 
-const MAX_DAYS := 60      # over all the runs of the career (the second argument changes it)
+const MAX_DAYS := 60      # over all the runs of the career (the second argument changes it);
+                          # a third one names the difficulty ("employee")
 const LATE_DAYS := 40     # attempts at the red chair from the prepared top floor
 const CARS := [[0, ""], [1, ""], [2, ""], [3, "ferrari"], [3, "lambo"]]
 
@@ -20,9 +21,11 @@ var career_note := ""
 
 
 func _ready() -> void:
-	Stats.path = "user://play_stats.json"
-	SaveManager.path = "user://play_run.json"
-	Config.path = "user://play_settings.json"
+	var own := OS.get_cmdline_user_args()   # runs of different difficulties may go side by side
+	var tag: String = "" if own.size() < 3 else "_" + own[2]
+	Stats.path = "user://play%s_stats.json" % tag
+	SaveManager.path = "user://play%s_run.json" % tag
+	Config.path = "user://play%s_settings.json" % tag
 	_remove_files()
 	Stats.load_stats()
 	# the player's own settings were read at startup: start from the defaults
@@ -212,7 +215,9 @@ func _days(limit: int, prepared: bool) -> bool:
 		var level := GameState.level()
 		days_per_level[level] += 1
 		plan = {}
-		if prepared:
+		# the upper floors cannot be done alone: the assistant is hired at the own desk
+		if level >= Balance.ASSISTANT_FROM_LEVEL and not Cabinet.hired() and not Cabinet.locked() \
+				and GameState.can_pay(Cabinet.wage()):
 			await _hire_at_the_desk()
 		wants_kill = int(GameState.run["counters"]["kills"]) == 0
 		var money: int = GameState.run["money"]
@@ -332,8 +337,7 @@ func _to_top_floor() -> bool:
 func _hire_at_the_desk() -> void:
 	if not await walk_to("my_desk"):
 		return
-	var line := line_of(office, Texts.t("cabinet.hire",
-		{"n": Balance.ASSISTANT_WAGE, "wage": Balance.ASSISTANT_WAGE}))
+	var line := line_of(office, Texts.t("cabinet.hire", {"n": Cabinet.wage(), "wage": Cabinet.wage()}))
 	if not check(line >= 0, "the cabinet menu does not offer the assistant"):
 		return
 	await choose_line(office, line)
@@ -357,6 +361,8 @@ func _ending() -> void:
 	check(ending.credits_shown, "finale: no credits")
 	check(int(Stats.data["finals"]) == 1, "finale not in statistics")
 	check(not SaveManager.has_save(), "save left after the finale")
+	print("helped %d times by the assistant's window, %d snacks, %d haircuts" % [int(tally.get("delegated", 0)),
+		int(tally.get("snacks", 0)), int(tally.get("haircuts", 0))])
 	print("FINALE in run %d (day %d of it); letters %s; mini-games %d, thieves stopped %d, lunches good %d cheap %d tea %d, dinners %d, medicines %d, demotions %d, kills %d, stuck %d" % [
 		runs, days, letters, tally["games"], tally["thieves"], tally["good_lunch"], tally["cheap_lunch"],
 		tally["tea"], tally["dinners"], tally["meds"], tally["demoted"], GameState.run["counters"]["kills"], stuck])
@@ -611,6 +617,7 @@ func _evenings(room: Node) -> void:
 		GameState.run["car"] = car[0]
 		GameState.run["car_model"] = car[1]
 		GameState.run["money"] = 100
+		GameState.run["letter_day"] = GameState.run["day"]   # no letter tonight: this is about the way home
 		room.tasks.done = room.quota()
 		await _end_day(room)
 		await pick("summary.go")
@@ -630,7 +637,7 @@ func _evenings(room: Node) -> void:
 		await choose_line(street, 0)
 		await say_yes(street)
 		await _wait(0.3)
-		check(int(GameState.run["money"]) == money - Balance.BAR_COST, tag + "the bar is not paid")
+		check(int(GameState.run["money"]) == money - Difficulty.price(Balance.BAR_COST), tag + "the bar is not paid")
 		var day: int = GameState.run["day"]
 		await go_to_bed(street)
 		var morning := await scene("morning")

@@ -29,7 +29,8 @@ static func price(base: int) -> int:
 
 ## Tasks to finish in a day on a floor.
 static func quota(level: int) -> int:
-	return roundi(float(Balance.DAY_QUOTA[level]) * value("quota"))
+	var more: Array = Balance.DIFFICULTY["quota_add"][Balance.DIFFICULTIES.find(current())]
+	return int(Balance.DAY_QUOTA[level]) + int(more[level])
 
 
 ## Growth of suspicion; what takes suspicion away is the same everywhere.

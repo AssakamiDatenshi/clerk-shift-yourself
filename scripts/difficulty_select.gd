@@ -103,6 +103,11 @@ func _draw_card(ci: CanvasItem, i: int, id: String) -> void:
 func changes(id: String) -> Array:
 	var result: Array = []
 	for key: String in Balance.DIFFICULTY:
+		if key == "quota_add":   # a list by floor: the most it adds is told
+			var more: Array = Balance.DIFFICULTY[key][Balance.DIFFICULTIES.find(id)]
+			if more.max() > 0:
+				result.append(Texts.t("difficulty.lines." + key, {"n": more.max()}))
+			continue
 		var mine := Difficulty.value(key, id)
 		var base := Difficulty.value(key, str(Balance.DIFFICULTIES[0]))
 		if is_equal_approx(mine, base):

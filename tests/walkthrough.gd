@@ -12,6 +12,11 @@ const PLACE_OF := {"suit": "atelier", "watch": "watch", "card": "cards"}   # whe
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
+const Cabinet := preload("res://scripts/cabinet.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
+const DayEffects := preload("res://scripts/day_effects.gd")
+const Grooming := preload("res://scripts/grooming.gd")
+const Lunch := preload("res://scripts/lunch.gd")
 
 # an attentive person, not a machine: looks around before going, hesitates before pressing,
 # goes to lunch when the queue is short and plans the round of assignments
@@ -30,6 +35,8 @@ const ARROW_KEYS := {"move_left": KEY_LEFT, "move_up": KEY_UP, "move_down": KEY_
 var office: Node
 var held: Dictionary = {}
 var plan: Dictionary = {}  # the goal the bot is walking to; kept until it is reached or lost
+var _asked := -10.0       # when the window of the assistant was last opened (second of the day)
+var _snacked := -10.0     # and when the hero last went for a bite
 var _last_pos := Vector2.ZERO
 var _last_move := 0.0
 var stuck := 0
@@ -271,6 +278,8 @@ func _play_day() -> void:
 	plan = {}
 	avoided = {}
 	_last_move = 0.0
+	_asked = -10.0
+	_snacked = -10.0
 	while is_instance_valid(office) and not office.day_over and not _enough() and not fatal:
 		if shots != "" and office.elapsed >= report:
 			await _shot("day_%d" % int(report))
@@ -299,6 +308,15 @@ func _play_day() -> void:
 		if office.lunch_queue.has_hero():
 			await _stand_in_queue()
 			_spend("queue", from)
+			continue
+		if await _delegate():
+			plan = {}
+			continue
+		if await _bite():
+			plan = {}
+			if is_instance_valid(office):
+				_last_move = office.elapsed
+				_spend("snack", from)
 			continue
 		if not _still_valid():
 			plan = _goal()
@@ -336,6 +354,95 @@ func _play_day() -> void:
 		await _go(plan)
 		_spend(what, from)
 	_hold(KEY_NONE)
+
+
+## What the bot would hand to the assistant now: something he makes in time and that would
+## cost the hero the most, or nothing.
+func _candidate() -> Dictionary:
+	var helper: RefCounted = office.assistant
+	if not helper or helper.is_full():
+		return {}
+	var back: Array = helper.backlog(office)
+	var here: Vector2i = office.map.cell_of(office.player.pos)
+	var best: Dictionary = {}
+	var best_gain := -INF
+	for task in office.tasks.delegatable():
+		var from := "hero" if office.tasks.active.has(task) else str(task["giver"])
+		var need: float = back[0] + helper.estimate(task, back[1], from, office)[0]
+		if need * 1.1 > float(task["time_left"]):
+			continue
+		var mine := _need(task, here)
+		if from == "hero" and mine < need * 0.6:
+			continue
+		var gain := mine - need * 0.5 + (4.0 if from != "hero" else 0.0)
+		if gain > best_gain:
+			best_gain = gain
+			best = task
+	return best
+
+
+## Opens the window of the assistant with Q and hands him work with the arrows.
+func _delegate() -> bool:
+	if office.elapsed - _asked < 2.0 or _candidate().is_empty():
+		return false
+	_asked = office.elapsed
+	_hold(KEY_NONE)
+	await _wait(REACT)
+	await _tap(KEY_Q)
+	for _i in 3:
+		if not is_instance_valid(office) or not _window(office.modal):
+			break
+		var task := _candidate()
+		var menu := menu_of(office.modal)
+		if task.is_empty() or menu == null:
+			break
+		var line := -1
+		for i in menu.options.size():
+			var action: Callable = menu.options[i].get("call", Callable())
+			if action.is_valid() and action.get_method() == "_give" and is_same(action.get_bound_arguments()[0], task):
+				line = i
+		if line < 0:
+			break
+		if await choose_line(office, line):
+			tally["delegated"] = int(tally.get("delegated", 0)) + 1
+		await _wait(0.15)
+	if is_instance_valid(office) and _window(office.modal):
+		await _tap(KEY_ESCAPE)
+	return true
+
+
+## A hungry hero goes to the kitchen corner for a snack or a glass of water.
+func _bite() -> bool:
+	if DayEffects.satiety() >= 42.0 or office.elapsed - _snacked < 12.0:
+		return false
+	var snack := DayEffects.snacks_left() > 0 and GameState.can_pay(DayEffects.snack_price())
+	if not snack and bool(GameState.run.get("water", false)):
+		return false
+	var corner := ""
+	for object in ["cooler", "coffee"]:
+		if corner == "" and not office.map.cells_of(object).is_empty() and office.tasks.task_for_object(object).is_empty():
+			corner = object
+	if corner == "":
+		return false
+	_snacked = office.elapsed
+	# a walk that gives up after a while: a crowded corner is no reason to stop playing
+	var goal := _step_goal({"step": 0, "steps": [{"object": corner}]}, office.map.cell_of(office.player.pos))
+	var began := clock
+	while is_instance_valid(office) and not office.busy() and clock - began < 12.0:
+		await _go(goal)
+	_hold(KEY_NONE)
+	if not is_instance_valid(office) or office.day_over:
+		return true
+	await _wait(REACT)
+	if is_instance_valid(office) and not office.day_over and _window(office.modal) \
+			and line_of(office, Texts.t("food.snack", {"n": DayEffects.snack_price(),
+				"s": int(Balance.FOOD["snack"])})) == 0:
+		await _tap(KEY_ENTER)   # the first line that can be chosen
+		await _wait(0.2)
+		tally["snacks"] = int(tally.get("snacks", 0)) + 1
+		if is_instance_valid(office) and _window(office.modal):
+			await _tap(KEY_ESCAPE)
+	return true
 
 
 func _spend(what: String, from: float) -> void:
@@ -390,9 +497,9 @@ func _play_minigame(window: Control) -> void:
 
 ## Which meal the bot orders: money for the next required purchase is kept.
 func _meal() -> String:
-	if Wardrobe.has_watch() and int(GameState.run["money"]) - Balance.LUNCH_GOOD_COST >= reserve():
+	if Wardrobe.has_watch() and int(GameState.run["money"]) - Lunch.cost("good") >= reserve():
 		return "good"
-	return "cheap" if GameState.can_pay(Balance.LUNCH_CHEAP_COST) else "tea"
+	return "cheap" if GameState.can_pay(Lunch.cost("cheap")) else "tea"
 
 
 func _answer_window() -> void:
@@ -405,7 +512,7 @@ func _answer_window() -> void:
 		return
 	var first := str(menu.options[0]["text"])
 	var line: int = menu.options.size() - 1   # leave
-	if first == Texts.t("lunch.good", {"n": Balance.LUNCH_GOOD_COST}):
+	if first == Texts.t("lunch.good", {"n": Lunch.cost("good"), "s": int(Balance.FOOD["good"])}):
 		var meal := _meal()
 		line = ["good", "cheap", "tea"].find(meal)
 		tally["tea" if meal == "tea" else meal + "_lunch"] += 1
@@ -504,7 +611,7 @@ func _goal() -> Dictionary:
 		if walk < near_seconds:
 			near_seconds = walk
 			near = goal
-	if office.tasks.active.size() < HOLD:
+	if office.tasks.hero_count() < HOLD:
 		var best_score := INF
 		var offer_goal: Dictionary = {}
 		for offer in office.tasks.offers:
@@ -540,9 +647,10 @@ func _lunch_waits() -> bool:
 	var waiting: int = office.lunch_queue.members.filter(
 		func(member): return member["state"] != office.lunch_queue.BACK).size()
 	var here: Vector2i = office.map.cell_of(office.player.pos)
-	var walk := _seconds(here, _beside(here, office.map.cells_of("cafeteria")[0]))
+	var walk := maxf(_seconds(here, _beside(here, office.map.cells_of("cafeteria")[0])),
+		_seconds(here, office.map.cell_of(office.lunch_queue.tail_point())))
 	var left: float = (Balance.LUNCH_END - office.clock()) * Balance.DAY_SECONDS / (Balance.DAY_END - Balance.DAY_START)
-	return waiting <= SHORT_QUEUE or left < walk * 1.15 + 2.0
+	return waiting <= SHORT_QUEUE or left / DayEffects.time_mult() < walk * 1.3 + 4.0
 
 
 func _still_valid() -> bool:
@@ -560,7 +668,7 @@ func _still_valid() -> bool:
 	if _lunch_waits():
 		return false
 	if plan.has("offer"):
-		return office.tasks.offers.has(plan["offer"]) and office.tasks.active.size() < Balance.MAX_ACTIVE
+		return office.tasks.offers.has(plan["offer"]) and office.tasks.hero_count() < Balance.MAX_ACTIVE
 	return office.tasks.active.has(plan["task"]) and plan["task"]["step"] == plan["step"] \
 		and office.tasks.copier_phase(plan["task"]) != "wait"
 
@@ -585,7 +693,8 @@ func _beside(from: Vector2i, target: Vector2i) -> Vector2i:
 
 
 func _seconds(from: Vector2i, to: Vector2i) -> float:
-	return maxi(0, office.map.path_to(from, to).size() - 1) * 32.0 / Balance.PLAYER_SPEED
+	# a hungry hero is slower: the bot knows it, as a player feels it
+	return maxi(0, office.map.path_to(from, to).size() - 1) * 32.0 / (Balance.PLAYER_SPEED * DayEffects.speed_mult())
 
 
 func _in_reach(goal: Dictionary) -> bool:
@@ -835,8 +944,13 @@ func _evening(street: Node) -> void:
 			money -= price
 			errands.append([place, kind, id])
 	var spare := money - reserve()
-	if int(GameState.run["suspicion"]) >= 25 and money >= Balance.BAR_COST:
-		spare -= Balance.BAR_COST
+	# the barber when the hair is due
+	if Grooming.days_since() + 1 >= Balance.HAIRCUT_EVERY and street.is_open("barber") and money >= Grooming.price():
+		spare -= Grooming.price()
+		errands.append(["barber", "haircut", 0])
+	var bar := Difficulty.price(Balance.BAR_COST)
+	if int(GameState.run["suspicion"]) >= 25 and money >= bar:
+		spare -= bar
 		errands.append(["bar", "pay", 0])
 	# a better card than the position asks for, when the money is to spare
 	if street.is_open("cards") and not Wardrobe.missing().has("card") and Wardrobe.tier("card") < Balance.CARD_MAX:
@@ -846,15 +960,15 @@ func _evening(street: Node) -> void:
 			spare -= price
 			errands.append(["cards", "card", id])
 	var car: int = int(GameState.run["car"]) + 1
-	if street.is_open("cars") and car < Balance.CAR_PRICES.size() and Balance.CAR_PRICES[car] <= spare:
+	if street.is_open("cars") and car < Balance.CAR_PRICES.size() and Difficulty.price(Balance.CAR_PRICES[car]) <= spare:
 		errands.append(["cars", "option", 0])
 	if wants_kill and street.is_open("alley") and Suspicion.can_eliminate(GameState.level()):
 		errands.append(["alley", "kill", 0])
-	if street.is_open("food") and spare >= Balance.DINNER_COST:
-		spare -= Balance.DINNER_COST
+	if street.is_open("food") and DayEffects.morning_satiety() < 75.0 and money >= DayEffects.dinner_price():
+		spare -= DayEffects.dinner_price()
 		errands.append(["food", "dinner", 0])
-	if int(tally["meds"]) == 0 and street.is_open("pharmacy") and spare >= int(Balance.MED_PRICES["vitamins"]):
-		spare -= int(Balance.MED_PRICES["vitamins"])
+	if int(tally["meds"]) == 0 and street.is_open("pharmacy") and spare >= DayEffects.med_price("vitamins"):
+		spare -= DayEffects.med_price("vitamins")
 		errands.append(["pharmacy", "med", 2])
 	var order := {}
 	for entry in street.PLACES:
@@ -866,6 +980,13 @@ func _evening(street: Node) -> void:
 		match errand[1]:
 			"watch", "suit", "card":
 				await buy_model(street, errand[1], errand[2])
+			"haircut":
+				if await street_enter(street, errand[0]):
+					await choose_line(street, 0)
+					await say_yes(street)
+					await _wait(0.2)
+					tally["haircuts"] = int(tally.get("haircuts", 0)) + 1
+					await street_leave(street)
 			"pay", "option", "dinner", "med":
 				if await street_enter(street, errand[0]):
 					var before: int = GameState.run["money"]

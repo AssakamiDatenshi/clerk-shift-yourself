@@ -6,14 +6,13 @@ extends "res://tests/walkthrough.gd"
 ## godot --headless --path . res://tests/debug_run.tscn --fixed-fps 60 --quit-after 200000
 
 const BOSS_ATTEMPTS := 6  # the record of warnings is cleared between them
-const Cabinet := preload("res://scripts/cabinet.gd")
 # lines of the panel from the top
 const SKIP := 0
 const REP := 1
 const MONEY := 2
 const SUSPICION := 3
 const FLOOR := 4          # first of the five floors
-const CLOSE := 9
+const CLOSE := 10          # the line before it sets the seed of the floors
 
 var failures: Array = []
 
@@ -353,6 +352,10 @@ func _boss_day() -> void:
 	var attempt := 1
 	while attempt <= BOSS_ATTEMPTS:
 		plan = {}
+		# the quota of the roof is out of reach without the assistant
+		GameState.run["money"] = maxi(int(GameState.run["money"]), 500)
+		if Cabinet.hire():
+			office.cabinet.sync_assistant()
 		await _play_day()
 		if office.chair_ready():
 			break

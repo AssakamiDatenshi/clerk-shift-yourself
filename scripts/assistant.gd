@@ -54,8 +54,11 @@ func give_back(task: Dictionary) -> void:
 	task["with_assistant"] = false
 
 
+## "office" below is the office screen (or the balance simulator's stand-in for it): it has
+## map, tasks, player.pos, person_position() and object_point().
+
 ## Called while the working day runs.
-func work(delta: float, office: Node) -> void:
+func work(delta: float, office: Object) -> void:
 	anim += delta
 	# what ran out of time (or was taken from him) is gone
 	queue = queue.filter(func(task): return office.tasks.active.has(task))
@@ -92,7 +95,7 @@ func work(delta: float, office: Node) -> void:
 
 
 ## Where a part of an assignment is done: the pick-up, or one of its steps.
-func goal_of(task: Dictionary, step_index: int, pickup: bool, office: Node) -> Vector2:
+func goal_of(task: Dictionary, step_index: int, pickup: bool, office: Object) -> Vector2:
 	if pickup:
 		var from := str(task.get("pickup", task["giver"]))
 		return office.player.pos if from == "hero" else office.person_position(from)
@@ -114,7 +117,7 @@ func part_seconds(task: Dictionary, step_index: int, pickup: bool) -> float:
 
 ## Roughly how long he would need for an assignment, starting at a point. Returns
 ## [seconds, where he ends up]. from: see accept(); "" for one he already holds.
-func estimate(task: Dictionary, start: Vector2, from: String, office: Node) -> Array:
+func estimate(task: Dictionary, start: Vector2, from: String, office: Object) -> Array:
 	var seconds := 0.0
 	var at := start
 	var parts: Array = []
@@ -138,7 +141,7 @@ func estimate(task: Dictionary, start: Vector2, from: String, office: Node) -> A
 
 
 ## How long until he is free: [seconds, where he will stand].
-func backlog(office: Node, until: Dictionary = {}) -> Array:
+func backlog(office: Object, until: Dictionary = {}) -> Array:
 	var seconds := 0.0
 	var at := pos
 	for task in queue:
@@ -150,7 +153,7 @@ func backlog(office: Node, until: Dictionary = {}) -> Array:
 	return [seconds, at]
 
 
-func _finish_part(task: Dictionary, office: Node) -> void:
+func _finish_part(task: Dictionary, office: Object) -> void:
 	if task.has("pickup"):
 		task.erase("pickup")
 		Sound.play("paper")

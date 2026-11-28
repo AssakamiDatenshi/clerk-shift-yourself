@@ -153,7 +153,8 @@ slice `origin` прижимается к низу своей клетки. Ст�
 
 ## Интерфейс: `assets/sprites/ui/`
 Рамки, плашки, кнопки, шкалы и значки — nine-patch и полосы кадров (список — в инвентаризации).
-Логотип — `logo_ru.png`, `logo_en.png` и их блики `*_glint.png`. Значки 9×9 (`icon_<имя>.png`) с
+Логотип — `logo_ru.png`, `logo_en.png`, их блики `*_glint.png` и свечение `*_glow.png`; главное меню —
+`menu_*.png` (генератор `make_ui_menu.lua`). Значки 9×9 (`icon_<имя>.png`) с
 slice `tint` берут цвет у игры.
 
 ## Иконка игры: `assets/icon/`
@@ -205,6 +206,13 @@ slice `tint` берут цвет у игры.
 `c` бетон, `t` плитка, `m` ковёр переговорной, `d` настил, `l` линолеум, `h` паркет ёлочкой.
 
 Буквы декора перечислены в `scripts/office_view.gd` (`DECOR`).
+
+## Музыка: `assets/audio/music/`
+`menu_theme.wav` — музыка главного меню (и экранов выбора сложности, имени и статистики): лёгкий
+синтвейв, петля 22,9 с без шва. Это заглушка, её делает `python tools/make_music.py`. Замени своим
+треком с тем же именем (`.ogg`, `.wav` или `.mp3`; если файлов несколько, берётся первый в этом
+порядке). Громкость берётся из настроек, выключается вместе со звуком; нарастание и затухание —
+`MUSIC_IN` и `MUSIC_OUT` в `autoload/sound.gd`.
 
 ## Эффекты
 Свет, тени, свечение, мерцание, вспышки, тряска и движение частиц делает код поверх арта.
@@ -264,6 +272,7 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `characters/hero/car_<n>.aseprite` (3) | `characters/hero/car_<n>/<тег> (16).png` | 32×32 | 4 | брелок, портфель, значок по машине |
 | `characters/hero/glasses_<n>.aseprite` (4) | `characters/hero/glasses_<n>/<тег> (16).png` | 32×32 | 4 | очки героя |
 | `characters/hero/hair_<n>.aseprite` (3) | `characters/hero/hair_<n>/<тег> (16).png` | 32×32 | 4 | причёски героя |
+| `characters/hero/hair_<n>_messy<1,2>.aseprite` (6) | `characters/hero/hair_<n>_messy<1,2>/<тег> (16).png` | 32×32 | 4 | давно не стриженный герой: оброс и лохматый (слой `tufts` поверх обычной причёски) |
 | `characters/hero/head.aseprite` | `characters/hero/head{_neutral,_smile,_smug,_tired}/<тег> (16).png` | 32×32 | 4 | лицо героя (четыре настроения) |
 | `characters/hero/suit_<цвет>.aseprite` (9) | `characters/hero/suit_<цвет>{_body,_front,_pads}/<тег> (16).png` | 32×32 | 4 | слои героя: костюм (@body, @front, @pads) |
 | `characters/hero/watch_<модель>.aseprite` (7) | `characters/hero/watch_<модель>/<тег> (16).png` | 32×32 | 4 | часы на руке |
@@ -578,7 +587,14 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `activities/window.aseprite` | `activities/window.png` | 380×258 | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
 | `activities/window_frame.aseprite` | `activities/window_frame.png` | 382×260, origin (1,1) | 1 | мини-игры (`scripts/activities/`, `minigame.gd`) |
 
-### Эффекты
+### Музыка: `assets/audio/music/`
+`menu_theme.wav` — музыка главного меню (и экранов выбора сложности, имени и статистики): лёгкий
+синтвейв, петля 22,9 с без шва. Это заглушка, её делает `python tools/make_music.py`. Замени своим
+треком с тем же именем (`.ogg`, `.wav` или `.mp3`; если файлов несколько, берётся первый в этом
+порядке). Громкость берётся из настроек, выключается вместе со звуком; нарастание и затухание —
+`MUSIC_IN` и `MUSIC_OUT` в `autoload/sound.gd`.
+
+## Эффекты
 
 | Исходник | PNG | Размер кадра | Кадров | Где используется |
 |---|---|---|---|---|
@@ -657,10 +673,12 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `ui/icon_trophy.aseprite` | `ui/icon_trophy.png` | 9×9 | 3 | интерфейс |
 | `ui/icon_warn.aseprite` | `ui/icon_warn.png` | 9×9 | 3 | интерфейс |
 | `ui/key_cap.aseprite` | `ui/key_cap.png` | 13×13 | 1 | клавиша в подсказках |
-| `ui/logo_en.aseprite` | `ui/logo_en.png` | 255×66 | 1 | интерфейс |
-| `ui/logo_en_glint.aseprite` | `ui/logo_en_glint.png` | 255×66 | 1 | интерфейс |
-| `ui/logo_ru.aseprite` | `ui/logo_ru.png` | 255×66 | 1 | интерфейс |
-| `ui/logo_ru_glint.aseprite` | `ui/logo_ru_glint.png` | 255×66 | 1 | интерфейс |
+| `ui/logo_en.aseprite` | `ui/logo_en.png` | 356×94 | 1 | интерфейс |
+| `ui/logo_en_glow.aseprite` | `ui/logo_en_glow.png` | 374×112, origin (9,9) | 1 | неоновое свечение за надписью |
+| `ui/logo_en_glint.aseprite` | `ui/logo_en_glint.png` | 356×94 | 1 | интерфейс |
+| `ui/logo_ru.aseprite` | `ui/logo_ru.png` | 356×94 | 1 | интерфейс |
+| `ui/logo_ru_glow.aseprite` | `ui/logo_ru_glow.png` | 374×112, origin (9,9) | 1 | неоновое свечение за надписью |
+| `ui/logo_ru_glint.aseprite` | `ui/logo_ru_glint.png` | 356×94 | 1 | интерфейс |
 | `ui/marker.aseprite` | `ui/marker_<вариант> (6).png` | 4×7 | 2 | интерфейс |
 | `ui/notepad.aseprite` | `ui/notepad_<вариант> (6).png` | 158×190, origin (0,3) | 1 | интерфейс |
 | `ui/plate.aseprite` | `ui/plate_<вариант> (6).png` | 16×16 | 1 | интерфейс |
@@ -679,6 +697,20 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `ui/title_room.aseprite` | `ui/title_room.png` | 242×131, origin (9,5) | 1 | интерфейс |
 | `ui/title_room_front.aseprite` | `ui/title_room_front.png` | 242×131, origin (9,5) | 1 | интерфейс |
 | `ui/title_star.aseprite` | `ui/title_star.png` | 3×3, origin (1,1) | 2 | интерфейс |
+| `ui/menu_sky.aseprite` | `ui/menu_sky.png` | 640×360 | 1 | небо главного меню |
+| `ui/menu_clouds.aseprite` | `ui/menu_clouds.png` | 640×150 | 1 | облака, повторяются по горизонтали |
+| `ui/menu_far.aseprite` | `ui/menu_far.png` | 640×140 | 1 | дальний город, повторяется по горизонтали |
+| `ui/menu_road.aseprite` | `ui/menu_road.png` | 640×102 | 1 | дорога |
+| `ui/menu_block_left.aseprite` | `ui/menu_block_left.png` | 156×176 | 1 | здание с окном героя |
+| `ui/menu_silhouette.aseprite` | `ui/menu_silhouette.png` | 60×50 | 2 | силуэт героя за машинкой |
+| `ui/menu_block_right.aseprite` | `ui/menu_block_right.png` | 160×168 | 1 | здание с вывесками |
+| `ui/menu_sign_<glass,star,number,bolt>.aseprite` | `ui/menu_sign_<glass,star,number,bolt>.png` | до 40×32 | 2 | неоновые вывески: тёмная и горящая |
+| `ui/menu_desk.aseprite` | `ui/menu_desk.png` | 640×64 | 1 | стол на переднем плане |
+| `ui/menu_lamp.aseprite` | `ui/menu_lamp.png` | 84×76 | 1 | настольная лампа |
+| `ui/menu_lamp_light.aseprite` | `ui/menu_lamp_light.png` | 170×80 | 1 | свет лампы (прибавляется, эффект `lights`) |
+| `ui/menu_mug.aseprite` | `ui/menu_mug.png` | 34×32 | 1 | кружка |
+| `ui/menu_papers.aseprite` | `ui/menu_papers.png` | 132×58 | 1 | стопки бумаг |
+| `ui/menu_vignette.aseprite` | `ui/menu_vignette.png` | 640×360 | 1 | затемнение по краям |
 | `ui/title_window.aseprite` | `ui/title_window.png` | 5×6 | 3 | интерфейс |
 | `ui/window.aseprite` | `ui/window_<вариант> (6).png` | 24×24 | 1 | интерфейс |
 | `ui/window_frame.aseprite` | `ui/window_frame.png` | 24×24 | 1 | кольцо рамки (tint) и тень окна |
@@ -692,6 +724,7 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `screens/desk_light.aseprite` | `screens/desk_light.png` | 380×380, origin (190,190) | 1 | отдельные экраны |
 | `screens/ending_chair.aseprite` | `screens/ending_chair.png` | 220×200 | 1 | отдельные экраны |
 | `screens/ending_desk.aseprite` | `screens/ending_desk.png` | 424×140 | 1 | отдельные экраны |
+| `screens/difficulty_<intern,employee,careerist,shark>.aseprite` (4) | `screens/difficulty_<…>.png` | 64×64 | 1 | значки экрана сложности |
 | `screens/ending_room.aseprite` | `screens/ending_room.png` | 640×360 | 1 | кабинет босса в финале, кресло, стол |
 | `screens/letter_paper.aseprite` | `screens/letter_paper.png` | 408×232, origin (1,1) | 1 | письмо босса и стол |
 | `screens/loading.aseprite` | `screens/loading_<вариант> (6).png` | 640×360 | 1 | отдельные экраны |
@@ -727,10 +760,6 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `shops/alley_pin.aseprite` | `shops/alley_pin.png` | 14×14, origin (1,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/bar_back.aseprite` | `shops/bar_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/bar_counter.aseprite` | `shops/bar_counter.png` | 212×54 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
-| `shops/card_back.aseprite` | `shops/card_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
-| `shops/card_emboss.aseprite` | `shops/card_emboss.png` | 188×108 | 2 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
-| `shops/card_paper.aseprite` | `shops/card_paper.png` | 194×115 | 3 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
-| `shops/card_rule.aseprite` | `shops/card_rule.png` | 72×3, origin (6,1) | 2 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/diner_back.aseprite` | `shops/diner_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/diner_counter.aseprite` | `shops/diner_counter.png` | 212×60 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/dummy_knob.aseprite` | `shops/dummy_knob.png` | 10×8, origin (1,1) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
@@ -753,6 +782,9 @@ WAV — PCM 8/16/24/32 бит или float 32; OGG — Vorbis. Нормализ�
 | `shops/pharmacy_taken.aseprite` | `shops/pharmacy_taken.png` | 26×24, origin (5,12) | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/showcase_glass.aseprite` | `shops/showcase_glass.png` | 208×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/showcase_suit.aseprite` | `shops/showcase_suit.png` | 208×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
+| `cards/card_<модель>.aseprite` (10) | `cards/card_<модель>.png` | 194×115, origin (0,0) | 1 | визитки в витрине; имя и должность пишет игра |
+| `cards/card_<модель>_small.aseprite` (10) | `cards/card_<модель>_small.png` | 46×27, origin (0,0) | 1 | визитки в ряду моделей и в руке |
+| `shops/showcase_card.aseprite` | `shops/showcase_card.png` | 208×168 | 1 | сукно витрины визиток |
 | `shops/showcase_watch.aseprite` | `shops/showcase_watch.png` | 208×168 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/showroom_back.aseprite` | `shops/showroom_back.png` | 212×292 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |
 | `shops/showroom_floor.aseprite` | `shops/showroom_floor.png` | 212×40 | 1 | окна вечерних мест (`shop_art.gd`, `shop_wardrobe.gd`) |

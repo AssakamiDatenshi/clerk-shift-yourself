@@ -33,7 +33,7 @@ const HANGINGS := [6, 5, 5, 4, 4]
 const WALL_ITEMS := [6, 7, 8, 9, 7]
 const FLOOR_ITEMS := [16, 9, 7, 5, 4]
 # letters that are asked about by the action button: they stand apart from each other
-const PROMPTS := "SMRECKXhOFtT"
+const PROMPTS := "SMRECKXhOFtTH"
 const SOLID_WALLS := "#VNYIZ<G~"
 const ONCE := "MEXFHhOtK"       # a floor never has two of these
 const USED := "MESXnTCFHhORtWK" # pieces the hero must get to: two cells beside them stay free
