@@ -14,6 +14,7 @@ var index := 0
 var rows: Array = []
 var centered := false    # rows are centred in the width of the list
 var mouse_only := false  # the keyboard belongs to somebody else (a text field)
+var even := false        # every row on a plate of the full width (the main menu)
 var _letters := 11
 var _bar := Rect2()      # the lit bar as drawn now
 var _time := 0.0
@@ -78,7 +79,7 @@ func _target() -> Rect2:
 	if index >= rows.size():
 		return Rect2()
 	var row: Label = rows[index]
-	if not centered:
+	if not centered or even:
 		return Rect2(row.position, row.size)
 	var wide := minf(row.size.x, Art.text_width(row.text, _letters) + 44.0)
 	return Rect2(row.position + Vector2(floorf((row.size.x - wide) / 2.0), 0), Vector2(wide, row.size.y))
@@ -97,6 +98,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if even:
+		for row: Label in rows:
+			UITheme.plate(self, Rect2(row.position, row.size), Color(UITheme.accent(), 0.4))
 	if _bar.size.y <= 0.0 or index >= options.size() or not _enabled(index):
 		return
 	var box := Rect2(_bar.position.round(), _bar.size.round())

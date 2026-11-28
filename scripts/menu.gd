@@ -1,30 +1,31 @@
 extends Control
-## The title screen: the logo over the living night city and the main menu.
+## The title screen: the neon lettering over the living night city and the main menu, in the
+## middle of the picture, every option on a plate of the same size.
 
 const UI := preload("res://scripts/ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
-const Backdrop := preload("res://scripts/title_backdrop.gd")
+const Backdrop := preload("res://scripts/menu_backdrop.gd")
 const Logo := preload("res://scripts/logo.gd")
-const LEFT := 52.0
-const WIDTH := 248.0        # width of the list of options
-const TOP := 128.0
+const WIDTH := 208.0        # every option is this wide,
+const ROW := 22.0           # this high
+const GAP := 5              # and this far from the next one
+const TOP := 134.0
+const LETTERS := 13
 
 
 func _ready() -> void:
-	Sound.ambience("")
+	Sound.ambience("")      # the music of the menu screens starts by itself (Sound)
 	# below this size an integer-scaled picture would not fit into the window
 	get_window().min_size = Vector2i(640, 360)
-	var backdrop := Backdrop.new()
-	backdrop.office = true
-	add_child(backdrop)
+	add_child(Backdrop.new())
 	var logo: Control = Logo.new()
 	add_child(logo)
-	logo.position = Vector2(floorf((640.0 - logo.size.x) / 2.0), 16)
-	UI.slide_in(logo, 0.05, Vector2(0, -90))
-	var subtitle := UI.label(self, Texts.t("menu.subtitle"), Vector2(0, 92), Vector2(640, 12), 11,
-		Color("8fe8ff"), HORIZONTAL_ALIGNMENT_CENTER)
+	logo.position = Vector2(floorf((640.0 - logo.size.x) / 2.0), 12)
+	UI.slide_in(logo, 0.05, Vector2(0, -110))
+	var subtitle := UI.label(self, Texts.t("menu.subtitle"), Vector2(0, 108), Vector2(640, 12), 11,
+		Color("a8f0ff"), HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(subtitle)
 	UI.slide_in(subtitle, 0.35)
 	var options: Array = [{"text": Texts.t("menu.new_game"), "call": func(): GameState.go("difficulty")}]
@@ -35,28 +36,17 @@ func _ready() -> void:
 	options.append({"text": Texts.t("menu.settings"), "call": func():
 		SettingsMenu.open(self, func(): GameState.go("menu"), true)})
 	options.append({"text": Texts.t("menu.quit"), "call": Sound.quit_game})
-	var height := options.size() * 28.0 + 12.0
-	var window := UI.window(self, Vector2(LEFT - 9, TOP), Vector2(WIDTH + 18, height + 4))
 	var menu := ChoiceMenu.new()
 	menu.centered = true
+	menu.even = true
 	add_child(menu)
-	menu.position = Vector2(LEFT, TOP + 8)
+	menu.position = Vector2(floorf((640.0 - WIDTH) / 2.0), TOP)
 	menu.size = Vector2(WIDTH, 0)
-	menu.setup(options, 15)
+	menu.setup(options, LETTERS, int(ROW) - Art.text_size(LETTERS), GAP)
 	if saved:  # going on with the run is the likeliest wish
 		menu.index = 1
 		menu._refresh()
-	for part in [window, menu]:
-		if Effects.on("transitions"):
-			var home: Vector2 = part.position
-			part.position = home + Vector2(-320, 0)
-			var tween := create_tween()
-			tween.tween_interval(0.12)
-			tween.tween_property(part, "position", home, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# how to play, as short as it gets, and the keys
-	UI.plate(self, Vector2(40, 309), Vector2(560, 30))
-	UI.label(self, Texts.t("menu.howto"), Vector2(48, 312), Vector2(544, 26), 11, UITheme.TEXT,
-		HORIZONTAL_ALIGNMENT_CENTER)
+	UI.slide_in(menu, 0.2, Vector2(0, 40))
 	UI.keys(self, Vector2(0, 343), 640, [[Texts.t("keys.updown"), Texts.t("keys.select")],
 		[Texts.t("keys.action"), Texts.t("keys.choose")], [Texts.t("keys.move"), Texts.t("keys.walk")],
 		[Texts.t("keys.esc"), Texts.t("keys.pause")], [Texts.t("keys.sound"), Texts.t("keys.mute")]])

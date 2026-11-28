@@ -6,10 +6,18 @@ extends Node
 ## alley_steps, breath, swing, hit (the scene in the alley),
 ## type, paper, phone (office), laugh, cheer, glass, car, horn (evening street).
 ## Loops: hum (office), crowd, city, music (evening street).
+## Music of the menu screens: assets/audio/music/menu_theme (tools/make_music.py makes the
+## placeholder). It rises when the menu opens and dies away on the way into the game.
 
 const Synth := preload("res://scripts/synth.gd")
 const SoundFile := preload("res://scripts/synth_file.gd")
 const SOUNDS := "res://assets/sounds/"
+const MUSIC := "res://assets/audio/music/"
+const MENU_THEME := "menu_theme"
+const MENU_SCREENS := ["menu", "difficulty", "name_input", "stats"]   # where it is heard
+const MUSIC_DB := -9.0
+const MUSIC_IN := 2.5     # seconds from silence to full
+const MUSIC_OUT := 1.4    # and back
 const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 ## Mix levels in dB, applied to placeholders and to the player's files alike. The order is
 ## the order of preparation: what is heard first comes first.
@@ -46,6 +54,9 @@ var _cache: Dictionary = {}
 var _players: Array = []       # sounds of events and of the interface
 var _ambient: Array = []       # background one-shots, silenced with their ambience
 var _loops: Dictionary = {}    # loop name -> player
+var music_player: AudioStreamPlayer
+var music_wanted := false      # a menu screen is up
+var music_level := 0.0         # 0 silent .. 1 full, on its way to what is wanted
 var _timers: Dictionary = {}
 var _bursts: Dictionary = {}   # typist -> keys left in the current burst
 var _last: Dictionary = {}     # sound -> when it was last started, ms
@@ -67,6 +78,7 @@ func _ready() -> void:
 		_ambient.append(_new_player())
 	for sound in LOOPS:
 		_loops[sound] = _new_player()
+	music_player = _new_player()
 	get_tree().root.child_entered_tree.connect(_on_root_child)
 	get_tree().auto_accept_quit = false  # closing the window goes through quit_game
 	prepare()
@@ -97,7 +109,7 @@ func quit_game(exit_code: int = 0) -> void:
 
 
 func _release_players() -> void:
-	for player in _players + _ambient + _loops.values():
+	for player in _players + _ambient + _loops.values() + [music_player]:
 		player.stop()
 		player.stream = null
 
@@ -245,6 +257,46 @@ func _on_root_child(node: Node) -> void:
 	for player in _players + _ambient:
 		if player.get_meta("sound", "") != "click":
 			player.stop()
+	music_wanted = node.scene_file_path.get_file().get_basename() in MENU_SCREENS
+
+
+## The menu theme rises while a menu screen is up and dies away elsewhere. Volume and mute of
+## the settings apply to it as to every other sound (the master bus).
+func _fade_music(delta: float) -> void:
+	if music_wanted and not music_player.playing:
+		var track := _music_stream()
+		if not track:
+			return
+		music_player.stream = track
+		music_level = 0.0
+		music_player.volume_db = -60.0
+		music_player.play()
+	music_level = move_toward(music_level, 1.0 if music_wanted else 0.0,
+		delta / (MUSIC_IN if music_wanted else MUSIC_OUT))
+	if not music_player.playing:
+		return
+	if music_level <= 0.0:
+		music_player.stop()
+	else:
+		# squared: an even rise to the ear
+		music_player.volume_db = MUSIC_DB + linear_to_db(maxf(0.001, music_level * music_level))
+
+
+## The player's track if there is one, else the placeholder; null without either file.
+func _music_stream() -> AudioStream:
+	if not _cache.has(MENU_THEME):
+		var found: AudioStream = null
+		for extension in EXTENSIONS:
+			var path: String = MUSIC + MENU_THEME + extension
+			if FileAccess.file_exists(path):
+				found = SoundFile.read(path)
+			elif not OS.has_feature("editor") and ResourceLoader.exists(path):
+				found = load(path) as AudioStream
+			if found and found.get_length() > 0.0:
+				_set_loop(found, true)
+				break
+		_cache[MENU_THEME] = found
+	return _cache[MENU_THEME]
 
 
 ## "office": hum, keys, paper and phones. "street": a Friday night. "": silence.
@@ -268,6 +320,7 @@ func ambience(kind: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_fade_music(delta)
 	if current == "office":
 		# the lower the floor, the busier it sounds
 		var level := clampi(GameState.level(), 0, TYPISTS.size() - 1)

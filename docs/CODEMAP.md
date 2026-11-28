@@ -43,7 +43,7 @@
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (369) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+- **sound.gd** (422) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, mute_text, volume_text, play, hush, ambience, stream`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
@@ -76,7 +76,7 @@
   `draw_car, hero_car, traffic_car`
 - **character_art.gd** (148) — Builds the animations of a character from assets/sprites/characters: 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one), or the 
   `frames, strip, layers, hero_strip`
-- **choice_menu.gd** (170) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
+- **choice_menu.gd** (174) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
   `row_height, setup, choose`
 - **commute.gd** (144) — From the office door to the evening block: on foot along the pavement, or behind the wheel of the hero's current car along the road. Short, and one key skips it.
   `is_open, finish`
@@ -122,7 +122,7 @@
 - **lighting.gd** (158) — 2D lights and soft shadows of an office floor: ceiling lamps, floor lamps, windows, monitors. Everything here is switched off by the "lights" effect. The light of the win
   `light_texture, setup, add_light, add_occluder, apply, update`
 - **loading.gd** (87) — Loading screen: papers rain on a nerd sitting at a computer.
-- **logo.gd** (39) — The title in the manner of the eighties (assets/sprites/ui/logo_<language>) and a glint that runs across the faces of its letters now and then (logo_<language>_glint).
+- **logo.gd** (62) — The title in the manner of the eighties (assets/sprites/ui/logo_<language>): a neon halo behind it that hums and now and then stumbles (logo_<language>_glow), and a glint
 - **looks.gd** (216) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
   `hero, person`
 - **lunch.gd** (116) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
@@ -134,7 +134,8 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (255) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
-- **menu.gd** (68) — The title screen: the logo over the living night city and the main menu.
+- **menu.gd** (58) — The title screen: the neon lettering over the living night city and the main menu, in the middle of the picture, every option on a plate of the same size.
+- **menu_backdrop.gd** (115) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
 - **morning.gd** (143) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
@@ -249,6 +250,7 @@
 - **_shot_final.gd** (42) — Temporary: pictures of the finale and of the results, windowed.
 - **_shot_hair.gd** (43) — Temporary: the hero's hair kinds and stages side by side, and the barber's window.
 - **_shot_help.gd** (54) — Temporary: the office with an assistant at work and the window of delegation.
+- **_shot_menu.gd** (46) — Temporary: the title screen in both languages and qualities, and the music's level.
 - **balance_sim.gd** (785) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_art.gd** (214) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (330) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
