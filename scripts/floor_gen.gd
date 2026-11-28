@@ -91,7 +91,13 @@ static func generate(at_level: int, run_seed: int, reasons: Dictionary = {}) -> 
 ## every size of it).
 static func playable(at_level: int, plan: Dictionary) -> Array:
 	var ready: Dictionary = Cabinet.apply(plan, at_level, {"level": 2, "stations": Cabinet.STATIONS.keys()})
-	return Check.problems(at_level, ready["lines"], ready["office"], ready["door"])
+	var found: Array = Check.problems(at_level, ready["lines"], ready["office"], ready["door"])
+	if found.is_empty():
+		# the same work must not take much longer on one layout than on another
+		var walk := Check.walk_length(at_level, plan["lines"])
+		if walk > float(Balance.FLOOR_WALK_LIMIT[at_level]):
+			found.append("long walks at %.1f cells" % walk)
+	return found
 
 
 ## One variation; {} when the rooms do not fit together.

@@ -1,0 +1,7 @@
+{
+  "debug": {
+    "seed": "Floor seed: {n} - set",
+    "seed_title": "The seed of this run: every floor is built from it",
+    "seed_hint": "Enter applies, Esc cancels"
+  }
+}

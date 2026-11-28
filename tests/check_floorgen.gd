@@ -65,6 +65,8 @@ func _run() -> void:
 			if plan.is_empty():
 				fallbacks += 1
 				continue
+			if Check.walk_length(level, plan["lines"]) > float(Balance.FLOOR_WALK_LIMIT[level]):
+				_fail(tag + "seed %d: the walks are too long" % run_seed)
 			attempts += plan["attempts"]
 			worst = maxi(worst, plan["attempts"])
 			_check_cabinet(level, plan, chance, tag + "seed %d: " % run_seed)

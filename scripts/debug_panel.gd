@@ -4,12 +4,14 @@ extends CanvasLayer
 ## so without it the panel does not exist for the player. F12 or ` opens and closes it.
 
 const Dialog := preload("res://scripts/dialog.gd")
+const UI := preload("res://scripts/ui.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 ## Screens of a running day cycle; everywhere else the keys do nothing.
 const SCREENS := ["office", "night_street", "morning"]
 const LAYER := 110  # above the windows of the game and the fade between screens
 
 var window: Control           # the open panel, null while it is closed
+var seed_field: LineEdit      # while the seed is asked for
 var _was_paused := false
 var _open := false
 
@@ -40,7 +42,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var toggle: bool = event.keycode == KEY_F12 or event.physical_keycode == KEY_QUOTELEFT
 	if _open:
-		if toggle or event.is_action("pause"):
+		# while the seed is typed the keys belong to the field
+		if toggle and not (is_instance_valid(seed_field) and event.keycode != KEY_F12) or event.is_action("pause"):
 			get_viewport().set_input_as_handled()
 			close()
 	elif toggle and enabled() and screen() != "" and not GameState.run.is_empty():
@@ -92,6 +95,8 @@ func _show(selected: int) -> void:
 	for level in GameState.positions.size():
 		options.append({"text": Texts.t("debug.floor", {"s": GameState.position_name(level)}), "enabled": alive,
 			"call": go_to_floor.bind(level)})
+	options.append({"text": Texts.t("debug.seed", {"n": GameState.run["seed"]}), "enabled": alive,
+		"call": ask_seed})
 	options.append({"text": Texts.t("debug.close"), "call": close})
 	window = Dialog.open(self, Texts.t("debug.title"), Texts.t("debug.open_hint"), options)
 	(window.get_parent() as CanvasLayer).layer = LAYER
@@ -139,6 +144,44 @@ func add_suspicion() -> void:
 func _keep_morning() -> void:
 	if screen() == "morning":
 		SaveManager.save_run()
+
+
+## A field for the number the floors of the run are built from, to look at a floor again.
+## Enter sets it (an empty field draws a new one) and the next morning begins; Esc cancels.
+func ask_seed() -> void:
+	_remove_window()
+	var box := Control.new()
+	box.size = Vector2(640, 360)
+	add_child(box)
+	window = box
+	UI.rect(box, Vector2.ZERO, box.size, Color(0, 0, 0, 0.6))
+	UI.window(box, Vector2(190, 130), Vector2(260, 92))
+	UI.label(box, Texts.t("debug.seed_title"), Vector2(200, 140), Vector2(240, 24), 11, UI.ACCENT,
+		HORIZONTAL_ALIGNMENT_CENTER)
+	seed_field = LineEdit.new()
+	seed_field.max_length = 10
+	seed_field.text = str(GameState.run["seed"])
+	seed_field.add_theme_font_override("font", Art.font())
+	seed_field.add_theme_font_size_override("font_size", Art.text_size(11))
+	box.add_child(seed_field)
+	seed_field.position = Vector2(240, 166)
+	seed_field.size = Vector2(160, 22)
+	seed_field.text_submitted.connect(set_seed)
+	seed_field.select_all()
+	seed_field.grab_focus.call_deferred()
+	UI.label(box, Texts.t("debug.seed_hint"), Vector2(200, 198), Vector2(240, 12), 11, UI.DIM,
+		HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Sets the seed of the run (digits; anything else draws a random one) and starts the morning.
+func set_seed(text: String) -> void:
+	close()
+	var wanted := text.strip_edges()
+	GameState.run["seed"] = wanted.to_int() if wanted.is_valid_int() else int(randi())
+	GameState.run["news_data"] = []
+	GameState.write_news()
+	SaveManager.save_run()
+	GameState.go("morning")
 
 
 ## The hero starts a morning on the chosen floor with the reputation of that position.

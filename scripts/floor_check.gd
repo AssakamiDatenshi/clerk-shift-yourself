@@ -23,6 +23,65 @@ const ONE_PIECE := ["C", "R", "W", "T"]                          # at most one j
 const PROMPTS := "SMRECKXhOFtT"
 const IDLE := "SMRXhOFtT"
 const IDLE_PENALTY := 40.0
+const WALKED_TO := "SXOFhtRTCM"   # things assignments and lunch send the hero to
+
+
+## How far the work of a floor is, in cells: the mean walk between a thing an assignment may
+## send somebody to and the colleagues who give and take assignments. The floor generator
+## throws away plans that are much longer than usual (Balance.FLOOR_WALK_LIMIT), so the
+## layout of a run does not change how hard it is. 0 for a plan without targets.
+static func walk_length(level: int, lines: Array) -> float:
+	var height: int = HEIGHTS[level]
+	var free := PackedByteArray()
+	free.resize(WIDTH * height)
+	var targets := {}     # letter -> cells
+	var people: Array = []
+	for y in height:
+		for x in WIDTH:
+			var letter: String = lines[y][x]
+			if WALKED_TO.contains(letter):
+				if not targets.has(letter):
+					targets[letter] = []
+				targets[letter].append(Vector2i(x, y))
+			if letter in ["s", "a", "b", "w"]:
+				people.append(Vector2i(x, y))
+			if letter in [".", "w", "@"]:
+				free[y * WIDTH + x] = 1
+	var sum := 0.0
+	var count := 0
+	for letter in targets:
+		var distance := PackedInt32Array()
+		distance.resize(free.size())
+		distance.fill(-1)
+		var queue: Array = []
+		for cell: Vector2i in targets[letter]:
+			for side: Vector2i in SIDES:
+				var next := cell + side
+				var at := next.y * WIDTH + next.x
+				if at >= 0 and at < free.size() and free[at] == 1 and distance[at] < 0:
+					distance[at] = 0
+					queue.append(next)
+		var head := 0
+		while head < queue.size():
+			var cell: Vector2i = queue[head]
+			head += 1
+			for side: Vector2i in SIDES:
+				var next := cell + side
+				var at := next.y * WIDTH + next.x
+				if at >= 0 and at < free.size() and free[at] == 1 and distance[at] < 0:
+					distance[at] = distance[cell.y * WIDTH + cell.x] + 1
+					queue.append(next)
+		for person: Vector2i in people:
+			var best := -1
+			for side: Vector2i in SIDES + [Vector2i.ZERO]:
+				var next := person + side
+				var at := next.y * WIDTH + next.x
+				if at >= 0 and at < free.size() and distance[at] >= 0 and (best < 0 or distance[at] < best):
+					best = distance[at]
+			if best >= 0:
+				sum += best
+				count += 1
+	return 0.0 if count == 0 else sum / count
 
 
 ## Everything wrong with a plan; empty when it can be played. With all = false the first

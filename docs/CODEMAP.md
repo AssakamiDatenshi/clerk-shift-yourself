@@ -86,8 +86,8 @@
   `satiety, fatigue_at, fatigue, speed_mult, time_mult, work_mult, deadline_mult, rep_mult, day_drain, drain, eat, lunch_eaten, lunch_missed, snack_price, …`
 - **daylight.gd** (198) — Daylight from the windows: bright patches on the floor that follow the time of day (cool in the morning and from the left, short and white at noon, long, warm and from th
   `setup, apply, update, colour`
-- **debug_panel.gd** (164) — Hidden panel for testing: skip a day, add reputation, money and suspicion, jump to a floor. Works only while "debug_panel" is true in the settings; the flag is read on ev
-  `enabled, is_open, screen, open, close, skip_day, add_rep, add_money, add_suspicion, go_to_floor`
+- **debug_panel.gd** (207) — Hidden panel for testing: skip a day, add reputation, money and suspicion, jump to a floor. Works only while "debug_panel" is true in the settings; the flag is read on ev
+  `enabled, is_open, screen, open, close, skip_day, add_rep, add_money, add_suspicion, ask_seed, set_seed, go_to_floor`
 - **dialog.gd** (117) — Modal window with a title, a text and options. Closes itself before running an option. The same window serves talks, shops, the canteen, pause and settings.
   `open`
 - **difficulty.gd** (42) — The difficulty of the run: chosen before a new game and kept in run["difficulty"]. The first one is the base balance of data/balance.gd, the others multiply it (Balance.D
@@ -103,9 +103,9 @@
   `setup, react, burst, float_number`
 - **feedback_hints.gd** (208) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
   `setup, learn`
-- **floor_check.gd** (373) — Can a floor plan be played? Looks at the text rows of a plan (see scripts/floor_map.gd) and says what is wrong with it. Used by the floor generator on every plan it build
-  `problems`
-- **floor_gen.gd** (1297) — Builds the floors of a run. A floor is put together from rooms: which rooms stand where, how wide they are, what stands in them, where the hero's office is, the mirroring
+- **floor_check.gd** (432) — Can a floor plan be played? Looks at the text rows of a plan (see scripts/floor_map.gd) and says what is wrong with it. Used by the floor generator on every plan it build
+  `walk_length, problems`
+- **floor_gen.gd** (1303) — Builds the floors of a run. A floor is put together from rooms: which rooms stand where, how wide they are, what stands in them, where the hero's office is, the mirroring
   `layout, generate, playable, build`
 - **floor_map.gd** (192) — A floor: collisions, objects, spots and pathfinding. During a run the plan is built from the run's seed (scripts/floor_gen.gd); the hand-made plans of data/floors/<id>.tx
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
@@ -252,7 +252,7 @@
 - **check_characters.gd** (294) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
 - **check_cutscene.gd** (419) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
 - **check_evening.gd** (355) — The evening's rules and pictures: the last warning, medicines, food and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alley.
-- **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
+- **check_floorgen.gd** (251) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -
 - **check_rules.gd** (695) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
