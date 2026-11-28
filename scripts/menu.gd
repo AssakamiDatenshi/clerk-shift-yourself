@@ -27,7 +27,7 @@ func _ready() -> void:
 		Color("8fe8ff"), HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(subtitle)
 	UI.slide_in(subtitle, 0.35)
-	var options: Array = [{"text": Texts.t("menu.new_game"), "call": func(): GameState.go("name_input")}]
+	var options: Array = [{"text": Texts.t("menu.new_game"), "call": func(): GameState.go("difficulty")}]
 	var saved := SaveManager.has_save()
 	if saved:
 		options.append({"text": Texts.t("menu.continue"), "call": _continue})

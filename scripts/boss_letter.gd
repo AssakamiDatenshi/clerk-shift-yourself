@@ -3,6 +3,7 @@ extends RefCounted
 ## adds its own share to the chance of a letter, and the content is drawn from the same
 ## shares. The decision is kept in run["letter"] and saved with the morning.
 
+const Difficulty := preload("res://scripts/difficulty.gd")
 const REASONS := ["rumors", "deadlines", "lunches", "missing", "praise", "routine"]
 
 
@@ -52,7 +53,7 @@ static func chance(run: Dictionary) -> float:
 	var total := 0.0
 	for weight in weights(run).values():
 		total += weight
-	return minf(Balance.LETTER_MAX_CHANCE, total)
+	return minf(Balance.LETTER_MAX_CHANCE, total * Difficulty.value("letter", str(run.get("difficulty", ""))))
 
 
 ## The reason of the letter, or "" if none comes. Both rolls are random numbers 0..1.

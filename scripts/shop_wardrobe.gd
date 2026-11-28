@@ -96,7 +96,7 @@ func _need_lines() -> Array:
 	for model in models:
 		if int(model["tier"]) == tier:
 			names.append(Texts.t("shops.quoted", {"item": Wardrobe.title(kind, model["id"])}))
-	return [first, Texts.t("shops.fit_list", {"list": ", ".join(names), "n": Wardrobe.prices(kind)[tier]})]
+	return [first, Texts.t("shops.fit_list", {"list": ", ".join(names), "n": Wardrobe.tier_price(kind, tier)})]
 
 
 func _layout_row() -> void:
@@ -120,7 +120,7 @@ func _show_model() -> void:
 	var worn := Wardrobe.equipped(kind) == id
 	var owned := Wardrobe.owns(kind, id)
 	var price := Wardrobe.price_of(kind, id)
-	var full: int = Wardrobe.prices(kind)[tier]
+	var full := Wardrobe.tier_price(kind, tier)
 	var rate: float = Balance.SUIT_REP_BONUS if kind == "suit" else Balance.WATCH_REP_BONUS
 	var bonus := roundi(maxi(0, tier - Wardrobe.required(kind)) * rate * 100.0)
 	var needed := 0 if GameState.is_top() else Wardrobe.required(kind)

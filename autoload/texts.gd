@@ -2,6 +2,7 @@ extends Node
 ## All game texts come from data/texts_<language>.json.
 
 const PARTS := "res://data/text_parts/"
+const Difficulty := preload("res://scripts/difficulty.gd")
 
 var language := "ru"     # "ru" or "en", chosen in the settings (data/settings.json)
 var data: Dictionary = {}
@@ -61,7 +62,7 @@ func balance_args() -> Dictionary:
 		"suspicion_max": Balance.SUSPICION_MAX,
 		"bonus_cost": -int(Balance.DECISIONS["bonus"]["money"]),
 		"boss_tasks": Balance.BOSS_TASKS,
-		"assistant_wage": Balance.ASSISTANT_WAGE,
+		"assistant_wage": Difficulty.price(Balance.ASSISTANT_WAGE),
 	}
 
 

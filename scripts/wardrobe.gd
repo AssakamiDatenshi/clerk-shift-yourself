@@ -3,6 +3,7 @@ extends RefCounted
 ## for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No watch at
 ## all is the id "" of tier 0.
 
+const Difficulty := preload("res://scripts/difficulty.gd")
 const KINDS := ["suit", "watch"]
 const OWNED := {"suit": "suits", "watch": "watches"}   # where a run keeps what is owned
 
@@ -13,6 +14,11 @@ static func models(kind: String) -> Array:
 
 static func prices(kind: String) -> Array:
 	return Balance.SUIT_PRICES if kind == "suit" else Balance.WATCH_PRICES
+
+
+## What a model of a tier costs at the difficulty of the run.
+static func tier_price(kind: String, at_tier: int) -> int:
+	return Difficulty.price(int(prices(kind)[at_tier]))
 
 
 static func tier_of(kind: String, id: String) -> int:
@@ -40,7 +46,7 @@ static func owns(kind: String, id: String) -> bool:
 
 ## What it costs to put this model on now: nothing if it is already owned.
 static func price_of(kind: String, id: String) -> int:
-	return 0 if owns(kind, id) else int(prices(kind)[tier_of(kind, id)])
+	return 0 if owns(kind, id) else tier_price(kind, tier_of(kind, id))
 
 
 ## Buys the model if needed and puts it on.

@@ -1,0 +1,49 @@
+{
+  "difficulty": {
+    "field": "Difficulty",
+    "title": "Choose the difficulty",
+    "note": "It cannot be changed during a run.",
+    "names": {
+      "intern": "Intern",
+      "employee": "Employee",
+      "careerist": "Careerist",
+      "shark": "Corporate Shark"
+    },
+    "about": {
+      "intern": "A calm start. Mistakes are forgiven, deadlines are kind.",
+      "employee": "A real job. The way up is twice as long and you can be fired.",
+      "careerist": "Hard. The boss pushes, the thieves never sleep.",
+      "shark": "A nightmare. Only a flawless clerk reaches the top."
+    },
+    "best": "Best: {position}",
+    "finale": "Finale in {n} days",
+    "never": "Not played yet",
+    "changes": "What changes",
+    "base": "The base level: the others are counted from it.",
+    "lines": {
+      "task_time": "deadlines {p}% shorter",
+      "offer_interval": "assignments {p}% more often",
+      "quota": "quota {p}% higher",
+      "pay": "pay {p}% lower",
+      "price": "prices {p}% higher",
+      "suspicion": "suspicion grows {p}% faster",
+      "hunger": "hunger {p}% faster",
+      "letter": "boss letters {p}% more often",
+      "extra_thieves": "more thieves: +{n}",
+      "rep_need": "{x} times the reputation for a promotion"
+    },
+    "choose": "choose",
+    "move": "difficulty"
+  },
+  "keys": {
+    "leftright": "← →"
+  },
+  "stats": {
+    "records": "Records by difficulty",
+    "col_difficulty": "Difficulty",
+    "col_best": "Best",
+    "col_fastest": "Finale, days",
+    "col_finals": "Finales",
+    "totals": "Days: {days}   Tasks: {tasks}   Colleagues gone: {kills}"
+  }
+}

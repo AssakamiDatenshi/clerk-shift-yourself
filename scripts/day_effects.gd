@@ -4,6 +4,7 @@ extends RefCounted
 ## "fed" are what is active today, "med_gap" counts the days without any medicine, "hunger"
 ## the days in a row without lunch, "lunch_today" what became of today's lunch.
 
+const Difficulty := preload("res://scripts/difficulty.gd")
 const MEDS := ["sedative", "energizer", "vitamins"]
 const EATEN := "eaten"
 const MISSED := "missed"
@@ -71,6 +72,14 @@ static func active() -> Array:
 
 # ---------------------------------------------------------------- the evening
 
+static func med_price(id: String) -> int:
+	return Difficulty.price(int(Balance.MED_PRICES[id]))
+
+
+static func dinner_price() -> int:
+	return Difficulty.price(Balance.DINNER_COST)
+
+
 static func bought(id: String) -> bool:
 	return (GameState.run.get("meds_bought", []) as Array).has(id)
 
@@ -89,14 +98,14 @@ static func next_strength() -> float:
 
 ## Buys one pack for tomorrow. One of each at most.
 static func buy_med(id: String) -> bool:
-	if not id in MEDS or bought(id) or not GameState.pay(int(Balance.MED_PRICES[id])):
+	if not id in MEDS or bought(id) or not GameState.pay(med_price(id)):
 		return false
 	GameState.run["meds_bought"].append(id)
 	return true
 
 
 static func buy_dinner() -> bool:
-	if GameState.run.get("dinner", false) or not GameState.pay(Balance.DINNER_COST):
+	if GameState.run.get("dinner", false) or not GameState.pay(dinner_price()):
 		return false
 	GameState.run["dinner"] = true
 	return true

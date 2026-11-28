@@ -7,10 +7,12 @@ const Wardrobe := preload("res://scripts/wardrobe.gd")
 const BossLetter := preload("res://scripts/boss_letter.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
 const TOP_CARS := ["ferrari", "lambo"]
 
 var run: Dictionary = {}
+var next_difficulty := "intern"   # chosen on the screen before the name of a new run
 var positions: Array = []
 var leaving := false      # a scene change is on its way
 var last_penalty := ""    # what the last day below the quota brought: "warning", "demoted", "reset", "fired"
@@ -60,15 +62,16 @@ func _change(path: String) -> void:
 	tree.root.set_disable_input(false)
 
 
-func new_run(hero_name: String) -> void:
+func new_run(hero_name: String, difficulty: String = "") -> void:
 	run = fresh_run(clean_name(hero_name))
-	Stats.run_started()
+	run["difficulty"] = Difficulty.valid(next_difficulty if difficulty.is_empty() else difficulty)
+	Stats.run_started(run["difficulty"])
 
 
 ## The state at the start of a run: every key a save has to hold.
 func fresh_run(hero_name: String) -> Dictionary:
 	return {
-		"name": hero_name, "level": 0, "rep": Balance.START_REP, "money": Balance.START_MONEY, "suspicion": 0, "day": 1,
+		"name": hero_name, "difficulty": "intern", "level": 0, "rep": Balance.START_REP, "money": Balance.START_MONEY, "suspicion": 0, "day": 1,
 		"relations": {}, "dead": [], "talked": [], "watch": "", "watches": [],
 		# the letter from the boss: {} or {"reason"}, the day of the last one and the counters then
 		"letter": {}, "letter_day": 0, "letter_mark": {"late": 0, "failed": 0, "missed_lunch": 0, "kills": 0},
@@ -104,6 +107,7 @@ func clean_name(text: String) -> String:
 func repaired(saved: Dictionary) -> Dictionary:
 	var result: Dictionary = _filled(fresh_run(""), _modern(saved))
 	result["name"] = clean_name(result["name"])
+	result["difficulty"] = Difficulty.valid(result["difficulty"])
 	result["level"] = clampi(result["level"], 0, positions.size() - 1)
 	result["day"] = maxi(1, result["day"])
 	result["suspicion"] = clampi(result["suspicion"], 0, Balance.SUSPICION_MAX)
@@ -228,7 +232,7 @@ func add_money(amount: int) -> void:
 
 
 func add_suspicion(amount: int) -> void:
-	run["suspicion"] = clampi(int(run["suspicion"]) + amount, 0, Balance.SUSPICION_MAX)
+	run["suspicion"] = clampi(int(run["suspicion"]) + Difficulty.suspicion(amount), 0, Balance.SUSPICION_MAX)
 
 
 func count(counter: String, amount: int = 1) -> void:
@@ -249,7 +253,7 @@ func is_top() -> bool:
 
 ## Reputation needed for a position. Nothing else affects promotion.
 func threshold(at_level: int) -> int:
-	return int(Balance.PROMOTION_REP[at_level])
+	return roundi(Balance.PROMOTION_REP[at_level] * Difficulty.value("rep_need"))
 
 
 ## 0..1 from the current position to the next one.

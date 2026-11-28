@@ -151,6 +151,9 @@ func _new_game() -> Node:
 	await _check_no_panel("in the menu")
 	var lines: Array = _menu(menu).options.map(func(option): return option["text"])
 	await _pick(menu, lines.find(Texts.t("menu.new_game")))
+	if not await _expect("difficulty"):
+		return null
+	await _press(KEY_ENTER)
 	if not await _expect("name_input"):
 		return null
 	for letter in "Max":

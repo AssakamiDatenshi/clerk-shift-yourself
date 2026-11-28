@@ -11,7 +11,9 @@ const DrawNode := preload("res://scripts/draw_node.gd")
 const TILES := [["runs", "case", "35dcff"], ["finals", "trophy", "ffe45c"], ["fired", "cross", "ff5d63"],
 	["demotions", "warn", "ffb347"]]
 const GROW_SECONDS := 0.8
-const COLUMNS := [26.0, 214.0, 380.0, 470.0]   # name, position, days, result
+const COLUMNS := [26.0, 176.0, 316.0, 430.0, 490.0]   # name, difficulty, position, days, result
+const RECORD_COLUMNS := [330.0, 436.0, 506.0, 578.0]   # difficulty, best, finale days, finales
+const Difficulty := preload("res://scripts/difficulty.gd")
 
 var time := 0.0
 var _numbers: Array = []     # [label, value]: they count up as the screen opens
@@ -35,28 +37,15 @@ func _ready() -> void:
 		UI.label(self, Texts.t("stats.tile_" + TILES[i][0]), at + Vector2(46, 33), Vector2(98, 12), 11, UITheme.TEXT)
 		_numbers.append([number, int(data[TILES[i][0]])])
 	# how often each position was reached
-	UI.window(self, Vector2(13, 92), Vector2(336, 130))
-	UI.label(self, Texts.t("stats.reached"), Vector2(24, 99), Vector2(316, 12), 11, UITheme.accent())
+	UI.window(self, Vector2(13, 92), Vector2(300, 130))
+	UI.label(self, Texts.t("stats.reached"), Vector2(24, 99), Vector2(280, 12), 11, UITheme.accent())
 	for level in GameState.positions.size():
 		var y := 119.0 + level * 19.0
 		UI.label(self, GameState.position_name(level), Vector2(24, y), Vector2(80, 12), 11, UITheme.TEXT)
-		UI.label(self, str(int(data["reached"][level])), Vector2(298, y), Vector2(40, 12), 11, UITheme.GOLD,
+		UI.label(self, str(int(data["reached"][level])), Vector2(266, y), Vector2(36, 12), 11, UITheme.GOLD,
 			HORIZONTAL_ALIGNMENT_RIGHT)
 	_bars = DrawNode.make(self, _draw_bars)
-	# the best result and what all the runs added up to
-	UI.window(self, Vector2(355, 92), Vector2(272, 130))
-	UI.label(self, Texts.t("stats.record"), Vector2(366, 99), Vector2(250, 12), 11, UITheme.accent())
-	UI.icon(self, "trophy", Vector2(367, 117), UITheme.GOLD, 3)
-	UI.label(self, GameState.position_name(int(data["best_level"])), Vector2(402, 116), Vector2(216, 24), 20,
-		UITheme.GOLD)
-	var fastest: int = data["best_days"]
-	UI.label(self, Texts.t("stats.fastest", {"n": fastest}) if fastest > 0 else Texts.t("stats.no_final"),
-		Vector2(402, 140), Vector2(216, 12), 11, UITheme.DIM)
-	var y := 164.0
-	for key in ["days", "tasks", "kills"]:
-		UI.label(self, Texts.t("stats." + key, {"n": int(data[key])}), Vector2(366, y), Vector2(252, 12), 11,
-			UITheme.TEXT)
-		y += 17.0
+	_records()
 	# the latest runs as a table
 	UI.window(self, Vector2(13, 228), Vector2(614, 94))
 	UI.label(self, Texts.t("stats.history"), Vector2(24, 234), Vector2(180, 12), 11, UITheme.accent())
@@ -65,7 +54,7 @@ func _ready() -> void:
 		UI.label(self, Texts.t("stats.none"), Vector2(0, 270), Vector2(640, 12), 11, UITheme.DIM,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		var titles := ["col_position", "col_days", "col_result"]
+		var titles := ["col_difficulty", "col_position", "col_days", "col_result"]
 		for i in titles.size():
 			UI.label(self, Texts.t("stats." + titles[i]), Vector2(COLUMNS[i + 1], 234), Vector2(110, 12), 11,
 				UITheme.DIM)
@@ -75,12 +64,12 @@ func _ready() -> void:
 		if row % 2 == 0:
 			UI.rect(self, Vector2(19, line - 1), Vector2(602, 14), Color(1, 1, 1, 0.05))
 		var result := str(item["result"])
-		var cells := [str(item["name"]), GameState.position_name(int(item["level"])), str(int(item["days"])),
-			Texts.t("stats.result_" + result)]
+		var cells := [str(item["name"]), Difficulty.title(str(item["difficulty"])),
+			GameState.position_name(int(item["level"])), str(int(item["days"])), Texts.t("stats.result_" + result)]
 		var tone: Color = {"fired": UITheme.BAD, "final": UITheme.GOLD, "abandoned": UITheme.DIM}[result]
 		for i in cells.size():
-			UI.label(self, cells[i], Vector2(COLUMNS[i], line), Vector2(150, 12), 11,
-				tone if i == 3 else UITheme.TEXT)
+			UI.label(self, cells[i], Vector2(COLUMNS[i], line), Vector2(136, 12), 11,
+				tone if i == 4 else UITheme.TEXT)
 	var menu := ChoiceMenu.new()
 	menu.centered = true
 	add_child(menu)
@@ -89,6 +78,32 @@ func _ready() -> void:
 	menu.setup([{"text": Texts.t("common.back"), "call": func(): GameState.go("menu")}], 11, 6)
 	UI.keys(self, Vector2(430, 329), 200, [[Texts.t("keys.esc"), Texts.t("keys.back")]])
 	_count_up(0.0 if Effects.on("ui_animations") else 1.0)
+
+
+## The records, one line for every difficulty, and what all the runs added up to.
+func _records() -> void:
+	var data: Dictionary = Stats.data
+	UI.window(self, Vector2(319, 92), Vector2(308, 130))
+	UI.label(self, Texts.t("stats.records"), Vector2(330, 99), Vector2(290, 12), 11, UITheme.accent())
+	var titles := ["col_difficulty", "col_best", "col_fastest", "col_finals"]
+	var widths := [104.0, 68.0, 70.0, 46.0]
+	for i in titles.size():
+		UI.label(self, Texts.t("stats." + titles[i]), Vector2(RECORD_COLUMNS[i], 114), Vector2(widths[i], 12), 11,
+			UITheme.DIM)
+	for row in Balance.DIFFICULTIES.size():
+		var id := str(Balance.DIFFICULTIES[row])
+		var record: Dictionary = Stats.record(id)
+		var played := int(record["runs"]) > 0
+		var days := int(record["best_days"])
+		var cells := [Difficulty.title(id),
+			GameState.position_name(int(record["best_level"])) if played else "—",
+			str(days) if days > 0 else "—", "%d/%d" % [record["finals"], record["runs"]]]
+		var line := 129.0 + row * 15.0
+		for i in cells.size():
+			UI.label(self, cells[i], Vector2(RECORD_COLUMNS[i], line), Vector2(widths[i], 12), 11,
+				UITheme.TEXT if i == 0 else UITheme.GOLD if played else UITheme.DIM)
+	UI.label(self, Texts.t("stats.totals", {"days": int(data["days"]), "tasks": int(data["tasks"]),
+		"kills": int(data["kills"])}), Vector2(330, 197), Vector2(292, 24), 11, UITheme.TEXT)
 
 
 func _count_up(part: float) -> void:
@@ -105,7 +120,7 @@ func _draw_bars(ci: CanvasItem) -> void:
 	for level in GameState.positions.size():
 		var color: Color = [Color("b6d089"), Color("86e0b2"), Color("5fd4ea"), Color("f2b45c"),
 			Color("ff4fd8")][level % 5]
-		UITheme.bar(ci, Rect2(108, 121 + level * 19, 186, 8), float(data["reached"][level]) / most * grown, color, 6)
+		UITheme.bar(ci, Rect2(108, 121 + level * 19, 154, 8), float(data["reached"][level]) / most * grown, color, 6)
 
 
 func _process(delta: float) -> void:

@@ -8,6 +8,7 @@ const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
 const Logic := preload("res://scripts/roulette_logic.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 const SPIN_SECONDS := 4.0
 const TURNS := 5
 const CENTER := Vector2(502, 178)
@@ -201,7 +202,7 @@ func _show_result() -> void:
 
 ## A new run from the very bottom with the same name.
 func _restart() -> void:
-	GameState.new_run(GameState.run["name"])
+	GameState.new_run(GameState.run["name"], Difficulty.current())
 	SaveManager.save_run()
 	GameState.go("loading")
 

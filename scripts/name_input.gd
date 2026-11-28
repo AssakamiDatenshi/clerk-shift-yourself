@@ -7,6 +7,7 @@ const UITheme := preload("res://scripts/ui_theme.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const Backdrop := preload("res://scripts/title_backdrop.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 const MAX_LENGTH := 14     # longer names run into the name plate of the office screen
 const FORM := Rect2(52, 44, 340, 224)
 const BADGE := Rect2(430, 76, 164, 188)
@@ -38,7 +39,8 @@ func _ready() -> void:
 	UI.label(page, Texts.t("name.limit", {"n": MAX_LENGTH}), Vector2(left, 138), Vector2(inner, 12), 11,
 		Color("8d7fa0"), HORIZONTAL_ALIGNMENT_RIGHT)
 	var rows: Array = [["name.position", Texts.t("positions." + GameState.position_id(0))],
-		["name.department", Texts.t("floors." + GameState.position_id(0))]]
+		["name.department", Texts.t("floors." + GameState.position_id(0))],
+		["difficulty.field", Difficulty.title(GameState.next_difficulty)]]
 	for i in rows.size():
 		var y := 172.0 + i * 26.0
 		UI.label(page, Texts.t(rows[i][0]) + ":", Vector2(left, y), Vector2(80, 12), 11, UITheme.INK)
@@ -90,7 +92,7 @@ func _ready() -> void:
 	menu.position = Vector2(176, 288)
 	menu.size = Vector2(288, 0)
 	menu.setup([{"text": Texts.t("name.take"), "call": func(): _submit(edit.text)},
-		{"text": Texts.t("common.back"), "call": func(): GameState.go("menu")}], 11, 6)
+		{"text": Texts.t("common.back"), "call": func(): GameState.go("difficulty")}], 11, 6)
 	UI.keys(self, Vector2(0, 340), 640, [[Texts.t("keys.enter"), Texts.t("name.hint_enter")],
 		[Texts.t("keys.esc"), Texts.t("name.hint_back")]])
 
@@ -149,4 +151,4 @@ func _submit(text: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
-		GameState.go("menu")
+		GameState.go("difficulty")

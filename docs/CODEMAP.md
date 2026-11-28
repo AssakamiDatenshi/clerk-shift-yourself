@@ -39,15 +39,15 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (481) — State of the current run and the rules that change it.
+- **game_state.gd** (485) — State of the current run and the rules that change it.
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
 - **sound.gd** (369) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, mute_text, volume_text, play, hush, ambience, stream`
-- **stats.gd** (112) — Run statistics. They survive failures and new games.
-  `defaults, load_stats, save_stats, run_started, reached_level, demoted, run_ended`
-- **texts.gd** (71) — All game texts come from data/texts_<language>.json.
+- **stats.gd** (158) — Run statistics. They survive failures and new games.
+  `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
+- **texts.gd** (72) — All game texts come from data/texts_<language>.json.
   `load_language, set_language, raw, balance_args, t`
 
 ### scripts/
@@ -55,10 +55,10 @@
   `pose`
 - **assistant.gd** (60) — The hero's assistant (from the manager level): runs around nearby and carries papers. No loyalty scale: he just helps.
   `create, is_busy, carry, work`
-- **boss_letter.gd** (89) — The letter from the boss: whether one comes this morning and what it is about. Every reason adds its own share to the chance of a letter, and the content is drawn from th
+- **boss_letter.gd** (90) — The letter from the boss: whether one comes this morning and what it is about. Every reason adds its own share to the chance of a letter, and the content is drawn from th
   `since_last, progress, weights, possible, chance, pick, deliver, close`
-- **cabinet.gd** (198) — The hero's own office: its size, the stations in it, the rent and the assistant's wage. Everything is kept in run["cabinet"]: "level" 0..2, "stations" (ids, bought once a
-  `fresh, repair, state, level, stations, slots, rent, rent_in, locked, hired, morning, pay_rent, wage_paid_today, assistant_works, …`
+- **cabinet.gd** (204) — The hero's own office: its size, the stations in it, the rent and the assistant's wage. Everything is kept in run["cabinet"]: "level" 0..2, "stations" (ids, bought once a
+  `fresh, repair, state, level, stations, slots, rent, rent_in, locked, hired, morning, pay_rent, wage, wage_paid_today, …`
 - **cabinet_confirm.gd** (42) — "Are you sure?" before anything that takes money: «No» comes first and is selected, Esc means no. The same node lets Esc leave any dialog.
   `buy, ask, escape`
 - **cabinet_door.gd** (10) — The shut door of an unpaid office, drawn over its doorway. The node position is the bottom-left corner of the cell (for depth sorting). Picture: tiles/cabinet_door.
@@ -80,14 +80,18 @@
   `is_open, finish`
 - **cutscene_portrait.gd** (226) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
   `layers, compose, hand, part, shadow`
-- **day_effects.gd** (161) — What food, medicine and hunger do to one working day. Everything is kept in the run: "meds_bought" and "dinner" are tonight's purchases, "meds" (id -> strength), "fatigue
-  `speed_mult, time_mult, work_mult, lunch_eaten, lunch_missed, strength, fatigue, fed, active, bought, next_med_gap, next_strength, buy_med, buy_dinner, …`
+- **day_effects.gd** (170) — What food, medicine and hunger do to one working day. Everything is kept in the run: "meds_bought" and "dinner" are tonight's purchases, "meds" (id -> strength), "fatigue
+  `speed_mult, time_mult, work_mult, lunch_eaten, lunch_missed, strength, fatigue, fed, active, med_price, dinner_price, bought, next_med_gap, next_strength, …`
 - **daylight.gd** (198) — Daylight from the windows: bright patches on the floor that follow the time of day (cool in the morning and from the left, short and white at noon, long, warm and from th
   `setup, apply, update, colour`
 - **debug_panel.gd** (164) — Hidden panel for testing: skip a day, add reputation, money and suspicion, jump to a floor. Works only while "debug_panel" is true in the settings; the flag is read on ev
   `enabled, is_open, screen, open, close, skip_day, add_rep, add_money, add_suspicion, go_to_floor`
 - **dialog.gd** (117) — Modal window with a title, a text and options. Closes itself before running an option. The same window serves talks, shops, the canteen, pause and settings.
   `open`
+- **difficulty.gd** (42) — The difficulty of the run: chosen before a new game and kept in run["difficulty"]. The first one is the base balance of data/balance.gd, the others multiply it (Balance.D
+  `current, valid, value, price, quota, suspicion, title`
+- **difficulty_select.gd** (179) — The screen between "New game" and the name: four cards, one for every difficulty, with a badge, a few words and the record of that difficulty. The panel below lists what 
+  `changes, select, confirm`
 - **draw_node.gd** (18) — A node that draws itself with a given function: draw.call(self). Used to split scenery into separate canvas items (lights and sorting work per item).
   `make`
 - **employee.gd** (123) — An office worker: sits at a desk or walks between desks.
@@ -115,7 +119,7 @@
 - **logo.gd** (39) — The title in the manner of the eighties (assets/sprites/ui/logo_<language>) and a glint that runs across the faces of its letters now and then (logo_<language>_glint).
 - **looks.gd** (214) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
   `hero, person`
-- **lunch.gd** (114) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
+- **lunch.gd** (116) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
   `applies, is_open, update, miss, cost, worth, eat, bonus_rep, reward`
 - **lunch_game.gd** (163) — Dishes slide along three shelves of the counter, from right to left. The hero moves his tray between the shelves with up and down and takes the dishes of his own order wi
   `setup, title, note, quality, x_of, press, update, hint, draw`
@@ -129,12 +133,12 @@
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
 - **morning.gd** (143) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
   `proceed`
-- **name_input.gd** (153) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
+- **name_input.gd** (155) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
 - **night_street.gd** (163) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (208) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
   `setup`
-- **office.gd** (565) — One working day on an office floor.
+- **office.gd** (566) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, to_screen, nearest, interact, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -151,7 +155,7 @@
 - **promotion.gd** (146) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
 - **reprisal.gd** (728) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
-- **roulette.gd** (261) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
+- **roulette.gd** (262) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
 - **roulette_logic.gd** (75) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
@@ -163,13 +167,13 @@
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
-- **shops.gd** (271) — What happens inside the places of the night street. One action per place per evening.
+- **shops.gd** (272) — What happens inside the places of the night street. One action per place per evening.
   `open`
 - **sprite_art.gd** (96) — One exported picture of assets/sprites: the PNG (frames side by side) and the facts of its sidecar <name>.json written by tools/export_all.ps1 (see docs/ART_PIPELINE.md).
   `setup, region, frame_texture, has_slice, slice, corner, draw, draw_area, draw_patch`
 - **staff.gd** (64) — Who works on each floor. Ids: key characters by their id, others "f<level>_<n>".
   `floor_data, list, alive, find`
-- **stats_screen.gd** (122) — Statistics of all runs: big totals, how many runs reached each position, the best result and the latest runs.
+- **stats_screen.gd** (137) — Statistics of all runs: big totals, how many runs reached each position, the best result and the latest runs.
 - **street_crowd.gd** (353) — The rush hour: a fixed pool of passers-by. They walk both ways along the two pavements, stroll or hurry, stop to look at windows, chat, drink coffee, go into doors and co
   `setup, active_count, fill, step`
 - **street_facades.gd** (51) — The line of houses and the things standing on the pavement, in world pixels. PNG files (bottom centre on the ground line): street/office, street/<place id>, street/alley,
@@ -188,10 +192,10 @@
   `read, checked_wav, valid_ogg, valid_mp3`
 - **talk.gd** (45) — Conversation with a colleague: assignments and social actions.
   `open`
-- **task_manager.gd** (406) — Assignments of one working day: offers, steps, deadlines, rewards. A step is {"person": id} (walk up to someone) or {"object": name, "game": name}; "carry" says the hero 
-  `setup, person, update, copier_phase, possible, add_offer, make_task, hold, offer_from, take, trap, step_of, task_for_person, task_for_object, …`
-- **thieves.gd** (343) — Work thieves among the staff. They look like everybody else but hang about other people's desks. Once a day each of them goes for the hero's work: the papers of a task fr
-  `ids, is_thief, setup, update, controls, nearest, stop, alerts, threats`
+- **task_manager.gd** (413) — Assignments of one working day: offers, steps, deadlines, rewards. A step is {"person": id} (walk up to someone) or {"object": name, "game": name}; "carry" says the hero 
+  `setup, offer_interval, person, update, copier_phase, possible, add_offer, make_task, hold, offer_from, take, trap, step_of, task_for_person, …`
+- **thieves.gd** (350) — Work thieves among the staff. They look like everybody else but hang about other people's desks. Once a day each of them goes for the hero's work: the papers of a task fr
+  `ids, count, is_thief, setup, update, controls, nearest, stop, alerts, threats`
 - **tile_loader.gd** (51) — Floor objects from assets/sprites/tiles. Looked up in this order: tiles/<tile>_<floor 1..5>[/<tag>].png, then tiles/<tile>[/<tag>].png tag: "m<mask>" of joined neighbours
   `draw, find`
 - **tile_node.gd** (25) — One floor object as its own canvas item (needed for depth sorting and lighting). The node position is the bottom-left corner of the cell, so y sorting works.
@@ -201,8 +205,8 @@
   `label, slide_in, outline, panel, window, plate, icon, keys, text_height, rect`
 - **ui_theme.gd** (106) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
   `theme_name, colors, accent, chamfer, window, plate, stripes, bar, key_width, key_cap`
-- **wardrobe.gd** (119) — Suits and watches: the models, what the hero owns and wears, and what his position asks for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No wa
-  `models, prices, tier_of, equipped, tier, has_watch, owns, price_of, wear, required, missing, cheapest, capped, need_text, …`
+- **wardrobe.gd** (125) — Suits and watches: the models, what the hero owns and wears, and what his position asks for. kind is "suit" or "watch"; a model is {"id", "tier"} (data/balance.gd). No wa
+  `models, prices, tier_price, tier_of, equipped, tier, has_watch, owns, price_of, wear, required, missing, cheapest, capped, …`
 - **watch_face.gd** (112) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model shows the time, how much of the day is 
   `draw, is_lunch`
 
@@ -233,6 +237,7 @@
   `setup, press, hint, draw`
 
 ### tests/
+- **_shot.gd** (30) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
 - **balance_sim.gd** (757) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_art.gd** (214) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
@@ -245,10 +250,10 @@
 - **check_rules.gd** (658) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
 - **check_ui.gd** (222) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
-- **check_ui_flow.gd** (95) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
+- **check_ui_flow.gd** (102) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
 - **check_work.gd** (610) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
-- **debug_run.gd** (457) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
-- **playthrough.gd** (644) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
+- **debug_run.gd** (460) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
+- **playthrough.gd** (660) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
 - **test_runner.gd** (1022) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (970) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

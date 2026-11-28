@@ -6,6 +6,7 @@ extends RefCounted
 
 signal notify(text: String, good: bool)
 
+const Difficulty := preload("res://scripts/difficulty.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 
@@ -67,7 +68,8 @@ func miss() -> void:
 
 ## meal: "tea", "cheap" or "good".
 static func cost(meal: String) -> int:
-	return int({"tea": 0, "cheap": Balance.LUNCH_CHEAP_COST, "good": Balance.LUNCH_GOOD_COST}[meal])
+	return Difficulty.price(int({"tea": 0, "cheap": Balance.LUNCH_CHEAP_COST,
+		"good": Balance.LUNCH_GOOD_COST}[meal]))
 
 
 ## Reputation of a meal eaten on time, before the bonuses of status.

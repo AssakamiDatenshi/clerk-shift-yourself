@@ -22,6 +22,13 @@ func _play() -> void:
 	if not await scene("menu"):
 		return
 	await tap(KEY_ENTER)
+	if not await scene("difficulty"):
+		return
+	# one step to the right and back: the base difficulty is chosen
+	await tap(KEY_RIGHT)
+	check(get_tree().current_scene.index == 1, "difficulty: the cursor does not move")
+	await tap(KEY_LEFT)
+	await tap(KEY_ENTER)
 	if not await scene("name_input"):
 		return
 	for letter in "Max":

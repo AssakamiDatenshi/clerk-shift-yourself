@@ -5,6 +5,7 @@ extends RefCounted
 ## walk up and press the action button; too late costs him money and reputation.
 ## office.gd calls the functions below and does not move the employees controlled here.
 
+const Difficulty := preload("res://scripts/difficulty.gd")
 const Staff := preload("res://scripts/staff.gd")
 
 const LOITER := "loiter"      # strolling between other people's desks
@@ -31,9 +32,15 @@ static func ids(level: int) -> Array:
 			(walking if person["spot"] == "walk" else seated).append(person["id"])
 	var result: Array = []
 	for pool in [walking, seated]:
-		while not pool.is_empty() and result.size() < int(Balance.THIEF_COUNT[level]):
+		while not pool.is_empty() and result.size() < count(level):
 			result.append(pool.pop_at(random.randi_range(0, pool.size() - 1)))
 	return result
+
+
+## How many thieves work on a floor: harder difficulties add to the floors that have any.
+static func count(level: int) -> int:
+	var base := int(Balance.THIEF_COUNT[level])
+	return 0 if base == 0 else base + int(Difficulty.value("extra_thieves"))
 
 
 ## Is this person a thief? Only ordinary employees ("f<floor>_<n>") can be.

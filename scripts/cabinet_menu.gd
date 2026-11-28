@@ -46,7 +46,7 @@ static func _main(host: RefCounted) -> void:
 		# also offered to a hired assistant whose wage is still owed today
 		var price := Cabinet.hire_price()
 		var key := "cabinet.pay_today" if Cabinet.hired() else "cabinet.hire"
-		options.append({"text": Texts.t(key, {"n": price, "wage": Balance.ASSISTANT_WAGE}),
+		options.append({"text": Texts.t(key, {"n": price, "wage": Cabinet.wage()}),
 			"enabled": GameState.can_pay(price), "call": _ask_hire.bind(host)})
 		if Cabinet.hired():
 			options.append({"text": Texts.t("cabinet.dismiss"), "call": _ask_dismiss.bind(host)})
@@ -56,11 +56,11 @@ static func _main(host: RefCounted) -> void:
 
 static func _helper_line() -> String:
 	if not Cabinet.hired():
-		return Texts.t("cabinet.helper.none", {"n": Balance.ASSISTANT_WAGE})
+		return Texts.t("cabinet.helper.none", {"n": Cabinet.wage()})
 	if GameState.level() < Balance.ASSISTANT_FROM_LEVEL:
 		return Texts.t("cabinet.helper.away")
 	var key := "working" if Cabinet.wage_paid_today() else "unpaid"
-	return Texts.t("cabinet.helper." + key, {"n": Balance.ASSISTANT_WAGE})
+	return Texts.t("cabinet.helper." + key, {"n": Cabinet.wage()})
 
 
 static func _ask_upgrade(host: RefCounted) -> void:
@@ -102,7 +102,7 @@ static func _ask_station(host: RefCounted, id: String) -> void:
 static func _ask_hire(host: RefCounted) -> void:
 	var price := Cabinet.hire_price()
 	var key := "cabinet.confirm.hire" if price > 0 else "cabinet.confirm.hire_paid"
-	host.office.modal = Confirm.ask(host.office, Texts.t(key, {"n": Balance.ASSISTANT_WAGE}),
+	host.office.modal = Confirm.ask(host.office, Texts.t(key, {"n": Cabinet.wage()}),
 		Texts.t("cabinet.confirm.yes_hire"), func():
 			if Cabinet.hire():
 				Sound.play("done")

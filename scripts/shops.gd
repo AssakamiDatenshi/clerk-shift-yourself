@@ -8,6 +8,7 @@ const ShopArt := preload("res://scripts/shop_art.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Reprisal := preload("res://scripts/reprisal.gd")
 const Confirm := preload("res://scripts/cabinet_confirm.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 const NEON := {"bar": Color("ff3ea5"), "watch": Color("33e1ff"), "cards": Color("ffd23f"),
 	"atelier": Color("b56bff"), "barber": Color("5dffb0"), "cars": Color("ff7a2f"), "alley": Color("ff2b3a"),
 	"home": Color("c8d6ff"), "food": Color("ff9f45"), "pharmacy": Color("4dff7a")}
@@ -71,7 +72,7 @@ static func _reopen(street: Node, place: String) -> void:
 
 
 static func _bar(street: Node) -> Control:
-	var price: int = Balance.BAR_COST
+	var price := Difficulty.price(Balance.BAR_COST)
 	return _show(street, "bar", Texts.t("street.bar_title"), Texts.t("street.bar_text", {"n": price}), [
 		_purchase(street, "bar", Texts.t("street.bar_yes"), Texts.t("cabinet.items.bar"), price, func():
 			GameState.visit_bar()
@@ -95,7 +96,7 @@ static func _pharmacy(street: Node) -> Control:
 		if DayEffects.bought(id):
 			options.append({"text": Texts.t("shops.med_taken", {"item": item}), "enabled": false})
 			continue
-		var price: int = Balance.MED_PRICES[id]
+		var price := DayEffects.med_price(id)
 		var effect := Texts.t("shops.med_effects." + id, {"p": roundi(float(shares[id]) * power * 100.0)})
 		options.append({"text": Texts.t("shops.med_buy", {"item": item, "n": price, "effect": effect}),
 			"enabled": GameState.can_pay(price), "call": _ask_med.bind(street, id, item, price)})
@@ -123,7 +124,7 @@ static func _buy_med(street: Node, id: String) -> void:
 
 ## Dinner: says what tomorrow will be like with it and without.
 static func _food(street: Node) -> Control:
-	var price: int = Balance.DINNER_COST
+	var price := DayEffects.dinner_price()
 	var body := "\n".join([Texts.t("shops.food_text", {"n": price}),
 		Texts.t("shops.food_without", {"s": _tomorrow(false)}),
 		Texts.t("shops.food_with", {"s": _tomorrow(true)})])
@@ -161,7 +162,7 @@ static func _cards(street: Node) -> Control:
 		var next: int = int(card[part]) + 1
 		if next >= (Balance.CARD_PRICES[part] as Array).size():
 			continue
-		var price: int = Balance.CARD_PRICES[part][next]
+		var price := Difficulty.price(Balance.CARD_PRICES[part][next])
 		var text := Texts.t("street.cards_buy", {"part": Texts.t("street.card_parts." + part),
 			"item": items[part][next], "n": price})
 		var wanted := Texts.t("cabinet.items.card", {"part": Texts.t("street.card_parts." + part),
@@ -189,7 +190,7 @@ static func _barber(street: Node) -> Control:
 		var next: int = int(look[part]) + 1
 		if next >= (Balance.LOOK_PRICES[part] as Array).size():
 			continue
-		var price: int = Balance.LOOK_PRICES[part][next]
+		var price := Difficulty.price(Balance.LOOK_PRICES[part][next])
 		var text := Texts.t("street.cards_buy", {"part": Texts.t("street.look_parts." + part),
 			"item": items[part][next], "n": price})
 		var wanted := Texts.t("cabinet.items.look", {"part": Texts.t("street.look_parts." + part),
@@ -213,7 +214,7 @@ static func _cars(street: Node) -> Control:
 	var shown: Array = []   # [tier, model] each option leads to
 	if tier + 1 < Balance.CAR_PRICES.size():
 		var next := tier + 1
-		var price: int = Balance.CAR_PRICES[next]
+		var price := Difficulty.price(Balance.CAR_PRICES[next])
 		var models: Array = ["ferrari", "lambo"] if next == Balance.CAR_PRICES.size() - 1 else [""]
 		for model in models:
 			var item := _item("car_items", next) if model == "" else Texts.t("street.car_" + model)
@@ -245,7 +246,7 @@ static func _alley(street: Node) -> Control:
 		if not note.is_empty():
 			note = Texts.t("shops.note", {"s": note})
 		options.append({"text": Texts.t("shops.alley_target", {"name": person["name"], "note": note,
-			"n": Suspicion.gain(person)}), "call": _confirm.bind(street, person)})
+			"n": Difficulty.suspicion(Suspicion.gain(person))}), "call": _confirm.bind(street, person)})
 	options.append(_back())
 	return _show(street, "alley", Texts.t("street.alley_title"),
 		Texts.t("street.alley_text", {"n": GameState.run["suspicion"]}), options,

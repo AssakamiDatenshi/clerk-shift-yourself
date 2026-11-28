@@ -26,6 +26,7 @@ const LunchQueue := preload("res://scripts/lunch_queue.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const CabinetOffice := preload("res://scripts/cabinet_office.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
@@ -269,7 +270,7 @@ func end_day() -> void:
 
 ## A new run from the very bottom with the same name.
 func _restart() -> void:
-	GameState.new_run(GameState.run["name"])
+	GameState.new_run(GameState.run["name"], Difficulty.current())
 	SaveManager.save_run()
 	GameState.go("loading")
 
@@ -513,7 +514,7 @@ func _pause_menu() -> void:
 
 ## Today's quota of finished tasks.
 func quota() -> int:
-	return int(Balance.DAY_QUOTA[level])
+	return Difficulty.quota(level)
 
 
 ## Leaving early (elevator or the Esc menu): warns what it will cost.

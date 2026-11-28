@@ -4,6 +4,7 @@ extends RefCounted
 ## every floor), "rent_in" (mornings until the next charge), "locked" (the rent was not paid),
 ## "hired" (the assistant) and "paid_day" (the last day his wage was paid for).
 
+const Difficulty := preload("res://scripts/difficulty.gd")
 const STATIONS := ["phone", "sort_table", "printer", "copier", "coffee", "stamp_desk"]
 
 
@@ -46,7 +47,7 @@ static func slots() -> int:
 
 
 static func rent(at_level: int = -1) -> int:
-	return int(Balance.CABINET_RENT[level() if at_level < 0 else at_level])
+	return Difficulty.price(int(Balance.CABINET_RENT[level() if at_level < 0 else at_level]))
 
 
 static func rent_in() -> int:
@@ -81,7 +82,7 @@ static func morning(news: Array) -> void:
 	if hired() and GameState.level() >= Balance.ASSISTANT_FROM_LEVEL:
 		var paid := _pay_wage()
 		news.append(["cabinet.news.wage_paid" if paid else "cabinet.news.wage_unpaid",
-			{"n": Balance.ASSISTANT_WAGE}])
+			{"n": wage()}])
 
 
 ## Pays the rent of a locked office and opens it: a new period starts.
@@ -95,6 +96,11 @@ static func pay_rent() -> bool:
 
 # ---------------------------------------------------------------- the assistant
 
+## What the assistant costs a day.
+static func wage() -> int:
+	return Difficulty.price(Balance.ASSISTANT_WAGE)
+
+
 static func wage_paid_today() -> bool:
 	return int(state()["paid_day"]) == int(GameState.run["day"])
 
@@ -107,7 +113,7 @@ static func assistant_works(at_level: int) -> bool:
 static func _pay_wage() -> bool:
 	if wage_paid_today():
 		return true
-	if not GameState.pay(Balance.ASSISTANT_WAGE):
+	if not GameState.pay(wage()):
 		return false
 	state()["paid_day"] = int(GameState.run["day"])
 	return true
@@ -115,7 +121,7 @@ static func _pay_wage() -> bool:
 
 ## What hiring costs right now: nothing if today is paid already.
 static func hire_price() -> int:
-	return 0 if wage_paid_today() else Balance.ASSISTANT_WAGE
+	return 0 if wage_paid_today() else wage()
 
 
 ## He starts at once, the wage of the day is paid at once.
@@ -139,7 +145,7 @@ static func can_upgrade() -> bool:
 
 
 static func upgrade_price() -> int:
-	return int(Balance.CABINET_UPGRADE_PRICES[level() + 1]) if can_upgrade() else 0
+	return Difficulty.price(int(Balance.CABINET_UPGRADE_PRICES[level() + 1])) if can_upgrade() else 0
 
 
 static func upgrade() -> bool:
@@ -150,7 +156,7 @@ static func upgrade() -> bool:
 
 
 static func station_price(id: String) -> int:
-	return int(Balance.CABINET_STATION_PRICES[id])
+	return Difficulty.price(int(Balance.CABINET_STATION_PRICES[id]))
 
 
 static func can_install(id: String) -> bool:

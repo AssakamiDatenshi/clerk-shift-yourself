@@ -8,6 +8,7 @@ signal notify(text: String, good: bool)
 const DayEffects := preload("res://scripts/day_effects.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 
 var level := 0
 var people: Array = []     # person info dictionaries present today (see staff.gd)
@@ -32,7 +33,12 @@ func setup(at_level: int, present: Array) -> void:
 	objects = Cabinet.usable_objects(map)  # nothing behind the door of an unpaid office
 	for _i in Balance.FIRST_OFFERS:
 		add_offer()
-	offer_timer = Balance.OFFER_INTERVAL[level]
+	offer_timer = offer_interval()
+
+
+## Seconds between two new offers on this floor.
+func offer_interval() -> float:
+	return float(Balance.OFFER_INTERVAL[level]) * Difficulty.value("offer_interval")
 
 
 func person(id: String) -> Dictionary:
@@ -45,7 +51,7 @@ func person(id: String) -> Dictionary:
 func update(delta: float) -> void:
 	offer_timer -= delta
 	if offer_timer <= 0.0:
-		offer_timer = Balance.OFFER_INTERVAL[level]
+		offer_timer = offer_interval()
 		if offers.size() < Balance.MAX_OFFERS:
 			add_offer()
 	for task in active.duplicate():
@@ -164,11 +170,12 @@ func make_task(type: String, giver: String) -> Dictionary:
 		"decision":
 			steps = [_step("decision", {"object": "my_desk"}, false, "decision")]
 	# the higher the floor, the tighter the deadline
-	var seconds := roundf(float(rules["time"]) * float(Balance.LEVEL_TIME_MULT[level]))
+	var seconds := roundf(float(rules["time"]) * float(Balance.LEVEL_TIME_MULT[level])
+		* Difficulty.value("task_time"))
 	_uid += 1
 	return {"uid": _uid, "type": type, "giver": giver, "subject": subject, "steps": steps, "step": 0,
 		"time": seconds, "time_left": seconds, "carry": false, "scores": [],
-		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level]), "rep": roundi(rules["rep"] * Balance.LEVEL_REP_MULT[level])}
+		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level] * Difficulty.value("pay")), "rep": roundi(rules["rep"] * Balance.LEVEL_REP_MULT[level])}
 
 
 ## Coffee is often wanted by the bosses of the floor.
@@ -396,7 +403,7 @@ func finish_day() -> Dictionary:
 	active.clear()
 	offers.clear()
 	var paid := earned
-	var quota_met: bool = done >= int(Balance.DAY_QUOTA[level])
+	var quota_met := done >= Difficulty.quota(level)
 	if level == 0:
 		if quota_met:
 			paid = ledger

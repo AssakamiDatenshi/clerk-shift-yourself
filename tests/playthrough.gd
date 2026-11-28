@@ -140,6 +140,22 @@ func next_screen(old: Variant) -> Node:
 	return null
 
 
+## The difficulty screen between "New game" and the name: the one asked for ("--" third
+## argument, otherwise the base one) is chosen with the keys.
+func _through_difficulty() -> Node:
+	var screen := await scene("difficulty")
+	if not screen:
+		return null
+	var args := OS.get_cmdline_user_args()
+	var wanted := maxi(0, Balance.DIFFICULTIES.find(args[2] if args.size() > 2 else "intern"))
+	for _i in Balance.DIFFICULTIES.size():
+		if screen.index == wanted:
+			break
+		await tap(KEY_RIGHT if screen.index < wanted else KEY_LEFT)
+	await tap(KEY_ENTER)
+	return await scene("name_input")
+
+
 # ---------------------------------------------------------------- the career
 
 func _play() -> void:
@@ -147,7 +163,7 @@ func _play() -> void:
 	if not await scene("menu"):
 		return
 	await tap(KEY_ENTER)
-	if not await scene("name_input"):
+	if not await _through_difficulty():
 		return
 	for letter in "Max":
 		await tap(KEY_A, letter.unicode_at(0))
@@ -437,7 +453,7 @@ func _second_run() -> void:
 	await pick("common.back")
 	menu = await scene("menu")
 	await pick("menu.new_game")
-	if not await scene("name_input"):
+	if not await _through_difficulty():
 		return
 	for letter in "Zed":
 		await tap(KEY_A, letter.unicode_at(0))
@@ -575,7 +591,7 @@ func _second_run() -> void:
 	Stats.load_stats()
 	check(int(Stats.data["runs"]) == runs + 2 and int(Stats.data["finals"]) == 1, "statistics not kept in the file")
 	await pick("menu.new_game")
-	if not await scene("name_input"):
+	if not await _through_difficulty():
 		return
 	await mash()
 	room = await _skip_loading()
