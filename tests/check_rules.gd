@@ -8,6 +8,7 @@ const Staff := preload("res://scripts/staff.gd")
 const TaskManager := preload("res://scripts/task_manager.gd")
 const Suspicion := preload("res://scripts/suspicion.gd")
 const Thieves := preload("res://scripts/thieves.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Lunch := preload("res://scripts/lunch.gd")
 const BossLetter := preload("res://scripts/boss_letter.gd")
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_check_kills()
 	_check_letter()
 	_check_wheel()
+	_check_grooming()
 	_check_saves()
 	await _check_thieves()
 	_check(_finished, "the thief checks did not run to the end")
@@ -153,6 +155,40 @@ func _check_soft_lock() -> void:
 	_check(GameState.unlocked("watch"), "soft lock: the watch shop is closed to the intern")
 
 
+# ---------------------------------------------------------------- the barber
+
+## The haircut, the letter about an untidy look and its own wheel.
+func _check_grooming() -> void:
+	_run_at(2)
+	GameState.run["money"] = 500
+	_check(Grooming.stage() == 0 and BossLetter.weights(GameState.run)["untidy"] == 0.0, "hair: untidy on day 1")
+	var chances: Array = []
+	var stages: Array = []
+	for day in range(2, Balance.HAIRCUT_EVERY + Balance.SHAGGY_DAYS + 4):
+		GameState.run["day"] = day
+		chances.append(BossLetter.weights(GameState.run)["untidy"])
+		stages.append(Grooming.stage())
+	print("hair: stages by day from 2: %s, chance of an untidy letter %s" % [stages, chances])
+	_check(chances[Balance.HAIRCUT_EVERY - 1] == 0.0 and chances[Balance.HAIRCUT_EVERY] > 0.0,
+		"hair: the letter comes too early or too late")
+	for i in range(Balance.HAIRCUT_EVERY, chances.size() - 1):
+		_check(chances[i + 1] >= chances[i], "hair: the chance falls with the days")
+	_check(1 in stages and 2 in stages, "hair: a stage never shows")
+	GameState.run["letter"] = {"reason": "untidy"}
+	var share := Roulette.chances(GameState.run)
+	_check(share["promote"] == 0.0 and share["fire"] > 0.0 and share["fire"] < share["demote"]
+		and share["demote"] < share["nothing"], "hair: wrong wheel %s" % str(share))
+	GameState.run["day"] = int(GameState.run["day"]) + 3
+	_check(Roulette.chances(GameState.run)["demote"] > share["demote"], "hair: the wheel does not grow worse")
+	var money: int = GameState.run["money"]
+	_check(Grooming.cut() and Grooming.stage() == 0 and GameState.run["money"] == money - Grooming.price(),
+		"hair: the haircut")
+	_check(not Grooming.cut(), "hair: cut twice a day")
+	_check(BossLetter.weights(GameState.run)["untidy"] == 0.0, "hair: still untidy after the cut")
+	SaveManager.save_run()
+	_check(SaveManager.load_run() and Grooming.days_since() == 0, "hair: lost by saving")
+
+
 # ---------------------------------------------------------------- lunch
 
 func _check_lunch() -> void:
@@ -246,6 +282,7 @@ func _state(level: int, suspicion: int, part: float, counters: Dictionary) -> Di
 	var run: Dictionary = GameState.run
 	run["level"] = level
 	run["day"] = 10
+	run["haircut_day"] = 10   # tidy: the look has a check of its own
 	run["suspicion"] = suspicion
 	if level < 4:
 		run["rep"] = roundi(lerpf(GameState.threshold(level), GameState.threshold(level + 1), part))

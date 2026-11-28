@@ -6,6 +6,7 @@ extends RefCounted
 ## what became of today's lunch.
 
 const Difficulty := preload("res://scripts/difficulty.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const MEDS := ["sedative", "energizer", "vitamins"]
 const EATEN := "eaten"
 const MISSED := "missed"
@@ -116,7 +117,7 @@ static func strength(id: String) -> float:
 
 
 ## Everything active today, for the interface: {"id", "good", "strong"}. Ids are those of the
-## medicines and "tired1" to "tired3".
+## medicines, "tired1" to "tired3" and "untidy1", "untidy2".
 static func active() -> Array:
 	var result: Array = []
 	for id in MEDS:
@@ -124,6 +125,9 @@ static func active() -> Array:
 			result.append({"id": id, "good": true, "strong": strength(id) > 1.0})
 	if fatigue() > 0:
 		result.append({"id": "tired%d" % fatigue(), "good": false, "strong": fatigue() > 1})
+	var shaggy := Grooming.stage()
+	if shaggy > 0:
+		result.append({"id": "untidy%d" % shaggy, "good": false, "strong": shaggy > 1})
 	return result
 
 

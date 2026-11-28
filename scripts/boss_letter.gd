@@ -4,7 +4,8 @@ extends RefCounted
 ## shares. The decision is kept in run["letter"] and saved with the morning.
 
 const Difficulty := preload("res://scripts/difficulty.gd")
-const REASONS := ["rumors", "deadlines", "lunches", "missing", "praise", "routine"]
+const Grooming := preload("res://scripts/grooming.gd")
+const REASONS := ["rumors", "deadlines", "lunches", "missing", "untidy", "praise", "routine"]
 
 
 ## What happened since the last letter (run["letter_mark"] holds the counters of that day).
@@ -34,6 +35,8 @@ static func weights(run: Dictionary) -> Dictionary:
 		"lunches": minf(Balance.LETTER_LUNCH_MAX, since_last(run, "missed_lunch") * Balance.LETTER_PER_MISSED_LUNCH),
 		"missing": minf(Balance.LETTER_KILLS_MAX, kills * Balance.LETTER_PER_KILL
 			+ since_last(run, "kills") * Balance.LETTER_PER_NEW_KILL),
+		"untidy": 0.0 if Grooming.overdue(run) == 0 else minf(Balance.LETTER_UNTIDY_MAX,
+			Balance.LETTER_UNTIDY + (Grooming.overdue(run) - 1) * Balance.LETTER_UNTIDY_PER_DAY),
 		"praise": Balance.LETTER_PRAISE * standing * (1.0 - suspicion),
 		"routine": Balance.LETTER_ROUTINE,
 	}

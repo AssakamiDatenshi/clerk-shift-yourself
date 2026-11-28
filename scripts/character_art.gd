@@ -77,7 +77,8 @@ static func layers(look: Dictionary) -> Array:
 	if look.get("posture", "") == "confident":
 		list.append([suit + "_pads", false, false])
 	list.append(["head_" + str(look["face"]), true, true])
-	list.append(["hair_%d" % int(look["hair_kind"]), true, true])
+	var messy := int(look.get("messy", 0))   # no barber for too long
+	list.append(["hair_%d%s" % [int(look["hair_kind"]), "_messy%d" % messy if messy > 0 else ""], true, true])
 	if int(look["glasses"]) > 0:
 		list.append(["glasses_%d" % int(look["glasses"]), true, true])
 	list.append([suit + "_front", false, false])   # hands and what they hold before the face

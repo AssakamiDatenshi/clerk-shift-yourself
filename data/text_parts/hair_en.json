@@ -1,0 +1,39 @@
+{
+  "hud": {
+    "effect": {
+      "untidy1": "Shaggy",
+      "untidy2": "A mop"
+    },
+    "effect_long": {
+      "untidy1": "time for a haircut, the boss notices",
+      "untidy2": "a mop of hair: a letter gets likelier"
+    }
+  },
+  "morning": {
+    "untidy": "Time to see a barber: {n} days without a haircut."
+  },
+  "hair": {
+    "cut": "A haircut - ${n}",
+    "fresh": "Your hair is freshly cut",
+    "item": "a haircut",
+    "done": "A new person.",
+    "state": {
+      "0": "Days since the last cut: {d}. Cut every {n} days.",
+      "1": "You are shaggy: {d} days without a cut (the norm is {n}).",
+      "2": "A real mop: {d} days without a cut (the norm is {n})."
+    }
+  },
+  "letter": {
+    "reasons": {
+      "untidy": "{name}, your looks do the firm no credit.\nTidy yourself up, {position}. The wheel decides."
+    }
+  },
+  "roulette": {
+    "why_untidy": "A letter about your looks: there is no promotion on this wheel.",
+    "untidy": {
+      "nothing": "A remark and nothing more.",
+      "demote": "Grows with every day without a cut ({days}).",
+      "fire": "Small, but it grows too ({days} days)."
+    }
+  }
+}

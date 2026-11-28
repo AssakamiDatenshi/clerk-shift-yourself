@@ -8,6 +8,7 @@ const BossLetter := preload("res://scripts/boss_letter.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
 const TOP_CARS := ["ferrari", "lambo"]
 
@@ -85,6 +86,7 @@ func fresh_run(hero_name: String) -> Dictionary:
 		# food, medicine and hunger (scripts/day_effects.gd): bought this evening, active today
 		"meds_bought": [], "meds": {}, "med_gap": 0, "dinner": false, "lunch_today": "",
 		"satiety": Balance.SATIETY_START, "snacks": 0, "water": false,
+		"haircut_day": 1,   # the day of the last haircut (scripts/grooming.gd)
 		"cabinet": Cabinet.fresh(),            # the hero's office: see scripts/cabinet.gd
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
@@ -110,6 +112,7 @@ func repaired(saved: Dictionary) -> Dictionary:
 	result["difficulty"] = Difficulty.valid(result["difficulty"])
 	result["level"] = clampi(result["level"], 0, positions.size() - 1)
 	result["day"] = maxi(1, result["day"])
+	result["haircut_day"] = clampi(result["haircut_day"], 1, result["day"])
 	result["suspicion"] = clampi(result["suspicion"], 0, Balance.SUSPICION_MAX)
 	for key in ["rep", "money", "warnings"]:
 		result[key] = maxi(0, result[key])
@@ -166,6 +169,8 @@ func _modern(saved: Dictionary) -> Dictionary:
 		var model: String = Balance.CARDS.filter(func(entry): return entry["tier"] == points)[0]["id"]
 		result["cards"] = ["card_plain"] if points == 0 else ["card_plain", model]
 		result["card"] = model
+	if not result.has("haircut_day") and (result.get("day") is int or result.get("day") is float):
+		result["haircut_day"] = int(result["day"])   # an older save starts with a fresh cut
 	var roulette: Variant = result.get("roulette")
 	var letter: Variant = result.get("letter")
 	if roulette is bool and roulette and (not letter is Dictionary or letter.is_empty()):
@@ -326,6 +331,8 @@ func start_new_day() -> void:
 	if str(run.get("warning_news", "")) != "":
 		news.append(["morning.penalty_" + str(run["warning_news"]), {"level": level()}])
 		run["warning_news"] = ""
+	if Grooming.overdue() > 0:
+		news.append(["morning.untidy", {"n": Grooming.days_since()}])
 	if warnings() > 0:
 		news.append(["morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}])
 	Cabinet.morning(news)    # the rent of the hero's office and the assistant's wage

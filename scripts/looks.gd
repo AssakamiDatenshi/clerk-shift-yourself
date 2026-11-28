@@ -5,6 +5,7 @@ extends RefCounted
 ## colleagues by the same values.
 
 # hair styles (the numbers of cutscene/hair/s<n> and of tools/aseprite)
+const Grooming := preload("res://scripts/grooming.gd")
 const BOWL := 0
 const NEAT := 1
 const SLICK := 2
@@ -97,7 +98,7 @@ const KEYS := {
 const COLOR_KEYS := ["skin", "hair", "shirt", "accent", "inner", "tie", "mug"]
 
 
-## preview may hold "suit", "watch" (model ids) or "look" ({"hair", "glasses", "care"}) to
+## preview may hold "suit", "watch" (model ids), "messy" (0..2) or "look" ({"hair", "glasses", "care"}) to
 ## show something the hero does not wear yet.
 static func hero(preview: Dictionary = {}) -> Dictionary:
 	var run: Dictionary = GameState.run
@@ -129,6 +130,7 @@ static func hero(preview: Dictionary = {}) -> Dictionary:
 		# the layers of characters/hero (scripts/character_art.gd)
 		"face": "tired" if posture == "tired" else "smile" if care >= 2 else "smug" if level >= 3 else "neutral",
 		"hair_kind": hair,
+		"messy": clampi(int(preview.get("messy", Grooming.stage(run))), 0, 2) if not run.is_empty() else 0,
 	}
 
 

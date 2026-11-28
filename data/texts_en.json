@@ -408,7 +408,7 @@
       "decent suit",
       "expensive suit"
     ],
-    "barber_title": "Salon and opticians",
+    "barber_title": "Barber and optics",
     "barber_text": "Haircut: {hair}. Glasses: {glasses}. Grooming: {care}.",
     "look_parts": {
       "hair": "Haircut",

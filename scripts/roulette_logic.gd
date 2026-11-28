@@ -4,10 +4,13 @@ extends RefCounted
 
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const BossLetter := preload("res://scripts/boss_letter.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const SECTORS := ["nothing", "demote", "fire", "promote"]
 
 
 static func weights(run: Dictionary) -> Dictionary:
+	if str(run["letter"].get("reason", "")) == "untidy":
+		return _untidy(run)
 	var result: Dictionary = Balance.ROULETTE_BASE.duplicate()
 	var suspicion := clampf(float(run["suspicion"]) / Balance.SUSPICION_MAX, 0.0, 1.0)
 	result["demote"] += Balance.ROULETTE_SUSPICION["demote"] * suspicion
@@ -28,6 +31,14 @@ static func weights(run: Dictionary) -> Dictionary:
 	result["promote"] *= 1.0 - suspicion
 	if int(run["level"]) >= GameState.positions.size() - 1:
 		result["promote"] = 0.0  # there is nowhere higher to go
+	return result
+
+
+## The wheel after a letter about the hero's looks: nobody is promoted for them.
+static func _untidy(run: Dictionary) -> Dictionary:
+	var result: Dictionary = Balance.ROULETTE_UNTIDY.duplicate()
+	for sector in Balance.ROULETTE_UNTIDY_PER_DAY:
+		result[sector] += Balance.ROULETTE_UNTIDY_PER_DAY[sector] * Grooming.overdue(run)
 	return result
 
 

@@ -300,9 +300,14 @@ const SNACK_COST := 12            # перекус у кулера или коф
 const SNACKS_PER_DAY := 2         # больше за день не съесть (вода — бесплатно, один раз)
 const DINNER_COST := 25           # ужин в закусочной, один за вечер
 
+# --- Стрижка ---
+const HAIRCUT_EVERY := 4          # стричься нужно раз в столько дней
+const SHAGGY_DAYS := 2            # столько дней сверх нормы герой «оброс», дальше — лохматый
+const HAIRCUT_PRICE := 25         # цена стрижки в парикмахерской
+
 # --- Ночная улица ---
 const UNLOCK_LEVEL := {           # с какого уровня открыто место
-	"bar": 0, "watch": 0, "food": 0, "pharmacy": 0, "cards": 1, "atelier": 1, "barber": 1, "alley": 1, "cars": 2,
+	"bar": 0, "watch": 0, "food": 0, "pharmacy": 0, "cards": 1, "atelier": 1, "barber": 0, "alley": 1, "cars": 2,
 }
 const BAR_COST := 15              # цена вечера в баре
 const BAR_REP := 6                # репутация за бар
@@ -366,6 +371,9 @@ const LETTER_PER_LATE := 0.008    # сроки: за каждую просроч
 const LETTER_LATE_MAX := 0.12
 const LETTER_PER_MISSED_LUNCH := 0.05  # обеды: за каждый пропущенный обед после письма
 const LETTER_LUNCH_MAX := 0.15
+const LETTER_UNTIDY := 0.06       # неопрятный вид: шанс в первый день сверх нормы
+const LETTER_UNTIDY_PER_DAY := 0.05  # и столько за каждый следующий
+const LETTER_UNTIDY_MAX := 0.35
 const LETTER_PRAISE := 0.05       # похвала: растёт с репутацией, гаснет с подозрениями
 
 # --- Колесо судьбы после письма: веса секторов (чем больше вес, тем больше сектор) ---
@@ -396,6 +404,10 @@ const ROULETTE_REASON := {        # добавка по содержанию п�
 }
 const SUSPICION_AFTER_NOTHING := 60  # после «ничего» и повышения подозрения не выше этого
 const SUSPICION_AFTER_DEMOTE := 40   # после понижения — не выше этого
+
+# Письмо за неопрятный вид: своё колесо, без повышения
+const ROULETTE_UNTIDY := {"nothing": 72.0, "demote": 22.0, "fire": 4.0, "promote": 0.0}
+const ROULETTE_UNTIDY_PER_DAY := {"demote": 3.0, "fire": 1.0}  # за каждый день сверх нормы
 
 # --- Финал ---
 const BOSS_TASKS := 5             # после стольких задач за день боссу открывается красное кресло

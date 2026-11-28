@@ -20,6 +20,7 @@ const Suspicion := preload("res://scripts/suspicion.gd")
 const Roulette := preload("res://scripts/roulette_logic.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const PLACE_OF := {"suit": "atelier", "watch": "watch", "card": "cards"}   # where each kind is sold
 const SEEDS := 8     # runs share this many sets of floors: building one takes a while
 const STEP := 0.25
@@ -312,6 +313,9 @@ func _evening() -> void:
 	if int(GameState.run["suspicion"]) >= 25 and GameState.pay(Balance.BAR_COST):
 		GameState.visit_bar()
 		visited["bar"] = true
+	# the barber on the day the hair is due (the frugal let it grow a day longer)
+	if Grooming.days_since() + 1 >= Balance.HAIRCUT_EVERY + (0 if style["extras"] else 1) and Grooming.cut():
+		visited["barber"] = true
 	var spare := int(GameState.run["money"]) - _reserve()
 	if style["extras"]:
 		if not visited.has("bar") and spare >= Balance.BAR_COST * 8 and GameState.pay(Balance.BAR_COST):

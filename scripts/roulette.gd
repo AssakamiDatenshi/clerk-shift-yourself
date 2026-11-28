@@ -9,6 +9,7 @@ const DrawNode := preload("res://scripts/draw_node.gd")
 const Logic := preload("res://scripts/roulette_logic.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const SPIN_SECONDS := 4.0
 const TURNS := 5
 const CENTER := Vector2(502, 178)
@@ -21,6 +22,7 @@ const COLORS := {"nothing": Color("2f9e6f"), "demote": Color("d59a1e"), "fire": 
 
 var share: Dictionary
 var reason := "routine"    # read before the letter is consumed
+var days_without := 0      # days without a haircut, as the wheel counts them
 var outcome := ""
 var angle := 0.0
 var final_angle := 0.0
@@ -39,6 +41,7 @@ func _ready() -> void:
 	Sound.ambience("")
 	share = Logic.chances(GameState.run)
 	reason = str((GameState.run["letter"] as Dictionary).get("reason", "routine"))
+	days_without = Grooming.days_since()
 	_show_letter()
 	Sound.play("paper")
 
@@ -100,29 +103,32 @@ func show_wheel() -> void:
 
 ## The sectors: how likely each is, what it means and what made it bigger.
 func _explain() -> void:
-	var why := Texts.t("roulette.why")
+	var untidy := reason == "untidy"   # a wheel of its own: no promotion on it
+	var why := Texts.t("roulette.why_untidy" if untidy else "roulette.why")
 	var why_height := UI.text_height(why, LEFT_WIDTH)
 	UI.label(self, why, Vector2(20, 40), Vector2(LEFT_WIDTH, why_height), 11, UITheme.DIM)
 	var values: Dictionary = (GameState.run["counters"] as Dictionary).duplicate()
+	values["days"] = days_without
 	values["card"] = GameState.card_points()
 	values["suit"] = Wardrobe.tier("suit")
 	var percent := Logic.percents(share)
 	var heads: Array = []
 	var notes: Array = []
 	var total := 0.0
-	for sector in Logic.SECTORS:
+	var sectors: Array = Logic.SECTORS.filter(func(sector): return not untidy or sector != "promote")
+	for sector in sectors:
 		var key: String = "roulette.legend." + sector
 		if sector == "demote" and GameState.level() == 0:
 			key += "_intern"
 		if sector == "promote" and GameState.is_top():
 			key += "_top"
 		heads.append(Texts.t(key, {"p": percent[sector]}))
-		notes.append(Texts.t("roulette.reasons." + sector, values))
+		notes.append(Texts.t(("roulette.untidy." if untidy else "roulette.reasons.") + sector, values))
 		total += UI.text_height(heads.back(), LEFT_WIDTH - 10) + UI.text_height(notes.back(), LEFT_WIDTH - 10) + 1.0
 	var y := 46.0 + why_height
-	var gap := clampf(floorf((276.0 - y - total) / Logic.SECTORS.size()), 2.0, 9.0)
-	for i in Logic.SECTORS.size():
-		var color: Color = COLORS[Logic.SECTORS[i]]
+	var gap := clampf(floorf((276.0 - y - total) / sectors.size()), 2.0, 9.0)
+	for i in sectors.size():
+		var color: Color = COLORS[sectors[i]]
 		var head_height := UI.text_height(heads[i], LEFT_WIDTH - 10)
 		var note_height := UI.text_height(notes[i], LEFT_WIDTH - 10)
 		var stripe := UI.rect(self, Vector2(18, y), Vector2(4, head_height + note_height + 1), color)

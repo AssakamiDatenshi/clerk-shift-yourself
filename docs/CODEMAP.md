@@ -39,7 +39,7 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (495) — State of the current run and the rules that change it.
+- **game_state.gd** (502) — State of the current run and the rules that change it.
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -55,7 +55,7 @@
   `pose`
 - **assistant.gd** (60) — The hero's assistant (from the manager level): runs around nearby and carries papers. No loyalty scale: he just helps.
   `create, is_busy, carry, work`
-- **boss_letter.gd** (90) — The letter from the boss: whether one comes this morning and what it is about. Every reason adds its own share to the chance of a letter, and the content is drawn from th
+- **boss_letter.gd** (93) — The letter from the boss: whether one comes this morning and what it is about. Every reason adds its own share to the chance of a letter, and the content is drawn from th
   `since_last, progress, weights, possible, chance, pick, deliver, close`
 - **cabinet.gd** (204) — The hero's own office: its size, the stations in it, the rent and the assistant's wage. Everything is kept in run["cabinet"]: "level" 0..2, "stations" (ids, bought once a
   `fresh, repair, state, level, stations, slots, rent, rent_in, locked, hired, morning, pay_rent, wage, wage_paid_today, …`
@@ -72,7 +72,7 @@
   `open, menu`
 - **car_art.gd** (35) — Cars: PNG files of assets/sprites/street (car_<tier or model>.png, traffic_<name>.png; facing right, wheels on the bottom row). The game reaches this through autoload/art
   `draw_car, hero_car, traffic_car`
-- **character_art.gd** (147) — Builds the animations of a character from assets/sprites/characters: 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one), or the 
+- **character_art.gd** (148) — Builds the animations of a character from assets/sprites/characters: 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one), or the 
   `frames, strip, layers, hero_strip`
 - **choice_menu.gd** (170) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
   `row_height, setup, choose`
@@ -80,7 +80,7 @@
   `is_open, finish`
 - **cutscene_portrait.gd** (226) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
   `layers, compose, hand, part, shadow`
-- **day_effects.gd** (217) — Food, medicine and hunger. Everything is kept in the run: "satiety" falls during a working day and food brings it back; the lower it is the harder the tiredness. "snacks"
+- **day_effects.gd** (221) — Food, medicine and hunger. Everything is kept in the run: "satiety" falls during a working day and food brings it back; the lower it is the harder the tiredness. "snacks"
   `satiety, fatigue_at, fatigue, speed_mult, time_mult, work_mult, deadline_mult, rep_mult, day_drain, drain, eat, lunch_eaten, lunch_missed, snack_price, …`
 - **daylight.gd** (198) — Daylight from the windows: bright patches on the floor that follow the time of day (cool in the morning and from the left, short and white at noon, long, warm and from th
   `setup, apply, update, colour`
@@ -107,6 +107,8 @@
   `layout, generate, playable, build`
 - **floor_map.gd** (192) — A floor: collisions, objects, spots and pathfinding. During a run the plan is built from the run's seed (scripts/floor_gen.gd); the hand-made plans of data/floors/<id>.tx
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
+- **grooming.gd** (37) — The hero's hair needs a barber every Balance.HAIRCUT_EVERY days (run["haircut_day"] is the day of the last cut). Past that he looks shaggy, later a mop; it shows on his s
+  `days_since, overdue, stage, price, cut`
 - **hud.gd** (391) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
   `setup, toast`
 - **icons.gd** (26) — Small pixel icons of the interface, 9x9: assets/sprites/ui/icon_<name>.png, drawn in a square of SIZE. Its own colours are kept; a file with the "tint" slice takes the co
@@ -117,7 +119,7 @@
   `light_texture, setup, add_light, add_occluder, apply, update`
 - **loading.gd** (87) — Loading screen: papers rain on a nerd sitting at a computer.
 - **logo.gd** (39) — The title in the manner of the eighties (assets/sprites/ui/logo_<language>) and a glint that runs across the faces of its letters now and then (logo_<language>_glint).
-- **looks.gd** (214) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
+- **looks.gd** (216) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
   `hero, person`
 - **lunch.gd** (116) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
   `applies, is_open, update, miss, cost, worth, eat, bonus_rep, reward`
@@ -155,9 +157,9 @@
 - **promotion.gd** (146) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
 - **reprisal.gd** (728) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
-- **roulette.gd** (262) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
+- **roulette.gd** (268) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
-- **roulette_logic.gd** (74) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
+- **roulette_logic.gd** (85) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
 - **settings_menu.gd** (63) — The "Settings" window of the main menu and the pause menus.
   `open`
@@ -167,7 +169,7 @@
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
-- **shops.gd** (239) — What happens inside the places of the night street. One action per place per evening.
+- **shops.gd** (256) — What happens inside the places of the night street. One action per place per evening.
   `open`
 - **snack.gd** (29) — The kitchen corner of a floor (the water cooler or the coffee machine with no task waiting): a snack for money, at most Balance.SNACKS_PER_DAY a day, and a free glass of 
   `open`
@@ -240,7 +242,8 @@
 
 ### tests/
 - **_shot.gd** (36) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
-- **balance_sim.gd** (781) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
+- **_shot_hair.gd** (43) — Temporary: the hero's hair kinds and stages side by side, and the barber's window.
+- **balance_sim.gd** (785) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_art.gd** (214) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (294) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
@@ -249,7 +252,7 @@
 - **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -
-- **check_rules.gd** (658) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
+- **check_rules.gd** (695) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
 - **check_ui.gd** (222) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (102) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.

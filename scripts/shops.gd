@@ -8,6 +8,7 @@ const ShopArt := preload("res://scripts/shop_art.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Reprisal := preload("res://scripts/reprisal.gd")
 const Confirm := preload("res://scripts/cabinet_confirm.gd")
+const Grooming := preload("res://scripts/grooming.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
 const NEON := {"bar": Color("ff3ea5"), "watch": Color("33e1ff"), "cards": Color("ffd23f"),
 	"atelier": Color("b56bff"), "barber": Color("5dffb0"), "cars": Color("ff7a2f"), "alley": Color("ff2b3a"),
@@ -147,32 +148,48 @@ static func _morning(with_dinner: bool) -> String:
 	return Texts.t("food.state.%d" % DayEffects.fatigue_at(value), {"v": roundi(value)})
 
 
-## The mirror shows the hero as he would look after the highlighted purchase.
+## The mirror shows the hero as he would look after the highlighted purchase. The haircut
+## keeps the window open: new hair, glasses or care may follow it.
 static func _barber(street: Node) -> Control:
 	var look: Dictionary = GameState.run["look"]
 	var items: Dictionary = Texts.raw("street.look_items")
-	var options: Array = []
-	var shown: Array = []
+	var shaggy := Grooming.stage()
+	var price := Grooming.price()
+	var fresh := Grooming.days_since() == 0
+	var options: Array = [{"text": Texts.t("hair.fresh" if fresh else "hair.cut", {"n": price}),
+		"enabled": not fresh and GameState.can_pay(price), "call": _ask_haircut.bind(street, price)}]
+	var shown: Array = [{"look": look, "messy": 0}]   # what the mirror shows for each option
 	for part in Balance.LOOK_PRICES:
 		var next: int = int(look[part]) + 1
 		if next >= (Balance.LOOK_PRICES[part] as Array).size():
 			continue
-		var price := Difficulty.price(Balance.LOOK_PRICES[part][next])
+		var cost := Difficulty.price(Balance.LOOK_PRICES[part][next])
 		var text := Texts.t("street.cards_buy", {"part": Texts.t("street.look_parts." + part),
-			"item": items[part][next], "n": price})
+			"item": items[part][next], "n": cost})
 		var wanted := Texts.t("cabinet.items.look", {"part": Texts.t("street.look_parts." + part),
 			"item": items[part][next]})
-		options.append(_purchase(street, "barber", text, wanted, price, func(): GameState.run["look"][part] = next))
+		options.append(_purchase(street, "barber", text, wanted, cost, func(): GameState.run["look"][part] = next))
 		var after := look.duplicate()
 		after[part] = next
-		shown.append(after)
+		shown.append({"look": after, "messy": shaggy})
 	options.append(_back())
-	return _show(street, "barber", Texts.t("street.barber_title"), Texts.t("street.barber_text",
-		{"hair": items["hair"][look["hair"]], "glasses": items["glasses"][look["glasses"]],
-		"care": items["care"][look["care"]]}), options,
+	var body := Texts.t("street.barber_text", {"hair": items["hair"][look["hair"]],
+		"glasses": items["glasses"][look["glasses"]], "care": items["care"][look["care"]]})
+	body += "\n" + Texts.t("hair.state.%d" % shaggy, {"d": Grooming.days_since(), "n": Balance.HAIRCUT_EVERY})
+	return _show(street, "barber", Texts.t("street.barber_title"), body, options,
 		func(ci: CanvasItem, area: Rect2, selected: int, time: float):
-			var bought: Dictionary = shown[selected] if selected < shown.size() else GameState.run["look"]
-			ShopArt.mirror(ci, area, Art.hero_look({"look": bought}), time))
+			var seen: Dictionary = shown[selected] if selected < shown.size() \
+				else {"look": GameState.run["look"], "messy": Grooming.stage()}
+			ShopArt.mirror(ci, area, Art.hero_look(seen), time))
+
+
+static func _ask_haircut(street: Node, price: int) -> void:
+	street.modal = Confirm.buy(street, Texts.t("hair.item"), price, func():
+			if Grooming.cut():
+				Sound.play("done")
+				street.show_toast(Texts.t("hair.done"))
+				street.modal = _barber(street),
+		_reopen.bind(street, "barber"))
 
 
 static func _cars(street: Node) -> Control:
