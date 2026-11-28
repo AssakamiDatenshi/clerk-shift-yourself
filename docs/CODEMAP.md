@@ -25,6 +25,7 @@
 | Эффекты и качество / настройки игрока | `data/effects.json`, `autoload/effects.gd` / `autoload/config.gd` |
 | Все проверки одной командой; план этапов, чек-лист и замечания | `tools/check_all.ps1`; `docs/PLAN.md`, `docs/PLAYTEST.md` |
 | Графика: Aseprite, экспорт в PNG, загрузка | `docs/ART_PIPELINE.md`, `tools/aseprite/`, `tools/export_all.ps1`; `scripts/sprite_art.gd`, `tile_loader.gd`, `character_art.gd`, `car_art.gd` |
+| Трейлер: дубли из игры, монтаж, музыка, надписи | `tools/trailer/director.gd`, `make_trailer.py`, `make_trailer_v2.py`, `music.py`, `texts.json` |
 
 ## Правила, о которые легко споткнуться
 - Экран 640×360; вид этажа и улицы увеличен вдвое (`scripts/layout.gd`, `office.to_screen`).

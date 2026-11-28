@@ -3,3 +3,6 @@
 build/
 # local notes in the repository root stay out of git
 /*.txt
+
+# videos dropped into the repository root stay out of git
+/*.mp4

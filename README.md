@@ -103,6 +103,38 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 
 Получится один файл `build\Clerk.exe`. Папка `build` в git не попадает.
 
+## Трейлер
+Ролик к выходу игры записывается из самой игры: `tools/trailer/director.gd` ставит сцены, бот
+играет их настоящими клавишами, Movie Maker пишет кадры и звук, а `make_trailer.py` монтирует их
+под выбранную музыку из `music.py`. Нужны Python с пакетами `numpy`, `scipy`, `pillow`, `imageio-ffmpeg`.
+Из папки проекта:
+
+```powershell
+python tools/trailer/make_trailer.py record
+```
+
+```powershell
+python tools/trailer/music.py
+```
+
+Послушай варианты музыки в `build\trailer\music` и укажи выбранный при монтаже:
+
+```powershell
+python tools/trailer/make_trailer.py edit --music 4_cinematic
+```
+
+Результат — `build\trailer\clerk_trailer_ru.mp4` (1920×1080, 60 кадров в секунду). Английская
+версия — те же команды с `--lang en`. Запись идёт около 25 минут и открывает окно игры: **не
+сворачивай его**, иначе кадры застынут (скрипт это замечает и переснимает дубль).
+
+- Надписи и слово на последнем экране («скоро») — `tools/trailer/texts.json`.
+- Порядок и длина кадров — функция `cut_list` в `make_trailer.py`; черновик монтажа без
+  кодирования — команда `preview`, кадры одного дубля — `sheet <дубль>`.
+- Переснять часть дублей: `record alley:1 shops:3`.
+
+Второй трейлер (31 с, на английском, по раскадровке) собирает `make_trailer_v2.py` командами
+`record`, `edit` и `check`; результат — `build\trailer\clerk_trailer_v2.mp4`.
+
 ## Проверки
 Все проверки без окна одной командой, из PowerShell в папке проекта:
 

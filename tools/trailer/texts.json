@@ -1,0 +1,35 @@
+{
+  "_comment": "Надписи трейлера (tools/trailer/make_trailer.py) и имя героя в дублях. В игру не входят. soon — слово под названием на последнем экране.",
+  "ru": {
+    "hero": "Артур",
+    "intern": "СТАЖЁР. ПОДВАЛ. АРХИВ.",
+    "tasks": "БЕРИ ПОРУЧЕНИЯ",
+    "deadline": "УСПЕВАЙ В СРОК",
+    "lunch": "НЕ ПРОПУСТИ ОБЕД",
+    "thief": "СЛЕДИ ЗА ВОРАМИ",
+    "floors": "КАЖДЫЙ ЭТАЖ — НОВАЯ РАБОТА",
+    "evening": "А ПОСЛЕ РАБОТЫ…",
+    "status": "КОСТЮМ. ЧАСЫ. МАШИНА.",
+    "how_far": "КАК ДАЛЕКО ТЫ ЗАЙДЁШЬ?",
+    "boss_letter": "ПИСЬМО ОТ БОССА",
+    "chair": "ДОЙДИ ДО КРАСНОГО КРЕСЛА",
+    "soon": "СКОРО"
+  },
+  "en": {
+    "hero": "Arthur",
+    "intern": "INTERN. BASEMENT. ARCHIVE.",
+    "tasks": "TAKE THE ASSIGNMENTS",
+    "deadline": "BEAT THE DEADLINES",
+    "lunch": "DON'T MISS LUNCH",
+    "thief": "WATCH FOR THIEVES",
+    "floors": "EVERY FLOOR, NEW WORK",
+    "evening": "AND AFTER WORK…",
+    "status": "THE SUIT. THE WATCH. THE CAR.",
+    "how_far": "HOW FAR WILL YOU GO?",
+    "boss_letter": "A LETTER FROM THE BOSS",
+    "chair": "REACH THE RED CHAIR",
+    "soon": "COMING SOON",
+    "position": "CLERK",
+    "floor_name": "OPEN SPACE"
+  }
+}
