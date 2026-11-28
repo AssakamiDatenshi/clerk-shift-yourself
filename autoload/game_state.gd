@@ -29,7 +29,7 @@ func _setup_input() -> void:
 	var map := {
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"action": [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER], "pause": [KEY_ESCAPE],
+		"action": [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER], "pause": [KEY_ESCAPE], "assistant": [KEY_Q],
 	}
 	for action in map:
 		InputMap.add_action(action)
@@ -333,6 +333,8 @@ func start_new_day() -> void:
 		run["warning_news"] = ""
 	if Grooming.overdue() > 0:
 		news.append(["morning.untidy", {"n": Grooming.days_since()}])
+	if level() >= Balance.ASSISTANT_FROM_LEVEL and not Cabinet.hired():
+		news.append(["morning.no_helper", {}])
 	if warnings() > 0:
 		news.append(["morning.warnings", {"n": warnings(), "max": Balance.MAX_WARNINGS}])
 	Cabinet.morning(news)    # the rent of the hero's office and the assistant's wage

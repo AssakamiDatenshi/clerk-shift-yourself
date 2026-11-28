@@ -31,7 +31,7 @@ func setup(at_level: int, present: Array) -> void:
 	var map := FloorMap.new()
 	map.load_floor(GameState.position_floor(level))
 	objects = Cabinet.usable_objects(map)  # nothing behind the door of an unpaid office
-	for _i in Balance.FIRST_OFFERS:
+	for _i in Balance.FIRST_OFFERS[level]:
 		add_offer()
 	offer_timer = offer_interval()
 
@@ -52,12 +52,10 @@ func update(delta: float) -> void:
 	offer_timer -= delta
 	if offer_timer <= 0.0:
 		offer_timer = offer_interval()
-		if offers.size() < Balance.MAX_OFFERS:
+		if offers.size() < int(Balance.MAX_OFFERS[level]):
 			add_offer()
 	for task in active.duplicate():
 		_run_copier(task, delta)
-		if task.get("with_assistant", false):
-			continue  # delivered by the assistant, the deadline is already met
 		task["time_left"] -= delta * DayEffects.deadline_mult()
 		if task["time_left"] <= 0.0:
 			_fail(task)
@@ -202,8 +200,27 @@ func offer_from(id: String) -> Dictionary:
 	return {}
 
 
+## Assignments the hero does himself: the assistant's do not count against his limit.
+func hero_count() -> int:
+	return active.filter(func(task): return not task.get("with_assistant", false)).size()
+
+
+## What the assistant could take over: the hero's own work and the offers still waiting.
+func delegatable() -> Array:
+	return (active + offers).filter(func(task): return not task.get("with_assistant", false) \
+		and task["type"] in Balance.ASSISTANT_TYPES)
+
+
+## An assignment goes to the assistant; an offer is taken in work with it.
+func delegate(task: Dictionary) -> void:
+	if offers.has(task):
+		offers.erase(task)
+		active.append(task)
+	task.erase("copier")   # he starts at the copier afresh
+
+
 func take(offer: Dictionary) -> bool:
-	if active.size() >= Balance.MAX_ACTIVE:
+	if hero_count() >= Balance.MAX_ACTIVE:
 		notify.emit(Texts.t("tasks.too_many"), false)
 		return false
 	offers.erase(offer)
@@ -214,7 +231,7 @@ func take(offer: Dictionary) -> bool:
 
 ## A workaholic dumps an urgent task on the hero.
 func trap(giver: String) -> bool:
-	if active.size() >= Balance.MAX_ACTIVE:
+	if hero_count() >= Balance.MAX_ACTIVE:
 		return false
 	var task := make_task("deliver", giver)
 	task["time"] *= Balance.TRAP_TIME_MULT
@@ -242,7 +259,7 @@ func task_for_person(id: String) -> Dictionary:
 func task_for_object(object: String) -> Dictionary:
 	var waiting: Dictionary = {}
 	for task in active:
-		if step_of(task).get("object", "") != object:
+		if task.get("with_assistant", false) or step_of(task).get("object", "") != object:
 			continue
 		if copier_phase(task) != "wait":
 			return task
@@ -258,13 +275,8 @@ func object_wanted(object: String) -> bool:
 
 ## Is a call waiting for an answer?
 func ringing() -> bool:
-	return active.any(func(task): return step_of(task).get("game", "") == "phone")
-
-
-## Deliveries that the assistant can carry.
-func carryable() -> Array:
-	return active.filter(func(task): return not task.get("with_assistant", false) \
-		and step_of(task).has("person") and task["step"] == task["steps"].size() - 1)
+	return active.any(func(task): return not task.get("with_assistant", false) \
+		and step_of(task).get("game", "") == "phone")
 
 
 func title(task: Dictionary) -> String:
@@ -317,6 +329,8 @@ func advance(task: Dictionary, quality: float = -1.0) -> void:
 		return
 	task["step"] += 1
 	hold(task)
+	if task.get("with_assistant", false):
+		return   # the assistant's own steps pass without a word
 	Sound.play("paper")
 	if shown.is_empty():
 		notify.emit(Texts.t("tasks.step", {"title": title(task)}), true)
@@ -337,6 +351,9 @@ func _complete(task: Dictionary) -> void:
 	if not result.is_empty():
 		task["pay"] = roundi(task["pay"] * result["mult"])
 		task["rep"] = maxi(1, roundi(task["rep"] * result["mult"]))
+	var helped: bool = task.get("with_assistant", false)
+	if helped:   # the boss gives the hero less credit for what somebody else did
+		task["rep"] = maxi(1, roundi(task["rep"] * Balance.ASSISTANT_REP))
 	var rep := GameState.add_rep(task["rep"])
 	Sound.play("done")
 	var args := {"rep": rep, "pay": task["pay"]}
@@ -349,11 +366,14 @@ func _complete(task: Dictionary) -> void:
 	else:
 		earned += task["pay"]
 		GameState.add_money(task["pay"])
+	if helped:
+		key = "assistant.done" if level == 0 else "assistant.done_pay"
 	notify.emit(Texts.t(key, args), result.get("name", "") != "poor")
 
 
 func _fail(task: Dictionary) -> void:
-	var text := Texts.t("tasks.late", {"title": title(task)})
+	var text := Texts.t("assistant.failed" if task.get("with_assistant", false) else "tasks.late",
+		{"title": title(task)})
 	active.erase(task)
 	task["carry"] = false
 	late += 1
@@ -393,9 +413,6 @@ func steal_task() -> Dictionary:
 ## End of the day: unfinished tasks are lost, the intern is paid only for a full quota.
 func finish_day() -> Dictionary:
 	for task in active.duplicate():
-		if task.get("with_assistant", false):
-			_complete(task)
-			continue
 		late += 1
 		GameState.count("failed")
 		GameState.add_rep(Balance.UNFINISHED_REP)

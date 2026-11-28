@@ -285,6 +285,7 @@ func _check_street() -> void:
 	var Shops: GDScript = load("res://scripts/shops.gd")
 	for place in ["bar", "watch", "cards", "atelier", "barber", "cars", "pharmacy", "food"]:
 		_fresh(2, 100000)
+		GameState.run["day"] = int(GameState.run["day"]) + 3   # time for a haircut
 		street.visited = []
 		street.modal = Shops.open(street, place)
 		await get_tree().process_frame
@@ -302,7 +303,11 @@ func _check_street() -> void:
 		check(GameState.run["money"] == 100000 and _open(street.modal), place + ": «No» bought")
 		await _pick(street, 0)
 		await _pick(street, 1)
-		check(GameState.run["money"] < 100000 and street.visited.has(place), place + ": «Yes» bought nothing")
+		if place == "barber":   # a haircut keeps the shop open for the rest
+			check(GameState.run["money"] < 100000 and GameState.run["haircut_day"] == GameState.run["day"]
+				and _open(street.modal) and street.visited.is_empty(), place + ": «Yes» cut nothing")
+		else:
+			check(GameState.run["money"] < 100000 and street.visited.has(place), place + ": «Yes» bought nothing")
 		if _open(street.modal):
 			street.modal.queue_free()
 		await get_tree().process_frame

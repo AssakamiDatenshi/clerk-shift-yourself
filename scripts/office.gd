@@ -15,6 +15,7 @@ const Hud := preload("res://scripts/hud.gd")
 const Markers := preload("res://scripts/markers.gd")
 const OfficeView := preload("res://scripts/office_view.gd")
 const Assistant := preload("res://scripts/assistant.gd")
+const AssistantPanel := preload("res://scripts/assistant_panel.gd")
 const Lunch := preload("res://scripts/lunch.gd")
 const OfficeLife := preload("res://scripts/office_life.gd")
 const GradeShader := preload("res://scripts/color_grade.gdshader")
@@ -99,7 +100,7 @@ func _ready() -> void:
 	lunch.notify.connect(hud.toast)
 	if Cabinet.assistant_works(level):   # only a hired and paid one
 		assistant = Assistant.new()
-		assistant.create(map.free_neighbours(map.spawn)[0], map)
+		assistant.create(map.free_neighbours(map.spawn)[0], map, level)
 	Sound.ambience("office")
 	thieves.setup(self)
 	lunch_queue.setup(self)
@@ -173,7 +174,7 @@ func status_text() -> String:
 		elif clock() < Balance.LUNCH_START:
 			lines.append(Texts.t("hud.lunch_in", {"n": Balance.LUNCH_START - clock()}))
 	if assistant:
-		lines.append(Texts.t("hud.assistant_busy" if assistant.is_busy() else "hud.assistant_free"))
+		lines.append(Texts.t("assistant.hud", {"k": assistant.queue.size(), "n": assistant.capacity()}))
 	if level == 0:
 		lines.append(Texts.t("hud.ledger", {"n": tasks.ledger}))
 	if GameState.warnings() > 0:
@@ -297,35 +298,48 @@ func person_position(id: String) -> Vector2:
 
 
 func _update_assistant(delta: float) -> void:
-	if not assistant:
-		return
-	var finished := assistant.work(delta, map, player.pos, person_position(assistant.target_id))
-	if not finished.is_empty() and tasks.active.has(finished):
-		finished["with_assistant"] = false
-		hud.toast(Texts.t("tasks.assistant_done"))
-		tasks.advance(finished)
+	if assistant:
+		assistant.work(delta, self)
 
 
-func give_to_assistant(task: Dictionary) -> void:
-	if not assistant or assistant.is_busy():
-		return
-	var id: String = tasks.step_of(task)["person"]
-	assistant.carry(task, id, person_position(id), map)
-	hud.toast(Texts.t("tasks.given_assistant"))
+## Hands an assignment (the hero's own, or an offer still waiting) to the assistant.
+func give_to_assistant(task: Dictionary) -> bool:
+	if not assistant or assistant.is_full() or not task["type"] in Balance.ASSISTANT_TYPES:
+		return false
+	var from := "hero" if tasks.active.has(task) else str(task["giver"])
+	if from != "hero" and not tasks.offers.has(task):
+		return false
+	tasks.delegate(task)
+	assistant.accept(task, from)
+	Sound.play("paper")
+	hud.toast(Texts.t("assistant.given"))
+	return true
 
 
-## The assistant comes second: anything else within reach wins over him.
+## The hero takes an assignment back, if his own hands are not full.
+func take_from_assistant(task: Dictionary) -> bool:
+	if not assistant or not assistant.queue.has(task) or tasks.hero_count() >= Balance.MAX_ACTIVE:
+		hud.toast(Texts.t("tasks.too_many"), false)
+		return false
+	assistant.give_back(task)
+	tasks.hold(task)
+	return true
+
+
+## The window of delegation; also what talking to the assistant opens.
 func _assistant_dialog() -> void:
-	var options: Array = []
-	var line := Texts.t("talk.assistant_wait")
-	if not assistant.is_busy():
-		var carryable := tasks.carryable()
-		line = Texts.t("talk.assistant_none" if carryable.is_empty() else "talk.assistant")
-		for task in carryable:
-			options.append({"text": Texts.t("talk.give", {"title": tasks.title(task)}),
-				"call": give_to_assistant.bind(task)})
-	options.append({"text": Texts.t("talk.leave")})
-	modal = Dialog.open(self, assistant.info["name"], line, options)
+	modal = AssistantPanel.open(self)
+
+
+## Where somebody goes to use a thing of the floor: its nearest cell within reach.
+func object_point(object: String, from: Vector2) -> Vector2:
+	var best := from
+	var distance := INF
+	for cell in map.cells_of(object):
+		if not cabinet.hidden(cell) and from.distance_to(map.center(cell)) < distance:
+			best = map.center(cell)
+			distance = from.distance_to(best)
+	return best
 
 
 func _leave_office() -> void:
@@ -417,6 +431,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action("pause"):
 		_pause_menu()
+	elif event.is_action("assistant") and assistant:
+		_assistant_dialog()
 	elif event.is_action("action"):
 		interact(nearest())
 
@@ -528,9 +544,7 @@ func quota() -> int:
 ## Leaving early (elevator or the Esc menu): warns what it will cost.
 func confirm_end_day() -> void:
 	var text := Texts.t("office.end_text")
-	# papers the assistant is carrying count as delivered when the day ends
-	var counted: int = tasks.done + tasks.active.filter(
-		func(task): return task.get("with_assistant", false)).size()
+	var counted: int = tasks.done
 	if counted < quota() and not chair_ready():
 		var last: bool = GameState.warnings() + 1 >= Balance.MAX_WARNINGS
 		var key := "office.end_warning"

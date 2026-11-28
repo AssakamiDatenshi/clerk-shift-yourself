@@ -75,15 +75,14 @@ func sync_assistant() -> void:
 	var works := Cabinet.assistant_works(office.level)
 	if works and not office.assistant:
 		var helper := Assistant.new()
-		helper.create(office.map.free_neighbours(office.map.spawn)[0], office.map)
+		helper.create(office.map.free_neighbours(office.map.spawn)[0], office.map, office.level)
 		office.assistant = helper
 		var actor := ActorView.new()
 		office.view.sorted.add_child(actor)
 		office.view.assistant_actor = actor
 	elif not works and office.assistant:
-		var task: Dictionary = office.assistant.task
-		if not task.is_empty():   # the papers come back to the hero
-			task["with_assistant"] = false
+		for task in office.assistant.queue.duplicate():   # the papers come back to the hero
+			office.assistant.give_back(task)
 			office.tasks.hold(task)
 		office.assistant = null
 		if office.view.assistant_actor:

@@ -130,7 +130,7 @@ func _wanted() -> String:
 	else:
 		var at_goal := _at_goal(target)
 		if not learned.has("assistant") and office.assistant and not office.assistant.is_busy() \
-				and not at_goal and not tasks.carryable().is_empty():
+				and not at_goal and not tasks.delegatable().is_empty():
 			return "assistant"
 		# the task the hero is standing at explains itself first
 		var order: Array = tasks.active.duplicate()

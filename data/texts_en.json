@@ -84,8 +84,6 @@
     "no_tasks": "Find someone with a \"!\"",
     "quota": "Quota: {a}/{b}",
     "ledger": "Salary due: ${n}",
-    "assistant_busy": "Assistant is carrying papers",
-    "assistant_free": "Assistant is free",
     "timer": "{n} s",
     "warnings": "Warnings: {n} of {max}",
     "norm_today": "Today's quota: {n} tasks. At {max} warnings you are fired."
@@ -112,9 +110,7 @@
     "done_pay": "Done on time: reputation +{rep}, pay +${pay}",
     "late": "Deadline missed: {title}",
     "step": "Done. Next: {title}",
-    "trap": "The workaholic slipped you an urgent task!",
-    "given_assistant": "The assistant took the papers",
-    "assistant_done": "The assistant delivered the papers"
+    "trap": "The workaholic slipped you an urgent task!"
   },
   "talk": {
     "title": "{name} ({role})",
@@ -124,16 +120,12 @@
     "rude": "Be rude",
     "card": "Show your business card",
     "take": "Take the task",
-    "give": "Hand over: {title}",
     "leave": "Leave",
     "already": "You have already talked to them today.",
     "result": "Reputation {rep}, relationship {rel}.",
     "result_susp": "Suspicion {n}.",
     "card_win": "Your colleague is impressed by your card.",
     "card_lose": "Their card is better. Awkward.",
-    "assistant": "Always happy to help. Hand me the papers.",
-    "assistant_none": "Nothing to carry yet. I'll wait.",
-    "assistant_wait": "Already on it. Back soon.",
     "quote": "\"{line}\"",
     "lines": {
       "key": {
@@ -493,7 +485,7 @@
       ],
       [
         "Meetings and signatures in the glass meeting rooms.",
-        "Hire an assistant in your own office for ${assistant_wage} a day. He carries one paper errand at a time; its deadline stops.",
+        "Hire an assistant in your own office for ${assistant_wage} a day. You cannot make the quota without him: Q hands him assignments, he holds several and does them himself.",
         "The car dealer is open in the evening."
       ],
       [
@@ -573,7 +565,7 @@
     "report": "Sit at your computer and type",
     "meeting": "Run the meeting at the table",
     "lunch": "Lunch time: head to the canteen",
-    "assistant": "The assistant you hired can carry papers",
+    "assistant": "Q hands work to your assistant",
     "quota_met": "Quota met. Esc lets you end the day",
     "deadline": "A deadline is running out!",
     "full_hands": "Hands full: finish a task first"

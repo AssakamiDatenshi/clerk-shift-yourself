@@ -881,7 +881,7 @@ func _check_news() -> void:
 	SaveManager.delete_run()
 
 
-## The day ends with a mini-game open or with papers still with the assistant; a task
+## The day ends with a mini-game open, after the assistant has finished his errand; a task
 ## behind a mini-game runs out.
 func _check_day_end() -> void:
 	GameState.new_run("Test")
@@ -912,9 +912,13 @@ func _check_day_end() -> void:
 	office.tasks.take(errand)
 	office.give_to_assistant(errand)
 	office.tasks.done = office.quota() - 1
+	for _i in 600:
+		office._update_assistant(0.1)
+		if not office.assistant.is_busy():
+			break
 	office.confirm_end_day()
 	var texts: Array = office.modal.find_children("*", "Label", true, false).map(func(label): return label.text)
-	check(texts.has(Texts.t("office.end_text")), "day end: warns although the assistant's papers count")
+	check(texts.has(Texts.t("office.end_text")), "day end: the assistant's errand does not count")
 	office.modal.queue_free()
 	await frames(2)
 	meeting = office.tasks.add_offer("meeting", office.people[1].info["id"])

@@ -15,6 +15,8 @@ const LEAVE_SECONDS := 0.9
 const LIGHT_SECONDS := 0.7
 const INK := Color("2b2238")
 const PENCIL := Color("6a5f7a")
+const HELP := Color("2b6ab0")   # everything of the assistant
+const SLOT := 11.0              # height of a line of his part of the board
 
 var office: Node
 var cards: Array = []     # {"task", "title", "y", "age", "light", "step", "state", "gone", "part"}
@@ -44,13 +46,19 @@ func _process(delta: float) -> void:
 	# cards whose task is no longer in work start to leave: finished, late or taken away
 	for card in cards:
 		var old: Dictionary = card["task"]
-		if card["state"] != "live" or tasks.active.any(func(task): return is_same(task, old)):
+		if card["state"] != "live":
+			continue
+		if tasks.active.any(func(task): return is_same(task, old)):
+			if old.get("with_assistant", false):
+				card["state"] = "given"   # handed over: it leaves for the lines below
 			continue
 		if is_same(tasks.last_done, old):
 			card["state"] = "done"
 		else:
 			card["state"] = "late" if old["time_left"] <= 0.0 else "gone"
 	for task in tasks.active:
+		if task.get("with_assistant", false):
+			continue
 		var card := _card_of(task)
 		if card.is_empty():
 			card = {"task": task, "title": "", "y": -1.0, "age": 0.0, "light": LIGHT_SECONDS, "step": task["step"],
@@ -73,12 +81,15 @@ func _process(delta: float) -> void:
 		if leaving.is_empty():
 			break
 		cards.erase(leaving[0])
-	_lines = 3
-	var total := HEADER
-	for card in cards:
-		total += _height(card) + 1.0
-	if total > SIZE.y - 2.0:
-		_lines = 2
+	# with an assistant the lower part of the board is his
+	var room := SIZE.y - 5.0 - _helper_height()
+	for lines in [3, 2, 1]:
+		_lines = lines
+		var total := HEADER
+		for card in cards:
+			total += _height(card) + 1.0
+		if total <= room:
+			break
 	var y := HEADER
 	for card in cards:
 		if card["y"] < 0.0 or not animated:
@@ -136,6 +147,37 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, Art.FONT_SIZE, 4, PENCIL)
 	for card in cards:
 		_draw_card(card)
+	_draw_helper()
+
+
+func _helper_height() -> float:
+	return 0.0 if not office.assistant else 14.0 + office.assistant.capacity() * SLOT
+
+
+## The assistant's lines: how many assignments he can hold, what each is and how its deadline
+## stands; the first of them is the one he is busy with.
+func _draw_helper() -> void:
+	var helper: RefCounted = office.assistant
+	if not helper:
+		return
+	var top := SIZE.y - 5.0 - _helper_height()
+	draw_rect(Rect2(6, top, size.x - 12, 1), Color(HELP, 0.7))
+	Icons.draw(self, "person", Vector2(9, top + 3), HELP, 1, false)
+	_write(Vector2(21, top + 2), Texts.t("assistant.board", {"k": helper.queue.size(), "n": helper.capacity()}), HELP)
+	_write(Vector2(0, top + 2), Texts.t("assistant.key"), PENCIL, size.x - 9.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	for slot in helper.capacity():
+		var y: float = top + 13.0 + slot * SLOT
+		if slot >= helper.queue.size():
+			_write(Vector2(12, y), Texts.t("assistant.empty"), Color(PENCIL, 0.7))
+			continue
+		var task: Dictionary = helper.queue[slot]
+		var name_of: String = Texts.t("assistant.types." + str(task["type"]))
+		_write(Vector2(12, y), name_of, INK if slot == 0 else PENCIL, 76.0)
+		var part: float = clampf(float(task["time_left"]) / float(task["time"]), 0.0, 1.0)
+		var color := Color("d8203c") if part <= URGENT else Color("2f8fd0")
+		UITheme.bar(self, Rect2(92, y + 3, size.x - 101.0, 5), part, color)
+		if slot == 0 and helper.working:   # how far the piece in hand has got
+			draw_rect(Rect2(92, y + 9, (size.x - 101.0) * (1.0 - helper.left / helper.total), 1), HELP)
 
 
 func _draw_card(card: Dictionary) -> void:
@@ -195,6 +237,10 @@ func _draw_card(card: Dictionary) -> void:
 		var bar := Rect2(from, foot + 3, maxf(8.0, size.x - 9.0 + x - from), 5)
 		UITheme.bar(self, bar, part, color)
 	else:
+		if state == "given":
+			Icons.draw(self, "person", Vector2(size.x - 40.0 + x, top + height / 2.0 - 13.0), Color(HELP, alpha), 3, false)
+			draw_rect(Rect2(8 + x, top + height, size.x - 16, 1), Color(INK, 0.22 * alpha))
+			return
 		var good := state == "done"
 		var grow := 3 if not animated or gone > 0.12 else 4
 		Icons.draw(self, "check" if good else "cross", Vector2(size.x - 40.0 + x, top + height / 2.0 - grow * 4.5),

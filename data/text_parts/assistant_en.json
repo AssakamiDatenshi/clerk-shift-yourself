@@ -1,0 +1,40 @@
+{
+  "assistant": {
+    "title": "{name}: assignments",
+    "load": "Holding {k} of {n}",
+    "idle": "Free and waiting. Hand him your papers or send him to a colleague's errand.",
+    "walking": "Now: on the way - {title} ({left} s left).",
+    "working": "Now: working - {title} ({left} s left).",
+    "fetching": "Now: fetching - {title} ({left} s left).",
+    "hand": "Hand over: {type} ({who}) - {verdict}",
+    "send": "Send him: {type} ({who}) - {verdict}",
+    "take_back": "Take back: {type} ({who}) - {verdict}",
+    "in_time": "in time, {need} of {left} s",
+    "late_risk": "too slow: {need} of {left} s",
+    "given": "The assistant takes it on.",
+    "done": "The assistant is done: reputation +{rep}.",
+    "done_pay": "The assistant is done: reputation +{rep}, ${pay}.",
+    "failed": "The assistant was too slow: {title}",
+    "hud": "Assistant: {k}/{n} (Q)",
+    "board": "Assistant {k}/{n}",
+    "key": "Q",
+    "empty": "- free",
+    "types": {
+      "deliver": "delivery",
+      "sort": "sorting",
+      "archive": "filing",
+      "copier": "copies",
+      "report": "report",
+      "phone": "phone call",
+      "coffee": "coffee",
+      "printer": "printer",
+      "sign": "signature",
+      "meeting": "meeting",
+      "decision": "decision",
+      "contract": "contract"
+    }
+  },
+  "morning": {
+    "no_helper": "On this floor you cannot keep up alone: hire an assistant at your own desk."
+  }
+}
