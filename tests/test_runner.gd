@@ -551,7 +551,7 @@ func _check_finale() -> void:
 	add_child(ending)
 	await frames(2)
 	check(int(Stats.data["finals"]) == finals + 1 and not SaveManager.has_save(), "finale: run not recorded")
-	ending.time = ending.CREDITS
+	ending.scene.finish()   # one key skips the scene
 	await frames(3)
 	check(ending.credits_shown, "finale: no credits")
 	ending.queue_free()

@@ -83,12 +83,12 @@ static func open(parent: Node, after: Callable, target: String = "") -> Control:
 func _ready() -> void:
 	size = SCREEN
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	settings = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
+	settings = _load_settings()
 	blood = bool(Config.get_value("blood"))
 	_base = Engine.time_scale
 	_rng.seed = 1984
 	_portraits = Portrait.new(settings["keys"])
-	_looks = {"hero": Art.hero_look(), "victim": Art.person_look(_victim_info())}
+	_looks = _make_looks()
 	_make_faces()
 	_make_layers()
 	_make_timeline()
@@ -96,6 +96,19 @@ func _ready() -> void:
 	Sound.ambience("")
 	Sound.hush()
 	_advance(0.0)
+
+
+# The finale (scripts/finale_scene.gd) turns the scene round through these three.
+func _load_settings() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
+
+
+func _make_looks() -> Dictionary:
+	return {"hero": Art.hero_look(), "victim": Art.person_look(_victim_info())}
+
+
+func _faces_wanted() -> Dictionary:
+	return {"hero": ["calm", "smirk", "wild"], "victim": ["calm", "surprise", "fear"]}
 
 
 func _victim_info() -> Dictionary:
@@ -109,7 +122,7 @@ func _victim_info() -> Dictionary:
 
 ## Every face and shadow is put together before the scene starts, so no shot has to wait.
 func _make_faces() -> void:
-	var wanted := {"hero": ["calm", "smirk", "wild"], "victim": ["calm", "surprise", "fear"]}
+	var wanted := _faces_wanted()
 	for who: String in wanted:
 		var rim: Color = CYAN if who == "hero" else PINK
 		var side := -1 if who == "hero" else 1
@@ -234,6 +247,16 @@ func _slow(factor: float) -> void:
 
 func _wide() -> void:
 	var own: Dictionary = settings["wide"]
+	_street()
+	var stop := float(own["stop"])
+	_walker("hero", 56.0, 126.0, stop, "right", CYAN)
+	_walker("victim", 270.0, 196.0, stop * 0.82, "left", PINK)
+	_camera(own["zoom"], own["focus"], float(own["seconds"]))
+	Sound.play("alley_steps")
+
+
+## The empty alley of the first shot, with its lights and its rain.
+func _street() -> void:
 	_new_stage("wide")
 	_sprite(_stage, "alley")
 	if Effects.on("glow"):
@@ -242,13 +265,9 @@ func _wide() -> void:
 	if Effects.on("particles"):
 		DrawNode.make(_stage, _draw_ripples)
 		_steam(_stage, Vector2(219, 153))
-	var stop := float(own["stop"])
-	_walker("hero", 56.0, 126.0, stop, "right", CYAN)
-	_walker("victim", 270.0, 196.0, stop * 0.82, "left", PINK)
 	if Effects.on("particles"):
 		_rain(_stage)
-	_camera(own["zoom"], own["focus"], float(own["seconds"]))
-	Sound.play("alley_steps")
+		(_stage.get_child(-1) as Node2D).z_index = 1   # it falls in front of whoever comes
 
 
 ## One of the two with the sprite he has in the office and in the street, so he is known at
@@ -550,7 +569,7 @@ func _reaction() -> void:
 		child.free()
 	var wall := _sprite(_stage, "wall_blur")
 	wall.modulate = Color(1.0, 0.55, 0.75) if blood else Color(0.75, 0.85, 1.0)
-	var face := _face("hero", "wild", Vector2(160, -22), float(own["face_scale"]))
+	var face := _face("hero", str(own.get("expression", "wild")), Vector2(160, -22), float(own["face_scale"]))
 	if blood:
 		var splash := _sprite(face, "face_splash")
 		splash.add_to_group(BLOOD_GROUP)

@@ -98,11 +98,13 @@
   `make`
 - **employee.gd** (123) — An office worker: sits at a desk or walks between desks.
   `setup, frame, act, update, route, face, step_along`
-- **ending.gd** (108) — The only ending: the boss in the red chair, the faithful assistant and a red axe. No gore: the picture cuts to red and then to black.
+- **ending.gd** (83) — The only ending. After the day in the red chair the finale in the alley is played (scripts/finale_scene.gd), then the results of the run: difficulty, days, the position r
 - **feedback.gd** (177) — Reactions to what happens during a working day: coloured frames, shakes, sparks and floating numbers. It only watches the office and changes nothing there. A child of the
   `setup, react, burst, float_number`
 - **feedback_hints.gd** (208) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
   `setup, learn`
+- **finale_scene.gd** (76) — The finale: the scene in the alley turned round. The hero walks home the way he once waited for others, stops and breathes out, tired; out of the dark comes his assistant
+  `play`
 - **floor_check.gd** (432) — Can a floor plan be played? Looks at the text rows of a plan (see scripts/floor_map.gd) and says what is wrong with it. Used by the floor generator on every plan it build
   `walk_length, problems`
 - **floor_gen.gd** (1303) — Builds the floors of a run. A floor is put together from rooms: which rooms stand where, how wide they are, what stands in them, where the hero's office is, the mirroring
@@ -157,7 +159,7 @@
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
 - **promotion.gd** (146) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
-- **reprisal.gd** (728) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
+- **reprisal.gd** (747) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
 - **roulette.gd** (268) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
@@ -244,6 +246,7 @@
 
 ### tests/
 - **_shot.gd** (36) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
+- **_shot_final.gd** (42) — Temporary: pictures of the finale and of the results, windowed.
 - **_shot_hair.gd** (43) — Temporary: the hero's hair kinds and stages side by side, and the barber's window.
 - **_shot_help.gd** (54) — Temporary: the office with an assistant at work and the window of delegation.
 - **balance_sim.gd** (785) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti

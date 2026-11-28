@@ -390,7 +390,7 @@ func _boss_day() -> void:
 	if not ending:
 		return
 	await _check_no_panel("during the finale")
-	while ending.time < ending.CREDITS:
+	while not ending.credits_shown:
 		await get_tree().process_frame
 	await _frames()
 	_check(int(Stats.data["finals"]) == 1 and int(Stats.data["runs"]) == 1, "finale not in statistics: " + str(Stats.data))

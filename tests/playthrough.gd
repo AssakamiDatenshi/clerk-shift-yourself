@@ -352,7 +352,7 @@ func _ending() -> void:
 	if not ending:
 		return
 	var days: int = GameState.run["day"]
-	while ending.time < ending.CREDITS + 0.5:
+	while not ending.credits_shown:
 		await get_tree().process_frame
 	check(ending.credits_shown, "finale: no credits")
 	check(int(Stats.data["finals"]) == 1, "finale not in statistics")

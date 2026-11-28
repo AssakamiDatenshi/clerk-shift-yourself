@@ -1,0 +1,13 @@
+{
+  "finale": {
+    "title": "THE RUN IS OVER",
+    "name": "Name",
+    "difficulty": "Difficulty",
+    "days": "Days at the firm",
+    "position": "Position reached",
+    "tasks": "Assignments done",
+    "kills": "Colleagues removed",
+    "nobody": "No colleague ever went missing.",
+    "more": " and {n} more"
+  }
+}

@@ -527,12 +527,6 @@
     "result_fire": "You are fired. The run is over.",
     "again": "Start over from the basement"
   },
-  "ending": {
-    "sit": "Black shades. Red leather. A huge wooden desk.",
-    "helper": "{assistant} walks in, as usual.",
-    "end": "THE END",
-    "summary": "{name} went from intern to boss. Days on the job: {days}."
-  },
   "settings": {
     "title": "Settings",
     "sound_on": "Sound: on",
