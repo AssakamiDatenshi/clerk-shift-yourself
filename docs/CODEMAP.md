@@ -39,7 +39,7 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (485) — State of the current run and the rules that change it.
+- **game_state.gd** (487) — State of the current run and the rules that change it.
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -80,8 +80,8 @@
   `is_open, finish`
 - **cutscene_portrait.gd** (226) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
   `layers, compose, hand, part, shadow`
-- **day_effects.gd** (170) — What food, medicine and hunger do to one working day. Everything is kept in the run: "meds_bought" and "dinner" are tonight's purchases, "meds" (id -> strength), "fatigue
-  `speed_mult, time_mult, work_mult, lunch_eaten, lunch_missed, strength, fatigue, fed, active, med_price, dinner_price, bought, next_med_gap, next_strength, …`
+- **day_effects.gd** (217) — Food, medicine and hunger. Everything is kept in the run: "satiety" falls during a working day and food brings it back; the lower it is the harder the tiredness. "snacks"
+  `satiety, fatigue_at, fatigue, speed_mult, time_mult, work_mult, deadline_mult, rep_mult, day_drain, drain, eat, lunch_eaten, lunch_missed, snack_price, …`
 - **daylight.gd** (198) — Daylight from the windows: bright patches on the floor that follow the time of day (cool in the morning and from the left, short and white at noon, long, warm and from th
   `setup, apply, update, colour`
 - **debug_panel.gd** (164) — Hidden panel for testing: skip a day, add reputation, money and suspicion, jump to a floor. Works only while "debug_panel" is true in the settings; the flag is read on ev
@@ -107,7 +107,7 @@
   `layout, generate, playable, build`
 - **floor_map.gd** (192) — A floor: collisions, objects, spots and pathfinding. During a run the plan is built from the run's seed (scripts/floor_gen.gd); the hand-made plans of data/floors/<id>.tx
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
-- **hud.gd** (361) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
+- **hud.gd** (391) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
   `setup, toast`
 - **icons.gd** (26) — Small pixel icons of the interface, 9x9: assets/sprites/ui/icon_<name>.png, drawn in a square of SIZE. Its own colours are kept; a file with the "tint" slice takes the co
   `draw`
@@ -138,7 +138,7 @@
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (208) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
   `setup`
-- **office.gd** (566) — One working day on an office floor.
+- **office.gd** (574) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, to_screen, nearest, interact, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -167,7 +167,9 @@
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
-- **shops.gd** (272) — What happens inside the places of the night street. One action per place per evening.
+- **shops.gd** (269) — What happens inside the places of the night street. One action per place per evening.
+  `open`
+- **snack.gd** (29) — The kitchen corner of a floor (the water cooler or the coffee machine with no task waiting): a snack for money, at most Balance.SNACKS_PER_DAY a day, and a free glass of 
   `open`
 - **sprite_art.gd** (96) — One exported picture of assets/sprites: the PNG (frames side by side) and the facts of its sidecar <name>.json written by tools/export_all.ps1 (see docs/ART_PIPELINE.md).
   `setup, region, frame_texture, has_slice, slice, corner, draw, draw_area, draw_patch`
@@ -237,13 +239,13 @@
   `setup, press, hint, draw`
 
 ### tests/
-- **_shot.gd** (30) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
-- **balance_sim.gd** (757) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
+- **_shot.gd** (36) — Temporary: screenshots of one screen in Russian after a few calls. Not committed. -- <scene> <out.png> [difficulty] [level] [language]
+- **balance_sim.gd** (780) — Balance simulator: plays working days with the real task logic, rules and real walking distances - the quality of every activity, the lunch queue and its counter game, ti
 - **check_art.gd** (214) — The art pipeline: every exported PNG loads and matches its sidecar, and the loaders put pictures together as docs/ART_PIPELINE.md says (checked with pictures made here in
 - **check_cabinet.gd** (325) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (294) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
 - **check_cutscene.gd** (419) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
-- **check_evening.gd** (335) — The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alle
+- **check_evening.gd** (355) — The evening's rules and pictures: the last warning, medicines, food and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alley.
 - **check_floorgen.gd** (249) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -

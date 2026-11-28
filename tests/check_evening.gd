@@ -1,5 +1,5 @@
 extends Node
-## The evening's rules and pictures: the last warning, medicines, dinner and tiredness, the
+## The evening's rules and pictures: the last warning, medicines, food and tiredness, the
 ## pharmacy and the diner, the marks over thieves and targets, the scene in the alley.
 ## godot --headless --path . res://tests/check_evening.tscn --quit-after 20000
 ## godot --path . res://tests/check_evening.tscn --quit-after 20000 -- <folder>   also pictures
@@ -137,29 +137,47 @@ func _effects() -> void:
 	check(is_equal_approx(DayEffects.time_mult(), 1.0 - Balance.SEDATIVE_SLOW * Balance.MED_BOOST), "sedative")
 	check(is_equal_approx(DayEffects.work_mult(), 1.0 - Balance.VITAMINS_WORK * Balance.MED_BOOST), "vitamins")
 	check(DayEffects.next_strength() == 1.0, "boost the day after a dose")
-	# hunger
-	for day in 3:
-		DayEffects.lunch_missed()
-		GameState.start_new_day()
-		check(DayEffects.fatigue() == mini(day + 1, 2), "fatigue after %d days" % (day + 1))
-	check(is_equal_approx(DayEffects.speed_mult(), Balance.TIRED_SPEED[2]), "strongly tired speed")
-	DayEffects.lunch_missed()
-	DayEffects.buy_dinner()
+	_hunger()
+
+
+## Satiety falls with the day, food brings it back, and the lower it is the worse for the hero.
+func _hunger() -> void:
+	GameState.new_run("Test")
+	GameState.run["level"] = 2
+	GameState.run["money"] = 1000
+	check(DayEffects.satiety() == Balance.SATIETY_START and DayEffects.fatigue() == 0, "a new run is not fed")
+	for stage in Balance.FATIGUE_BELOW.size():
+		GameState.run["satiety"] = float(Balance.FATIGUE_BELOW[stage]) - 1.0
+		check(DayEffects.fatigue() == stage + 1, "tiredness stage %d" % (stage + 1))
+		check(is_equal_approx(DayEffects.speed_mult(), Balance.TIRED_SPEED[stage + 1]),
+			"speed of stage %d" % (stage + 1))
+	check(DayEffects.time_mult() > 1.0 and DayEffects.work_mult() > 1.0 and DayEffects.deadline_mult() > 1.0,
+		"starving costs nothing")
+	check(GameState.add_rep(100) < roundi(100 * GameState.rep_multiplier()), "a tired hero earns as much")
+	# a day takes its toll, food brings it back
+	GameState.run["satiety"] = 80.0
+	DayEffects.drain(1.0, 2)
+	check(is_equal_approx(DayEffects.satiety(), 80.0 - DayEffects.day_drain(2)), "the drain of a day")
+	check(DayEffects.eat("good") > 0 and DayEffects.satiety() <= Balance.SATIETY_MAX, "a meal")
+	GameState.run["satiety"] = 10.0
+	check(DayEffects.drink_water() and not DayEffects.drink_water(), "water is free once")
+	var money: int = GameState.run["money"]
+	for i in Balance.SNACKS_PER_DAY:
+		check(DayEffects.buy_snack(), "snack %d" % i)
+	check(not DayEffects.buy_snack(), "no limit of snacks")
+	check(GameState.run["money"] == money - Balance.SNACKS_PER_DAY * DayEffects.snack_price(), "snack price")
+	check(DayEffects.buy_dinner() and not DayEffects.buy_dinner(), "one dinner an evening")
+	GameState.run["satiety"] = 20.0
 	GameState.start_new_day()
-	check(DayEffects.fatigue() == 1 and not DayEffects.fed(), "dinner takes one step")
-	DayEffects.lunch_eaten()
+	check(is_equal_approx(DayEffects.satiety(), 20.0 + Balance.SATIETY_NIGHT), "the night")
+	check(DayEffects.snacks_left() == Balance.SNACKS_PER_DAY and not GameState.run["water"]
+		and not GameState.run["dinner"], "the limits of a day stay")
+	GameState.run["satiety"] = Balance.SATIETY_MAX
 	GameState.start_new_day()
-	check(DayEffects.fatigue() == 0 and not DayEffects.fed(), "lunch ends the tiredness")
-	DayEffects.lunch_missed()
-	DayEffects.buy_dinner()
-	GameState.start_new_day()
-	check(DayEffects.fatigue() == 0 and not DayEffects.fed(), "one day without lunch and a dinner")
-	DayEffects.lunch_eaten()
-	DayEffects.buy_dinner()
-	GameState.start_new_day()
-	check(DayEffects.fed() and is_equal_approx(DayEffects.speed_mult(), Balance.DINNER_SPEED), "fed bonus")
-	GameState.start_new_day()
-	check(DayEffects.speed_mult() == 1.0 and DayEffects.fatigue() == 0, "a floor without lunch")
+	check(DayEffects.satiety() == Balance.SATIETY_MORNING_MAX, "the morning is too full")
+	var base := DayEffects.day_drain(2)
+	GameState.run["difficulty"] = "shark"
+	check(DayEffects.day_drain(2) > base, "a harder difficulty is not hungrier")
 
 
 func _saves() -> void:
@@ -177,17 +195,19 @@ func _saves() -> void:
 	check(GameState.run["meds_bought"] == ["vitamins"], "bought medicine lost")
 	# a save of the version before: none of the new keys
 	var old: Dictionary = GameState.fresh_run("Old")
-	for key in ["meds_bought", "meds", "med_gap", "dinner", "lunch_today", "hunger", "fatigue", "fed",
+	for key in ["meds_bought", "meds", "med_gap", "dinner", "lunch_today", "satiety", "snacks", "water",
 			"warning_news"]:
 		old.erase(key)
 	var file := FileAccess.open(SaveManager.path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(old))
 	file.close()
-	check(SaveManager.load_run() and DayEffects.speed_mult() == 1.0 and GameState.run["meds"] == {}, "old save")
+	check(SaveManager.load_run() and DayEffects.speed_mult() == 1.0 and GameState.run["meds"] == {}
+		and DayEffects.satiety() == Balance.SATIETY_START, "old save")
 	var broken := GameState.repaired({"name": "x", "meds": {"poison": 3, "sedative": "a", "vitamins": 99},
-		"meds_bought": [1, "vitamins", "vitamins"], "fatigue": 9, "lunch_today": "maybe"})
+		"meds_bought": [1, "vitamins", "vitamins"], "satiety": 999, "snacks": -3, "lunch_today": "maybe"})
 	check(broken["meds"] == {"vitamins": Balance.MED_BOOST} and broken["meds_bought"] == ["vitamins"]
-		and broken["fatigue"] == 2 and broken["lunch_today"] == "", "broken fields")
+		and broken["satiety"] == Balance.SATIETY_MAX and broken["snacks"] == 0 and broken["lunch_today"] == "",
+		"broken fields")
 
 
 func _office() -> void:
@@ -197,7 +217,7 @@ func _office() -> void:
 		GameState.run["watch"] = "watch_digital"
 		GameState.run["watches"] = ["watch_digital"]
 		GameState.run["meds"] = {"sedative": 1.5, "energizer": 1.0, "vitamins": 1.0}
-		GameState.run["fatigue"] = 2 if level == 1 else 1
+		GameState.run["satiety"] = 20.0 if level == 1 else 40.0
 		var office: Node = load("res://scenes/office.tscn").instantiate()
 		add_child(office)
 		await _frames(5)
@@ -253,7 +273,7 @@ func _office() -> void:
 	office.end_day()
 	await _frames(60)
 	check(GameState.level() == 1 and not office.fired, "office: no demotion at the end of the day")
-	check(DayEffects.hunger_after_today() == 1, "office: the missed lunch is not remembered")
+	check(GameState.run["lunch_today"] == DayEffects.MISSED, "office: the missed lunch is not remembered")
 	await _shot("end_summary")
 	office.queue_free()
 	GameState.warning_roll = -1.0

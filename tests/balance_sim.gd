@@ -356,18 +356,38 @@ func _evening() -> void:
 			Suspicion.plan(wanted.back())
 
 
-## Dinner takes the tiredness of a missed lunch away; medicines are bought when money allows.
+## Dinner is eaten when the next morning would be hungry; medicines when money allows.
 func _evening_food() -> void:
 	var spare := int(GameState.run["money"]) - _reserve()
-	if GameState.unlocked("food") and (DayEffects.fatigue_tomorrow(false) > 0 and spare >= Balance.DINNER_COST \
-			or style["extras"] and spare >= Balance.DINNER_COST * 10):
+	var price := DayEffects.dinner_price()
+	if GameState.unlocked("food") and (DayEffects.morning_satiety() < 75.0 and spare >= price \
+			or style["extras"] and spare >= price * 10):
 		DayEffects.buy_dinner()
 	if not style["extras"] or not GameState.unlocked("pharmacy"):
 		return
 	for id in ["energizer", "vitamins", "sedative"]:
 		spare = int(GameState.run["money"]) - _reserve()
-		if spare >= int(Balance.MED_PRICES[id]) * 8 and randf() < 0.35:
+		if spare >= DayEffects.med_price(id) * 8 and randf() < 0.35:
 			DayEffects.buy_med(id)
+
+
+## A hungry hero walks to the kitchen corner: a snack if there is money, else the free water.
+func _bite() -> bool:
+	if DayEffects.satiety() >= float(Balance.FATIGUE_BELOW[0]):
+		return false
+	var snack := DayEffects.snacks_left() > 0 and GameState.can_pay(DayEffects.snack_price())
+	if not snack and bool(GameState.run.get("water", false)):
+		return false
+	var corner := _object_cell("cooler" if not map.cells_of("cooler").is_empty() else "coffee")
+	if corner == Vector2i.ZERO:
+		return false
+	_walk_to(corner)
+	if snack:
+		DayEffects.buy_snack()
+	else:
+		DayEffects.drink_water()
+	_pass_time(float(skill["react"]))
+	return true
 
 
 ## The own office: a station now and then, a larger room when the money is far to spare.
@@ -441,6 +461,8 @@ func day(at_level: int) -> Dictionary:
 			_debt = 0.0
 			_pass_time(owed)
 			continue
+		if _bite():
+			continue
 		var choice := _choose()
 		# lunch is next when its time has come, or when one more piece of work would miss it
 		if lunch.applies() and goes_to_lunch and not went and elapsed >= opens 				and (elapsed >= goes_at or elapsed + _action_seconds(choice) > _seconds_of(Balance.LUNCH_END) - 4.0):
@@ -486,12 +508,12 @@ func _action_seconds(choice: Dictionary) -> float:
 func _eat() -> void:
 	var spare := int(GameState.run["money"]) - _reserve()
 	var meal := "tea"
-	var good: int = Balance.LUNCH_GOOD_COST
+	var good := Lunch.cost("good")
 	if style["meal"] == "glutton" and Wardrobe.has_watch() and GameState.can_pay(good):
 		meal = "good"
 	elif style["meal"] == "good" and Wardrobe.has_watch() and spare >= good:
 		meal = "good"
-	elif style["meal"] != "tea" and GameState.can_pay(Balance.LUNCH_CHEAP_COST):
+	elif style["meal"] != "tea" and GameState.can_pay(Lunch.cost("cheap")):
 		meal = "cheap"
 	lunch.eat(meal, _clock())
 	if not lunch.eaten:
@@ -518,6 +540,7 @@ func _pass_time(seconds: float) -> void:
 		seconds -= delta
 		delta *= DayEffects.time_mult()
 		elapsed += delta
+		DayEffects.drain(delta / Balance.DAY_SECONDS, level)
 		manager.update(delta)
 		if not _carried.is_empty() and elapsed >= _carried_due:
 			var parcel := _carried

@@ -25,7 +25,9 @@ const SLOT_TOP := 253.0     # messages, hints and the note about the lock stand 
 const PANEL_X := 483.0
 const PANEL_WIDTH := 154.0
 const REP_POS := Vector2(27, 1)
-const MONEY_POS := Vector2(242, 6)
+const MONEY_POS := Vector2(242, 1)
+const FOOD_BAR := Rect2(243, 15, 54, 5)
+const FED := Color("9be36d")
 const WATCH_AREA := Rect2(302, 1, 96, 22)
 
 var office: Node
@@ -51,6 +53,7 @@ var _prompt_plate: Node2D
 var _floor_label: Label      # gives its line of the name plate to the effects of the day
 var _effects: Array = []     # what is active today, see day_effects.gd
 var _note_due := false       # the effects are still to be spelled out in a message
+var _stage := 0               # tiredness as it was last announced
 
 
 func setup(owner_office: Node) -> void:
@@ -68,6 +71,7 @@ func setup(owner_office: Node) -> void:
 	_effects = DayEffects.active()
 	_floor_label.visible = _effects.is_empty()
 	_note_due = not _effects.is_empty()
+	_stage = DayEffects.fatigue()
 	rep_label = UI.label(self, "", REP_POS, Vector2(0, 0), 11)
 	next_label = UI.label(self, "", Vector2(60, 1), Vector2(0, 0), 11, UITheme.DIM)
 	money_label = UI.label(self, "", MONEY_POS, Vector2(0, 0), 11, MONEY)
@@ -151,7 +155,8 @@ func toast(text: String, good: bool = true) -> void:
 func _real() -> Dictionary:
 	return {"rep": float(GameState.run["rep"]), "money": float(GameState.run["money"]),
 		"progress": GameState.progress(), "day": 1.0 - office.day_part(),
-		"suspicion": float(GameState.run["suspicion"]) / Balance.SUSPICION_MAX}
+		"suspicion": float(GameState.run["suspicion"]) / Balance.SUSPICION_MAX,
+		"satiety": DayEffects.satiety() / Balance.SATIETY_MAX}
 
 
 func _blink() -> bool:
@@ -168,6 +173,7 @@ func _process(delta: float) -> void:
 		toast(Texts.t("hud.effects_note", {"list": ", ".join(names)}),
 			_effects.all(func(item): return item["good"]))
 		toast_time += 2.0
+	_watch_hunger()
 	var real := _real()
 	var glide := 1.0 - exp(-delta * 7.0)
 	for key in real:
@@ -193,6 +199,19 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _prompt_plate:
 		_prompt_plate.queue_redraw()
+
+
+## The tags follow the hunger of the moment; a new stage of it is said out loud.
+func _watch_hunger() -> void:
+	var now := DayEffects.active()
+	if now != _effects:
+		_effects = now
+		_floor_label.visible = _effects.is_empty()
+	var stage := DayEffects.fatigue()
+	if stage > _stage:
+		toast(str(Texts.raw("hud.hunger")[stage - 1]), false)
+		Sound.play("fail")
+	_stage = stage
 
 
 func _update_reputation() -> void:
@@ -284,6 +303,16 @@ func _float_change(key: String, change: float) -> void:
 				UITheme.BAD if up else MONEY)
 
 
+## How full the hero is: green, then orange, then blinking red.
+func _draw_satiety() -> void:
+	var stage := DayEffects.fatigue()
+	var color := FED if stage == 0 else UITheme.WARN if stage == 1 else UITheme.BAD
+	if stage >= 2 and _blink():
+		color = Color.WHITE
+	Icons.draw(self, "fork", Vector2(231, 13), color)
+	UITheme.bar(self, FOOD_BAR, shown["satiety"], color, 6)
+
+
 ## A gain makes the number jump, a loss makes it tremble.
 func _hop(key: String) -> Vector2:
 	if not Effects.on("ui_animations") or not flash.has(key) or flash[key][0] <= 0.5:
@@ -334,7 +363,8 @@ func _draw() -> void:
 		UITheme.plate(self, Rect2(at - Vector2(2, 1), Vector2(13, 12)),
 			UITheme.WARN if capped else Color("6a6680"))
 		Icons.draw(self, "lock", at, (Color.WHITE if _blink() else UITheme.WARN) if capped else Color("8d89a4"), 1, false)
-	Icons.draw(self, "coin", Vector2(231, 7) + _hop("money"), MONEY)
+	Icons.draw(self, "coin", Vector2(231, 2) + _hop("money"), MONEY)
+	_draw_satiety()
 	# the watch, or a plain gauge of the day without one
 	WatchFace.draw(self, WATCH_AREA, Wardrobe.equipped("watch"), office.clock(), shown["day"])
 	if shown["day"] < DAY_WARNING and _blink():

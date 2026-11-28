@@ -87,7 +87,7 @@ func eat(meal: String, minutes: int) -> int:
 		return 0
 	eaten = true
 	bonus_open = true
-	DayEffects.lunch_eaten()
+	DayEffects.lunch_eaten(meal)
 	GameState.count("lunches")
 	GameState.add_suspicion(Balance.LUNCH_SUSPICION)
 	return GameState.add_rep(worth(meal))

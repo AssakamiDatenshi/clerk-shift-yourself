@@ -24,6 +24,7 @@ const Thieves := preload("res://scripts/thieves.gd")
 const Canteen := preload("res://scripts/canteen.gd")
 const LunchQueue := preload("res://scripts/lunch_queue.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
+const Snack := preload("res://scripts/snack.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const CabinetOffice := preload("res://scripts/cabinet_office.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
@@ -31,11 +32,12 @@ const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
 	"copier": "prompt_copier", "phone": "prompt_phone", "printer": "prompt_printer", "coffee": "prompt_coffee",
-	"stamp_desk": "prompt_stamp", "cabinet_door": "prompt_desk"}
+	"stamp_desk": "prompt_stamp", "cabinet_door": "prompt_desk", "cooler": "prompt_snack"}
 # things that only matter with a task: without one a colleague nearby comes first
 const WORK_OBJECTS := ["shelf", "sort_table", "my_desk", "meeting_table", "copier", "phone", "printer", "coffee",
-	"stamp_desk"]
+	"stamp_desk", "cooler"]
 const IDLE_OBJECT_PENALTY := 40.0
+const SNACK_OBJECTS := ["cooler", "coffee"]   # something to eat when no task waits there
 const RING_EVERY := 2.5   # seconds between the rings of a call nobody answers
 
 var level := 0
@@ -210,6 +212,7 @@ func _process(delta: float) -> void:
 
 func advance_time(delta: float) -> void:
 	elapsed += delta
+	DayEffects.drain(delta / Balance.DAY_SECONDS, level)
 	tasks.update(delta)
 	thieves.update(delta)
 	lunch.update(clock())
@@ -391,6 +394,8 @@ func nearest() -> Dictionary:
 		if score < best_score:
 			best_score = score
 			best = {"kind": "object", "object": object, "label": Texts.t("office." + OBJECT_PROMPTS[object])}
+			if object in SNACK_OBJECTS and not tasks.object_wanted(object):
+				best["label"] = Texts.t("office.prompt_snack")
 			if object == "cabinet_door" or object == "my_desk" and not tasks.object_wanted(object):
 				best["label"] = Texts.t("cabinet.prompt")
 			if object == "cafeteria" and lunch_queue.can_join():
@@ -451,6 +456,9 @@ func use_object(object: String) -> void:
 		_canteen()
 		return
 	var task := tasks.task_for_object(object)
+	if task.is_empty() and object in SNACK_OBJECTS:
+		modal = Snack.open(self)   # no work waiting there: a bite and a drink
+		return
 	if task.is_empty() and object in ["my_desk", "cabinet_door"]:
 		cabinet.open_menu()   # no work waiting: the office itself (or the rent at its door)
 		return

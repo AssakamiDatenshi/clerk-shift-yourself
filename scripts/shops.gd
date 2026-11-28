@@ -122,32 +122,29 @@ static func _buy_med(street: Node, id: String) -> void:
 		street.modal = _pharmacy(street)
 
 
-## Dinner: says what tomorrow will be like with it and without.
+## Dinner: says what the hero will wake up with, with it and without.
 static func _food(street: Node) -> Control:
 	var price := DayEffects.dinner_price()
-	var body := "\n".join([Texts.t("shops.food_text", {"n": price}),
-		Texts.t("shops.food_without", {"s": _tomorrow(false)}),
-		Texts.t("shops.food_with", {"s": _tomorrow(true)})])
+	var body := "\n".join([Texts.t("food.diner_text", {"n": price, "s": int(Balance.FOOD["dinner"]),
+			"v": roundi(DayEffects.satiety())}),
+		Texts.t("food.diner_without", {"s": _morning(false)}),
+		Texts.t("food.diner_with", {"s": _morning(true)})])
 	return _show(street, "food", Texts.t("shops.food_title"), body, [
 		{"text": Texts.t("shops.food_yes", {"n": price}), "enabled": GameState.can_pay(price), "call": func():
 			street.modal = Confirm.buy(street, Texts.t("cabinet.items.dinner"), price, func():
 					if DayEffects.buy_dinner():
 						street.mark_visited("food")
 						Sound.play("done")
-						street.show_toast(Texts.t("shops.food_done")),
+						street.show_toast(Texts.t("food.diner_done")),
 				_reopen.bind(street, "food"))},
 		_back()], func(ci: CanvasItem, area: Rect2, _selected: int, time: float):
 			ShopArt.diner(ci, area, time, Texts.t("street.places.food")))
 
 
-static func _tomorrow(with_dinner: bool) -> String:
-	var tired := DayEffects.fatigue_tomorrow(with_dinner)
-	if tired > 0:
-		return Texts.t("shops.food_state.tired%d" % tired,
-			{"p": roundi((1.0 - float(Balance.TIRED_SPEED[tired])) * 100.0)})
-	if DayEffects.fed_tomorrow(with_dinner):
-		return Texts.t("shops.food_state.fed", {"p": roundi((Balance.DINNER_SPEED - 1.0) * 100.0)})
-	return Texts.t("shops.food_state.ok")
+## "satiety 70, hungry": tomorrow morning in words.
+static func _morning(with_dinner: bool) -> String:
+	var value := DayEffects.morning_satiety(with_dinner)
+	return Texts.t("food.state.%d" % DayEffects.fatigue_at(value), {"v": roundi(value)})
 
 
 ## The picture shows the card as it would be after the highlighted purchase.

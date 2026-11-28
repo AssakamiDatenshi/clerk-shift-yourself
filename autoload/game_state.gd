@@ -84,7 +84,7 @@ func fresh_run(hero_name: String) -> Dictionary:
 		"warning_news": "",                    # "demoted" or "reset": the next morning tells
 		# food, medicine and hunger (scripts/day_effects.gd): bought this evening, active today
 		"meds_bought": [], "meds": {}, "med_gap": 0, "dinner": false, "lunch_today": "",
-		"hunger": 0, "fatigue": 0, "fed": false,
+		"satiety": Balance.SATIETY_START, "snacks": 0, "water": false,
 		"cabinet": Cabinet.fresh(),            # the hero's office: see scripts/cabinet.gd
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
@@ -179,6 +179,8 @@ func _filled(base: Dictionary, saved: Dictionary) -> Dictionary:
 		var value: Variant = result.get(key)
 		if wanted is int:
 			result[key] = int(value) if value is int or value is float else wanted
+		elif wanted is float:
+			result[key] = float(value) if value is int or value is float else wanted
 		elif typeof(value) != typeof(wanted):
 			result[key] = wanted
 		elif wanted is Dictionary and not wanted.is_empty():
@@ -218,7 +220,7 @@ func rep_multiplier() -> float:
 ## Returns the reputation really added.
 func add_rep(amount: int) -> int:
 	if amount > 0:
-		amount = roundi(amount * rep_multiplier())
+		amount = roundi(amount * rep_multiplier() * DayEffects.rep_mult())
 	var before: int = run["rep"]
 	var after := maxi(0, before + amount)
 	if amount > 0 and not Wardrobe.missing().is_empty():

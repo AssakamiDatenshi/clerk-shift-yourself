@@ -12,7 +12,7 @@
     "closed": "Not open yet. Lunch is from {a} to {b}. Be on time.",
     "late": "The canteen is closed: lunch was from {a} to {b}. Being late costs reputation.",
     "open": "You are on time. Reputation: good +{good}, simple +{cheap}, tea +{tea}. Missing it: {miss}.",
-    "good": "A good lunch — ${n} (needs a watch)",
+    "good": "A good lunch — ${n}, satiety +{s} (needs a watch)",
     "result": "Lunch with colleagues, on time: reputation {rep}, suspicion {susp}.",
     "open_now": "Lunch! The canteen is open until {t}.",
     "last_call": "Lunch is ending: be there by {t}."

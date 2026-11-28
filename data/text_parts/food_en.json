@@ -1,0 +1,31 @@
+{
+  "hud": {
+    "satiety": "Food",
+    "hunger": [
+      "You are hungry. Grab a bite at the cooler or go to lunch.",
+      "Hardly any strength left. Eat something!",
+      "Starving! The day slips away until you eat."
+    ]
+  },
+  "office": {
+    "prompt_snack": "have a bite"
+  },
+  "food": {
+    "corner_title": "Kitchen corner",
+    "corner_text": "Satiety {v} of {max}. Snacks left today: {n}.",
+    "snack": "A snack, ${n}: satiety +{s}",
+    "water": "A glass of water: satiety +{s}",
+    "water_done": "You have had your water",
+    "eaten": "That helps. Satiety {v}.",
+    "diner_text": "A hot dinner for ${n}: satiety +{s}. You have {v} now.",
+    "diner_without": "Tomorrow morning without dinner: {s}.",
+    "diner_with": "Tomorrow morning with dinner: {s}.",
+    "diner_done": "A good dinner. The morning will be easier.",
+    "state": {
+      "0": "satiety {v}, fresh",
+      "1": "satiety {v}, hungry",
+      "2": "satiety {v}, worn out",
+      "3": "satiety {v}, starving"
+    }
+  }
+}

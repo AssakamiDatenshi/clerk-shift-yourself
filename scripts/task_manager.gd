@@ -58,7 +58,7 @@ func update(delta: float) -> void:
 		_run_copier(task, delta)
 		if task.get("with_assistant", false):
 			continue  # delivered by the assistant, the deadline is already met
-		task["time_left"] -= delta
+		task["time_left"] -= delta * DayEffects.deadline_mult()
 		if task["time_left"] <= 0.0:
 			_fail(task)
 

@@ -30,12 +30,12 @@ static func open(office: Node) -> Control:
 static func menu(office: Node) -> Control:
 	var queue: RefCounted = office.lunch_queue
 	var options: Array = [
-		{"text": Texts.t("lunch.good", {"n": Lunch.cost("good")}),
+		{"text": Texts.t("lunch.good", {"n": Lunch.cost("good"), "s": int(Balance.FOOD["good"])}),
 			"enabled": Wardrobe.has_watch() and GameState.can_pay(Lunch.cost("good")),
 			"call": queue.choose.bind("good")},
-		{"text": Texts.t("lunch.cheap", {"n": Lunch.cost("cheap")}),
+		{"text": Texts.t("lunch.cheap", {"n": Lunch.cost("cheap"), "s": int(Balance.FOOD["cheap"])}),
 			"enabled": GameState.can_pay(Lunch.cost("cheap")), "call": queue.choose.bind("cheap")},
-		{"text": Texts.t("lunch.tea"), "call": queue.choose.bind("tea")},
+		{"text": Texts.t("lunch.tea", {"s": int(Balance.FOOD["tea"])}), "call": queue.choose.bind("tea")},
 		{"text": Texts.t("lunch.leave"), "call": queue.leave}]
 	var body := Texts.t("lunch.open", {"good": _shown("good"), "cheap": _shown("cheap"), "tea": _shown("tea"),
 		"miss": Balance.LUNCH_MISS_REP})
