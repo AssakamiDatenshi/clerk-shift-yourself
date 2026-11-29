@@ -85,6 +85,101 @@ func _run() -> void:
 	await _check_day_end()
 	await _check_fates()
 	await _check_settings()
+	await _check_hints()
+
+
+## The lines for a new player: the thief, a short quota, the lock of the reputation and the
+## evening street; "Show the hints again" of the settings brings all of them back.
+func _check_hints() -> void:
+	var hints_script: GDScript = load("res://scripts/feedback_hints.gd")
+	var thieves: GDScript = load("res://scripts/thieves.gd")
+	hints_script.forget_all()
+	GameState.new_run("Test")
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	office.process_mode = Node.PROCESS_MODE_DISABLED   # only the questions below move it
+	var hints: Control = office.hud.hints
+	var crew: Array = office.thieves.crew
+	office.thieves.crew = []
+	check(hints._wanted() == "move", "hints: the first line is not about walking")
+	# the day runs out with the quota not met
+	office.elapsed = Balance.DAY_SECONDS * (1.0 - hints.QUOTA_LEFT + 0.05)
+	check(hints._wanted() == "quota_short", "hints: nothing about a short quota")
+	check(hints.text_of("quota_short").contains(str(office.quota())), "hints: the tasks left are not named")
+	office.tasks.done = office.quota()
+	check(hints._wanted() != "quota_short", "hints: short quota although it is met")
+	hints.current = "quota_short"
+	hints._watch()
+	check(hints.learned.has("quota_short"), "hints: a met quota does not close its line")
+	office.tasks.done = 0
+	office.elapsed = 0.0
+	# the reputation at its ceiling: what to buy and under which sign
+	GameState.run["rep"] = Wardrobe.rep_cap()
+	check(hints._wanted() == "lock", "hints: nothing about the lock")
+	check(hints.text_of("lock").contains(Texts.t("street.places.watch")), "hints: the watch shop is not named")
+	hints.current = "lock"
+	hints.shown_for = hints.REMINDER
+	hints._watch()
+	check(hints.learned.has("lock") and hints_script.memory().has("lock"), "hints: the lock line stays")
+	GameState.run["level"] = 1
+	GameState.run["watch"] = "watch_digital"
+	GameState.run["rep"] = Wardrobe.rep_cap()
+	check(hints.text_of("lock").contains(Texts.t("street.places.atelier")), "hints: the tailor is not named")
+	GameState.run["level"] = 0
+	GameState.run["rep"] = 0
+	hints.current = ""
+	# a thief: first of all, and learned by catching one with the action key
+	office.thieves.crew = crew
+	var thief: Dictionary = crew[0]
+	thief["phase"] = thieves.APPROACH
+	check(hints._wanted() == "thief", "hints: nothing about the thief")
+	thief["phase"] = thieves.STEAL
+	office.player.pos = thief["who"].pos
+	var press := InputEventKey.new()
+	press.keycode = KEY_E
+	press.physical_keycode = KEY_E
+	press.pressed = true
+	hints._input(press)
+	check(hints.learned.has("thief") and hints._wanted() != "thief", "hints: catching a thief teaches nothing")
+	# forgotten: in the running office, in the file and for the rest of the game
+	var window: Control = load("res://scripts/settings_menu.gd").open(office, func(): pass)
+	var menu := choice_menu(window)
+	var line := -1
+	for i in menu.options.size():
+		if menu.options[i]["text"] == Texts.t("settings.hints_reset"):
+			line = i
+	check(line >= 0, "hints: no line to show them again")
+	if line >= 0:
+		menu.index = line
+		menu.choose()
+		await frames(2)
+	check(hints.learned.is_empty() and Config.get_value("hints_done") == [] \
+		and hints_script.memory().is_empty(), "hints: not forgotten")
+	check(choice_menu(office.modal).options.any(func(option):
+		return option["text"] == Texts.t("settings.hints_fresh")), "hints: the line does not answer")
+	office.queue_free()
+	await frames(2)
+	# the street says its rule until the hero has been home once
+	var street: Node = load("res://scenes/night_street.tscn").instantiate()
+	add_child(street)
+	await frames(3)
+	check(street.guide.visible and street.guide.text == Texts.t("hints.street"), "hints: no line on the street")
+	street.show_toast("x")
+	await frames(2)
+	check(not street.guide.visible, "hints: the line covers a message")
+	street.toast_time = 0.0
+	GameState.leaving = true   # the screen must not change under the check
+	street.go_home()
+	GameState.leaving = false
+	await frames(2)
+	check(hints_script.memory().has("street") and not street.guide.visible, "hints: the street line stays")
+	hints_script.forget_all()
+	await frames(2)
+	check(street.guide.visible, "hints: the street line does not come back")
+	street.queue_free()
+	await frames(2)
+	SaveManager.delete_run()
 
 
 func _check_scripts() -> void:
@@ -646,7 +741,7 @@ func _check_firing() -> void:
 		check(GameState.run["rep"] == rep, "firing: a cheat key still works")
 		office._pause_menu()
 		var menu := choice_menu(office.modal)
-		check(menu.options.size() == 4, "firing: no end-of-day option in the pause menu")
+		check(menu.options.size() == 5, "firing: no end-of-day option in the pause menu")
 		menu.index = 1
 		menu.choose()
 		await frames(2)
@@ -998,7 +1093,7 @@ func _check_settings() -> void:
 		menu.choose()
 		await frames(2)
 		var window: Node = screen.modal
-		check(choice_menu(window).options.size() == 7, "settings: options in " + scene_name)
+		check(choice_menu(window).options.size() == 8, "settings: options in " + scene_name)
 		await _escape()
 		check(not is_instance_valid(window), "settings: Esc does not close in " + scene_name)
 		var windows := screen.find_children("*", "VBoxContainer", true, false).filter(
@@ -1011,7 +1106,7 @@ func _check_settings() -> void:
 	var holder := Node.new()
 	add_child(holder)
 	var window: Control = settings.open(holder, Callable(), true)
-	check(choice_menu(window).options.size() == 8, "settings: main menu options")
+	check(choice_menu(window).options.size() == 9, "settings: main menu options")
 	var heard: Array = []
 	var listen := func(key: String): heard.append(Config.get_value(key))
 	Config.changed.connect(listen)

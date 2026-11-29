@@ -36,7 +36,14 @@
     "kind_suit": "suit",
     "kind_watch": "watch",
     "top_bar": "need: {list}",
-    "panel": "Reputation is capped. Buy:"
+    "panel": "Capped! Buy outside:"
+  },
+  "menu": {
+    "help": "How to play"
+  },
+  "help": {
+    "title": "How to play",
+    "text": "Move: WASD or arrows. Action: E, Space or Enter.\nPause: Esc. Sound: M. Assistant (from manager): Q.\n\n• Take tasks from colleagues marked \"!\" and finish them in time.\n• Miss the daily quota: a warning, and an intern is not paid.\n• Warning number {max} means a demotion, or even dismissal.\n• Reputation earns promotions. You need a watch, later a suit and\n   business cards: the street sells them in the evening.\n• A blinking red \"!\" is a thief. Press E close by while the bar fills.\n• From clerk on there is lunch: be at the canteen {a} to {b}.\n• Hunger slows your work: the water cooler has snacks and water.\n• One thing at each place per evening. Going home ends the day."
   },
   "hints": {
     "file": "File the papers in the archive",
@@ -46,11 +53,17 @@
     "paper": "Load paper into the printer",
     "jam": "Clear the printer jam",
     "stamp": "Stamp the papers at the desk",
-    "contract": "Sign the contract in the meeting room"
+    "contract": "Sign the contract in the meeting room",
+    "thief": "Red \"!\" is a thief. Get close, press E while they dig",
+    "quota_short": "The day is ending: {n} short of the quota",
+    "lock": "Reputation is locked. Tonight buy a {item} at \"{place}\"",
+    "street": "One thing at each place per evening. Going home ends the day"
   },
   "settings": {
     "debug_on": "Debug panel: on (F12)",
-    "debug_off": "Debug panel: off"
+    "debug_off": "Debug panel: off",
+    "hints_reset": "Show the hints again",
+    "hints_fresh": "Hints: all will be shown"
   },
   "office": {
     "pause_resume": "Continue",

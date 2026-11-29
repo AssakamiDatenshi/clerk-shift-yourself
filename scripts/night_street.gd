@@ -7,6 +7,7 @@ const Shops := preload("res://scripts/shops.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const StreetView := preload("res://scripts/street_view.gd")
 const Map := preload("res://scripts/street_map.gd")
+const Hints := preload("res://scripts/feedback_hints.gd")
 
 const WIDTH := Map.WIDTH
 const REACH := Map.REACH
@@ -25,6 +26,8 @@ var money: Label
 var toast: Label
 var toast_plate: ColorRect
 var toast_time := 0.0
+var guide: Label            # the rule of the evening, until the hero has been home once
+var _guide_due := false
 var view := StreetView.new()
 var ui := CanvasLayer.new()
 var shade: ColorRect     # the screen goes dark
@@ -45,6 +48,11 @@ func _ready() -> void:
 	prompt = UI.label(ui, "", Vector2(130, 6), Vector2(380, 14), 11, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast_plate = UI.rect(ui, Vector2(0, Map.TOP + 3), Vector2(640, 18), Color(0.04, 0.02, 0.1, 0.85))
 	toast = UI.label(ui, "", Vector2(0, Map.TOP + 6), Vector2(640, 14), 11, Color("9dffb0"), HORIZONTAL_ALIGNMENT_CENTER)
+	# the line for a new player stands where the messages appear and gives way to them
+	guide = UI.label(ui, Texts.t("hints.street"), toast.position, toast.size, 11, UI.ACCENT,
+		HORIZONTAL_ALIGNMENT_CENTER)
+	_guide_due = not Hints.memory().has("street")
+	Config.changed.connect(_on_setting)
 	Sound.ambience("street")
 	_refresh()
 
@@ -72,6 +80,7 @@ func fade() -> void:
 
 
 func go_home() -> void:
+	Hints.remember("street")
 	GameState.start_new_day()
 	SaveManager.save_run()
 	GameState.go("morning")
@@ -128,8 +137,14 @@ func _refresh() -> void:
 		prompt.text = Texts.t("office.prompt", {"what": Texts.t("street.places." + place)})
 	hint.visible = prompt.text.is_empty()
 	toast.visible = toast_time > 0.0
-	toast_plate.visible = toast.visible
+	guide.visible = _guide_due and not toast.visible
+	toast_plate.visible = toast.visible or guide.visible
 	shade.color.a = clampf(dim, 0.0, 1.0)
+
+
+func _on_setting(key: String) -> void:
+	if key == Hints.MEMORY:
+		_guide_due = not Hints.memory().has("street")
 
 
 func nearby() -> String:

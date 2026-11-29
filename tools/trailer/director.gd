@@ -341,6 +341,7 @@ func _commute(level: int) -> void:
 
 func _enter_street(level: int, from: float) -> Node:
 	_stage_run(level)
+	load("res://scripts/feedback_hints.gd").remember("street")   # no lines for a new player
 	var street := await _goto("night_street")
 	street.pos = Vector2(from, Reach.START.y)
 	await _wait(1.0)

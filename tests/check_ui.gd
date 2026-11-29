@@ -5,6 +5,10 @@ extends Node
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
 
+const HINTS := ["move", "action", "pause", "find_task", "follow_arrow", "deliver", "object", "sort", "report",
+	"meeting", "lunch", "assistant", "quota_met", "deadline", "full_hands", "file", "copier", "phone", "coffee",
+	"paper", "jam", "stamp", "contract", "thief", "quota_short", "lock"]
+
 var files := ["user://agent_ui_stats.json", "user://agent_ui_run.json", "user://agent_ui_settings.json"]
 
 
@@ -119,12 +123,53 @@ func _shot(kind: String, level: int) -> Image:
 			scene = await _office(level, 1)
 			await _wait(0.3)
 			scene.hud.toast_time = 0.0
+			scene.hud._note_due = false
 			scene.hud.hints.learned = {}
-			for key in ["move", "action", "pause", "find_task", "follow_arrow", "deliver", "object", "sort",
-					"report", "meeting", "lunch", "assistant", "quota_met", "deadline", "full_hands", "file", "copier",
-					"phone", "coffee", "paper", "jam", "stamp", "contract"]:
+			for key in HINTS:
 				scene.hud.hints.learned[key] = true
 			await _wait(1.2)
+		"hint_thief", "hint_quota", "hint_lock":  # the one line that is not yet done
+			var wanted := kind.trim_prefix("hint_")
+			wanted = "quota_short" if wanted == "quota" else wanted
+			if wanted == "lock":
+				GameState.run["rep"] = GameState.threshold(level + 1) - 1
+			scene = await _office(level, 1)
+			for key in HINTS:
+				if key != wanted:
+					scene.hud.hints.learned[key] = true
+				else:
+					scene.hud.hints.learned.erase(key)
+			if wanted == "quota_short":
+				scene.elapsed = Balance.DAY_SECONDS * 0.76
+			if wanted == "thief":
+				scene.thieves.crew[0]["phase"] = "approach"
+				scene.thieves.crew[0]["goal"] = scene.player.pos
+			else:
+				scene.thieves.crew = []
+			await _wait(0.4)
+			scene.hud.toast_time = 0.0
+			scene.hud._note_due = false
+			await _wait(1.2)
+		"alarm":  # a theft starts: the message names the key
+			scene = await _office(level, 1)
+			await _wait(0.3)
+			scene.hud._note_due = false
+			scene.hud.toast(Texts.t("thief.alarm_credit"), false)
+			await _wait(0.6)
+		"hint_street":
+			scene = _open("night_street")
+			await _wait(1.0)
+		"help_menu":
+			GameState.run = {}
+			scene = _open("menu")
+			await _wait(0.3)
+			load("res://scripts/help_window.gd").open(scene)
+			await _wait(1.0)
+		"help_office":
+			scene = await _office(level, 1)
+			await _wait(0.2)
+			load("res://scripts/help_window.gd").open(scene, scene._pause_menu)
+			await _wait(0.6)
 		"leave":  # a task done and one failed
 			scene = await _office(level, 3)
 			await _wait(0.5)

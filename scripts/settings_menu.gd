@@ -2,6 +2,7 @@ extends RefCounted
 ## The "Settings" window of the main menu and the pause menus.
 
 const Dialog := preload("res://scripts/dialog.gd")
+const Hints := preload("res://scripts/feedback_hints.gd")
 
 
 ## owner: the node that shows the window; if it has a "modal" variable (office, street) the
@@ -19,6 +20,8 @@ static func open(owner: Node, back: Callable, with_language: bool = false, selec
 			func(): Config.set_value("blood", not Config.get_value("blood"))],
 		[Texts.t("settings.debug_on" if Config.get_value("debug_panel") else "settings.debug_off"),
 			func(): Config.set_value("debug_panel", not Config.get_value("debug_panel"))],
+		[Texts.t("settings.hints_fresh" if Hints.memory().is_empty() else "settings.hints_reset"),
+			Hints.forget_all],
 	]
 	if with_language:
 		rows.append([Texts.t("settings.language", {"name": Texts.t("settings.language_name")}),

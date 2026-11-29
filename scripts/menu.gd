@@ -6,6 +6,7 @@ const UI := preload("res://scripts/ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
+const HelpWindow := preload("res://scripts/help_window.gd")
 const Backdrop := preload("res://scripts/menu_backdrop.gd")
 const Logo := preload("res://scripts/logo.gd")
 const WIDTH := 208.0        # every option is this wide,
@@ -32,6 +33,7 @@ func _ready() -> void:
 	var saved := SaveManager.has_save()
 	if saved:
 		options.append({"text": Texts.t("menu.continue"), "call": _continue})
+	options.append({"text": Texts.t("menu.help"), "call": func(): HelpWindow.open(self)})
 	options.append({"text": Texts.t("menu.stats"), "call": func(): GameState.go("stats")})
 	options.append({"text": Texts.t("menu.settings"), "call": func():
 		SettingsMenu.open(self, func(): GameState.go("menu"), true)})

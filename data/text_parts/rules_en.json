@@ -22,8 +22,8 @@
   },
   "thief": {
     "prompt": "Catch in the act: {name}",
-    "alarm_papers": "Somebody is going through your desk!",
-    "alarm_credit": "Somebody is claiming your work!",
+    "alarm_papers": "Somebody is going through your desk! Run and press E.",
+    "alarm_credit": "Somebody is claiming your work! Run and press E.",
     "caught": "{name}: theft stopped. The work stays yours.",
     "stole_papers": "{name}: papers stolen (\"{title}\"). Reputation {rep}, money −${money}.",
     "stole_credit": "{name}: your credit taken. Reputation {rep}, money −${money}."

@@ -21,6 +21,17 @@ func _second_run() -> void:
 func _play() -> void:
 	if not await scene("menu"):
 		return
+	# "How to play" of the main menu: "Back" and Esc both return to the menu
+	var menu_screen := get_tree().current_scene
+	for way in ["back", "esc"]:
+		await pick("menu.help")
+		check(_help_open(), "help: no window in the main menu (%s)" % way)
+		if way == "back":
+			await pick("common.back")
+		else:
+			await tap(KEY_ESCAPE)
+		check(not _help_open() and get_tree().current_scene == menu_screen, "help: %s does not close it" % way)
+	menu_of(menu_screen).index = 0
 	await tap(KEY_ENTER)
 	if not await scene("difficulty"):
 		return
@@ -38,7 +49,27 @@ func _play() -> void:
 	if not office:
 		return
 	check(GameState.run["name"] == "Max", "name")
+	# "How to play" of the pause menu: the day waits and the pause menu comes back
 	await tap(KEY_ESCAPE)
+	for way in ["back", "esc"]:
+		await pick("menu.help")
+		var since: float = office.elapsed
+		await frames(10)
+		check(_help_open() and office.elapsed == since, "help: the day goes on (%s)" % way)
+		if way == "back":
+			await pick("common.back")
+		else:
+			await tap(KEY_ESCAPE)
+		check(not _help_open() and office.busy() and _has_line("office.pause_resume"),
+			"help: %s does not return to the pause" % way)
+	# the hints done so far are forgotten from the settings
+	Config.set_value("hints_done", ["move", "pause"])
+	office.hud.hints.learned = {"move": true, "pause": true}
+	await pick("menu.settings")
+	await pick("settings.hints_reset")
+	check(Config.get_value("hints_done") == [] and office.hud.hints.learned.is_empty()
+		and _has_line("settings.hints_fresh"), "settings: the hints are not shown again")
+	await pick("common.back")
 	await pick("menu.settings")
 	var debug_before: bool = Config.get_value("debug_panel")
 	await pick("settings.debug_off")
@@ -95,6 +126,19 @@ func _play() -> void:
 	check(Stats.data["reached"][1] == 1, "reached: %s" % str(Stats.data["reached"]))
 	await tap(KEY_ENTER)
 	await scene("menu")
+
+
+## Has the topmost list of the screen a line with this text?
+func _has_line(text_key: String) -> bool:
+	var menu := menu_of(get_tree().current_scene)
+	return menu != null and menu.options.any(func(option): return str(option["text"]) == Texts.t(text_key))
+
+
+func _help_open() -> bool:
+	var first := Texts.t("help.text").get_slice("\n", 0)   # the title is also a line of the menus
+	var labels := get_tree().current_scene.find_children("*", "Label", true, false)
+	return labels.any(func(label): return label.text.begins_with(first) and label.is_visible_in_tree() \
+		and not label.get_parent().is_queued_for_deletion())
 
 
 func wheel_gone_to_promotion(outcome: String) -> bool:
