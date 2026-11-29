@@ -175,9 +175,10 @@ func _take(id: String) -> void:
 	var neon := accent
 	var shown := picked
 	var wear := func():
+		var bought := not Wardrobe.owns(what, id)
 		if Wardrobe.wear(what, id):
 			on_street.mark_visited(shop)
-			Sound.play("done")
+			Sound.play("buy" if bought else "done")
 			on_street.show_toast(Texts.t("shops.done", {"item": Wardrobe.title(what, id)}))
 	if Wardrobe.owns(what, id):
 		wear.call()

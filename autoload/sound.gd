@@ -3,19 +3,27 @@ extends Node
 ## (scripts/synth.gd). The placeholders are prepared on a worker thread at the start, so
 ## nothing stutters when a sound is first needed. Press M to mute.
 ## One-shots: click, tick, done, fail, promotion, steps, tension, axe (events),
+## morning, hurry, thief, lunch, buy, day_end (signals of the day),
 ## alley_steps, breath, swing, hit (the scene in the alley),
 ## type, paper, phone (office), laugh, cheer, glass, car, horn (evening street).
 ## Loops: hum (office), crowd, city, music (evening street).
-## Music of the menu screens: assets/audio/music/menu_theme (tools/make_music.py makes the
-## placeholder). It rises when the menu opens and dies away on the way into the game.
+## Music: assets/audio/music/menu_theme on the menu screens (tools/make_music.py makes the
+## placeholder) and work_theme during the working day, quietly under the office
+## (tools/make_work_music.py). A track rises when its place opens and dies away when it is
+## left. The tracks and the disco of the street go through the "Music" bus, which has a
+## volume of its own in the settings (music_volume); the master volume applies to all.
 
 const Synth := preload("res://scripts/synth.gd")
 const SoundFile := preload("res://scripts/synth_file.gd")
 const SOUNDS := "res://assets/sounds/"
 const MUSIC := "res://assets/audio/music/"
 const MENU_THEME := "menu_theme"
+const WORK_THEME := "work_theme"
 const MENU_SCREENS := ["menu", "difficulty", "name_input", "stats"]   # where it is heard
-const MUSIC_DB := -9.0
+## Level of each track at full, dB: the theme of the day stays far under the office.
+const MUSIC_DB := {MENU_THEME: -9.0, WORK_THEME: -21.0}
+const MUSIC_BUS := "Music"
+const MUSIC_SOUNDS := ["music"]   # loops of an ambience that are music too
 const MUSIC_IN := 2.5     # seconds from silence to full
 const MUSIC_OUT := 1.4    # and back
 const EXTENSIONS := [".ogg", ".wav", ".mp3"]
@@ -23,8 +31,10 @@ const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 ## the order of preparation: what is heard first comes first.
 const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -15.0,
 	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
-	"promotion": -10.0, "crowd": -13.0, "city": -17.0, "music": -15.0,
-	"laugh": -10.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
+	"promotion": -10.0, "morning": -15.0, "hurry": -15.0, "thief": -13.0, "lunch": -15.0,
+	"buy": -15.0, "day_end": -14.0,
+	"crowd": -14.0, "city": -17.0, "music": -16.0,
+	"laugh": -12.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
 	"steps": -10.0, "tension": -13.0, "axe": -4.0,
 	"alley_steps": -9.0, "breath": -12.0, "swing": -7.0, "hit": -2.0}
 const LOOPS := ["hum", "crowd", "city", "music"]
@@ -46,8 +56,12 @@ const AMBIENT_PLAYERS := 10
 ## Time for the audio thread to let go of stopped sounds before the game closes, seconds.
 const QUIT_DELAY := 0.15
 
+## Every one-shot of an event or of the interface that starts (tests listen to it).
+signal played(sound: String)
+
 var current := ""
 var volume := 80          # master volume, percent
+var music_volume := 70    # the Music bus, percent
 var muted := false
 var folder := SOUNDS      # where the player's files are looked for
 var _cache: Dictionary = {}
@@ -56,6 +70,7 @@ var _ambient: Array = []       # background one-shots, silenced with their ambie
 var _loops: Dictionary = {}    # loop name -> player
 var music_player: AudioStreamPlayer
 var music_wanted := false      # a menu screen is up
+var music_track := ""          # the track in music_player
 var music_level := 0.0         # 0 silent .. 1 full, on its way to what is wanted
 var _timers: Dictionary = {}
 var _bursts: Dictionary = {}   # typist -> keys left in the current burst
@@ -70,15 +85,21 @@ var _quitting := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	volume = clampi(int(Config.get_value("volume")), 0, 100)
+	music_volume = clampi(int(Config.get_value("music_volume")), 0, 100)
 	muted = bool(Config.get_value("muted"))
+	_make_music_bus()
 	_apply_master()
+	_apply_music()
 	for _i in EVENT_PLAYERS:
 		_players.append(_new_player())
 	for _i in AMBIENT_PLAYERS:
 		_ambient.append(_new_player())
 	for sound in LOOPS:
 		_loops[sound] = _new_player()
+		if sound in MUSIC_SOUNDS:
+			_loops[sound].bus = MUSIC_BUS
 	music_player = _new_player()
+	music_player.bus = MUSIC_BUS
 	get_tree().root.child_entered_tree.connect(_on_root_child)
 	get_tree().auto_accept_quit = false  # closing the window goes through quit_game
 	prepare()
@@ -191,6 +212,43 @@ func _apply_master() -> void:
 	AudioServer.set_bus_mute(0, muted or volume == 0)
 
 
+# ---------------------------------------------------------------- music volume
+
+## The bus of the music, sent into the master bus; made once, when the game starts.
+func _make_music_bus() -> void:
+	if AudioServer.get_bus_index(MUSIC_BUS) >= 0:
+		return
+	AudioServer.add_bus()
+	var index := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(index, MUSIC_BUS)
+	AudioServer.set_bus_send(index, "Master")
+
+
+func set_music_volume(percent: int) -> void:
+	music_volume = clampi(percent, 0, 100)
+	_apply_music()
+	Config.set_value("music_volume", music_volume)
+
+
+## 100 -> 80 -> 60 -> 40 -> 20 -> 0 (off) -> 100
+func cycle_music() -> void:
+	set_music_volume(100 if music_volume <= 0 else maxi(0, music_volume - 20))
+
+
+func _apply_music() -> void:
+	var index := AudioServer.get_bus_index(MUSIC_BUS)
+	if index < 0:
+		return
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(music_volume / 100.0, 0.0001)))
+	AudioServer.set_bus_mute(index, music_volume == 0)
+
+
+func music_text() -> String:
+	if music_volume == 0:
+		return Texts.t("settings.music_off")
+	return Texts.t("settings.music", {"n": music_volume})
+
+
 func mute_text() -> String:
 	return Texts.t("settings.sound_off" if muted else "settings.sound_on")
 
@@ -247,6 +305,8 @@ func _start(pool: Array, sound: String, quieter: float) -> void:
 	var spread: float = PITCH.get(sound, 0.0)
 	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
 	player.play()
+	if pool == _players:
+		played.emit(sound)
 
 
 ## A new screen is about to start: whatever the old one was still playing stops, except
@@ -260,34 +320,49 @@ func _on_root_child(node: Node) -> void:
 	music_wanted = node.scene_file_path.get_file().get_basename() in MENU_SCREENS
 
 
-## The menu theme rises while a menu screen is up and dies away elsewhere. Volume and mute of
-## the settings apply to it as to every other sound (the master bus).
+## The track of the place: the menu theme on a menu screen, the theme of the day in the
+## office (the morning and the loading screen included), silence elsewhere.
+func wanted_track() -> String:
+	if music_wanted:
+		return MENU_THEME
+	if current == "office":
+		return WORK_THEME
+	return ""
+
+
+## The wanted track rises; another one dies away first. Volume and mute of the settings
+## apply to it through the Music bus and the master bus.
 func _fade_music(delta: float) -> void:
-	if music_wanted and not music_player.playing:
-		var track := _music_stream()
+	var wanted := wanted_track()
+	if not music_player.playing and wanted != "":
+		var track := _music_stream(wanted)
 		if not track:
 			return
 		music_player.stream = track
+		music_track = wanted
 		music_level = 0.0
 		music_player.volume_db = -60.0
 		music_player.play()
-	music_level = move_toward(music_level, 1.0 if music_wanted else 0.0,
-		delta / (MUSIC_IN if music_wanted else MUSIC_OUT))
+	var rising := wanted != "" and wanted == music_track
+	music_level = move_toward(music_level, 1.0 if rising else 0.0,
+		delta / (MUSIC_IN if rising else MUSIC_OUT))
 	if not music_player.playing:
 		return
 	if music_level <= 0.0:
 		music_player.stop()
+		music_track = ""
 	else:
 		# squared: an even rise to the ear
-		music_player.volume_db = MUSIC_DB + linear_to_db(maxf(0.001, music_level * music_level))
+		music_player.volume_db = float(MUSIC_DB.get(music_track, -12.0)) \
+			+ linear_to_db(maxf(0.001, music_level * music_level))
 
 
 ## The player's track if there is one, else the placeholder; null without either file.
-func _music_stream() -> AudioStream:
-	if not _cache.has(MENU_THEME):
+func _music_stream(track: String) -> AudioStream:
+	if not _cache.has(track):
 		var found: AudioStream = null
 		for extension in EXTENSIONS:
-			var path: String = MUSIC + MENU_THEME + extension
+			var path: String = MUSIC + track + extension
 			if FileAccess.file_exists(path):
 				found = SoundFile.read(path)
 			elif not OS.has_feature("editor") and ResourceLoader.exists(path):
@@ -295,8 +370,8 @@ func _music_stream() -> AudioStream:
 			if found and found.get_length() > 0.0:
 				_set_loop(found, true)
 				break
-		_cache[MENU_THEME] = found
-	return _cache[MENU_THEME]
+		_cache[track] = found
+	return _cache[track]
 
 
 ## "office": hum, keys, paper and phones. "street": a Friday night. "": silence.

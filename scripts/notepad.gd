@@ -5,7 +5,8 @@ extends Control
 
 const UITheme := preload("res://scripts/ui_theme.gd")
 const Icons := preload("res://scripts/icons.gd")
-const URGENT := 0.35       # share of a deadline left when a line turns red and blinks
+const TaskManager := preload("res://scripts/task_manager.gd")
+const URGENT := TaskManager.URGENT   # share of a deadline left when a line turns red and blinks
 const SIZE := Vector2(156, 184)
 const HEADER := 20.0
 const TEXT_WIDTH := 138.0

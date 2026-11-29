@@ -316,6 +316,72 @@ func _make_axe() -> void:
 	_burst(0.2, 0.05, 800.0, 5000.0, 0.6, 0.012)
 
 
+# ---------------------------------------------------------------- signals of the day
+# Short and soft: they come many times a day and must not grate.
+
+## An assignment's deadline is running short: two soft wooden knocks, the second lower.
+func _make_hurry() -> void:
+	_length(0.4)
+	for knock in [[0.0, 784.0], [0.17, 659.25]]:
+		_tone(knock[0], 0.2, knock[1], knock[1] * 0.98, 0.35, 0, 0.045, 0.002)
+		_tone(knock[0], 0.2, knock[1] * 2.0, knock[1] * 1.96, 0.08, 0, 0.025, 0.002)
+		_burst(knock[0], 0.02, 1200.0, 4000.0, 0.15, 0.005)
+	_muffle(3200.0)
+
+
+## A thief is at the hero's work: a low "uh-oh" over a rustle of papers.
+func _make_thief() -> void:
+	_length(0.6)
+	_tone(0.0, 0.2, 494.0, 494.0, 0.3, 0, 0.14, 0.01)
+	_tone(0.0, 0.2, 494.0, 494.0, 0.08, 1, 0.1, 0.01)
+	_tone(0.2, 0.36, 392.0, 370.0, 0.3, 0, 0.22, 0.01)
+	_tone(0.2, 0.36, 392.0, 370.0, 0.08, 1, 0.16, 0.01)
+	_burst(0.05, 0.4, 1500.0, 5000.0, 0.1, 0.0, true)
+	_muffle(2400.0)
+
+
+## The canteen opens: a bell over the counter, ding-dong.
+func _make_lunch() -> void:
+	_length(1.4)
+	for hit in [[0.0, 783.99, 1.0], [0.4, 659.25, 0.85]]:
+		for part in [[1.0, 0.3, 0.45], [2.0, 0.1, 0.3], [2.76, 0.05, 0.16], [5.4, 0.02, 0.08]]:
+			var pitch: float = hit[1] * part[0]
+			_tone(hit[0], 0.95, pitch, pitch, part[1] * hit[2], 0, part[2], 0.003)
+	_muffle(5000.0)
+
+
+## A purchase: coins on the counter and a soft ding of the till.
+func _make_buy() -> void:
+	_length(0.55)
+	for coin in [[0.0, 2637.0, 1.0], [0.06, 3136.0, 0.7]]:
+		_tone(coin[0], 0.25, coin[1], coin[1], 0.14 * coin[2], 0, 0.05, 0.001)
+		_tone(coin[0], 0.25, coin[1] * 1.51, coin[1] * 1.51, 0.06 * coin[2], 0, 0.035, 0.001)
+	_tone(0.13, 0.4, 1568.0, 1568.0, 0.3, 0, 0.14, 0.004)
+	_tone(0.13, 0.4, 3136.0, 3136.0, 0.07, 0, 0.09, 0.004)
+	_muffle(6000.0)
+
+
+## The working day is over: the office chime, three notes going down.
+func _make_day_end() -> void:
+	_length(1.7)
+	var notes := [783.99, 659.25, 523.25]
+	for i in 3:
+		var at := i * 0.3
+		_tone(at, 1.7 - at, notes[i], notes[i], 0.3, 0, 0.32 + i * 0.1, 0.01)
+		_tone(at, 1.0 - at * 0.3, notes[i] * 2.0, notes[i] * 2.0, 0.06, 0, 0.15, 0.01)
+	_muffle(4000.0)
+
+
+## A new morning: a slow, soft arpeggio going up.
+func _make_morning() -> void:
+	_length(1.6)
+	var notes := [587.33, 739.99, 880.0, 1174.66]
+	for i in 4:
+		var at := i * 0.13
+		_tone(at, 1.6 - at, notes[i], notes[i], 0.22, 0, 0.35, 0.02)
+		_tone(at, 0.6, notes[i] * 2.0, notes[i] * 2.0, 0.04, 0, 0.12, 0.02)
+	_muffle(3800.0)
+
 # ---------------------------------------------------------------- the scene in the alley
 
 ## Two people on wet asphalt: slow heels, a splash of the sole after each.
@@ -388,34 +454,39 @@ func _make_phone() -> void:
 				_tone(at, seconds, part[0], part[0], part[1], 0, 0.07 if last else 0.035, 0.002)
 
 
-## The room tone of the office: lamps humming and the ventilation. 4 s loop.
+## The room tone of the office: mostly the soft air of the ventilation, with the lamps
+## humming far under it. 6 s loop, nothing in it stands out when heard for an hour.
 func _make_hum() -> void:
-	_length(4.0)
+	_length(6.0)
 	# whole numbers of cycles per loop, so the tones join themselves
-	for part in [[100.0, 0.09], [200.0, 0.035], [300.0, 0.012]]:
+	for part in [[100.0, 0.025], [200.0, 0.008]]:
 		for i in out.size():
 			out[i] += sin(TAU * part[0] * i / RATE) * part[1]
-	_bed(60.0, 450.0, 0.7, 2, 0.12)
+	_bed(40.0, 320.0, 0.8, 2, 0.1)
+	_bed(250.0, 1000.0, 0.1, 3, 0.25)
+	_muffle(900.0)
 
 
 # ---------------------------------------------------------------- Friday night
 
-## Many people talking at once, nobody is understandable. 6 s loop.
+## Many people talking at once behind the music, nobody is understandable: soft, far away
+## and without a single voice standing out. 6 s loop.
 func _make_crowd() -> void:
 	_length(6.0)
-	for person in 7:
-		var pitch := rng.randf_range(105.0, 260.0)
-		var loud := rng.randf_range(0.35, 1.0)
-		var at := rng.randf_range(0.0, 0.5)
+	for person in 8:
+		var pitch := rng.randf_range(110.0, 240.0)
+		var loud := rng.randf_range(0.4, 0.8)
+		var at := rng.randf_range(0.0, 0.6)
 		var end := at + 5.8
 		while at < end:
-			var seconds := rng.randf_range(0.09, 0.24)
-			var from := pitch * rng.randf_range(0.85, 1.3)
-			_voice(at, seconds, from, from * rng.randf_range(0.8, 1.15), VOWELS[rng.randi() % VOWELS.size()], loud)
-			at += seconds * rng.randf_range(0.8, 1.1)
-			if rng.randf() < 0.18:  # a breath between phrases
-				at += rng.randf_range(0.15, 0.7)
-	_bed(200.0, 900.0, 0.12, 3, 0.3)
+			var seconds := rng.randf_range(0.1, 0.26)
+			var from := pitch * rng.randf_range(0.9, 1.2)
+			_voice(at, seconds, from, from * rng.randf_range(0.85, 1.1), VOWELS[rng.randi() % VOWELS.size()], loud, 0.08)
+			at += seconds * rng.randf_range(0.85, 1.1)
+			if rng.randf() < 0.2:  # a breath between phrases
+				at += rng.randf_range(0.2, 0.8)
+	_muffle(1600.0)
+	_bed(150.0, 700.0, 0.1, 3, 0.3)
 
 
 ## Traffic far away: rumble and the hiss of tyres rising and falling. 6 s loop.
@@ -426,52 +497,58 @@ func _make_city() -> void:
 	_bed(2000.0, 5000.0, 0.03, 5, 0.6)
 
 
-## Disco from the bar door: two bars of an eighties beat, 120 beats a minute. 4 s loop.
+## Disco through the door of the bar: four bars of an eighties beat, 120 beats a minute,
+## heard muffled from the pavement. The fourth bar turns round, so the 8 s loop does not
+## nag like two bars over and over.
 func _make_music() -> void:
-	_length(4.0)
-	for beat in 8:
+	_length(8.0)
+	for beat in 16:
 		var at := beat * 0.5
-		_tone(at, 0.22, 130.0, 45.0, 0.8, 0, 0.08)
-		if beat % 2 == 1:  # snare with a gated tail
-			_burst(at, 0.16, 500.0, 5000.0, 0.75, 0.09)
-			_tone(at, 0.1, 190.0, 170.0, 0.2, 0, 0.04)
-		_burst(at + 0.25, 0.05, 5000.0, 10000.0, 0.35, 0.015)
-		_burst(at + 0.375, 0.03, 5000.0, 10000.0, 0.15, 0.008)
+		_tone(at, 0.2, 95.0, 48.0, 0.7, 0, 0.07, 0.004)
+		if beat % 2 == 1:  # a soft snare
+			_burst(at, 0.14, 400.0, 3000.0, 0.4, 0.06)
+		_burst(at + 0.25, 0.04, 3000.0, 7000.0, 0.12, 0.012)
 	var bass := [55.0, 55.0, 110.0, 55.0, 43.65, 43.65, 87.3, 43.65, 49.0, 49.0, 98.0, 49.0, 41.2, 41.2, 82.4, 49.0]
-	for i in bass.size():
-		_tone(i * 0.25, 0.23, bass[i], bass[i], 0.26, 1, 0.18)
-		_tone(i * 0.25, 0.23, bass[i] * 2.0, bass[i] * 2.0, 0.16, 2, 0.1)
+	for bar in 4:
+		for i in 4:
+			var note: float = bass[(bar * 4 + i) % bass.size()]
+			_tone(bar * 2.0 + i * 0.5, 0.45, note, note, 0.26, 1, 0.25)
+			_tone(bar * 2.0 + i * 0.5 + 0.25, 0.2, note * 2.0, note * 2.0, 0.14, 2, 0.1)
 	var chords := [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66], [164.81, 207.65, 246.94]]
-	for i in chords.size():
-		for note in chords[i]:
-			for at in [0.25, 0.625]:
-				_tone(i + at, 0.2, note * 2.0, note * 2.0, 0.07, 2, 0.08, 0.008)
-				_tone(i + at, 0.2, note * 2.012, note * 2.012, 0.05, 2, 0.08, 0.008)
-	_muffle(2400.0)
+	for bar in 4:
+		for note in chords[bar]:
+			for at in [0.5, 1.25]:
+				_tone(bar * 2.0 + at, 0.3, note * 2.0, note * 2.0, 0.06, 2, 0.12, 0.01)
+				_tone(bar * 2.0 + at, 0.3, note * 2.012, note * 2.012, 0.04, 2, 0.12, 0.01)
+	_muffle(1100.0)
+	_muffle(1800.0)
 
 
-## A couple of people bursting out laughing.
+## A couple of people chuckling: short, soft and a little apart from each other.
 func _make_laugh() -> void:
-	_length(1.15)
-	for person in [[0.0, 290.0, 1.0, 6], [0.11, 175.0, 0.8, 5]]:
+	_length(0.95)
+	for person in [[0.0, 260.0, 1.0, 5], [0.13, 180.0, 0.7, 4]]:
 		var at: float = person[0]
 		var pitch: float = person[1]
 		for i in int(person[3]):
-			_burst(at, 0.04, 600.0, 3000.0, 0.05 * float(person[2]), 0.015)  # "h"
-			_voice(at + 0.025, 0.095, pitch * 1.12, pitch * 0.9, VOWELS[0], person[2] * (1.0 - i * 0.09), 0.09)
-			at += 0.15 + i * 0.006
-			pitch *= 0.955
+			var loud: float = person[2] * (1.0 - i * 0.14)
+			_burst(at, 0.035, 500.0, 2200.0, 0.04 * loud, 0.012)  # "h"
+			_voice(at + 0.02, 0.09, pitch * 1.08, pitch * 0.92, VOWELS[0], loud, 0.14)
+			at += 0.14 + i * 0.01 + rng.randf_range(-0.01, 0.01)
+			pitch *= 0.96
+	_muffle(2000.0)
 
 
-## A table of friends cheering.
+## A table of friends cheering at the bar: a short, soft "hey!" of a few voices.
 func _make_cheer() -> void:
-	_length(1.2)
-	for person in 7:
-		var at := rng.randf_range(0.0, 0.22)
-		var pitch := rng.randf_range(170.0, 320.0)
+	_length(0.9)
+	for person in 6:
+		var at := rng.randf_range(0.0, 0.15)
+		var pitch := rng.randf_range(170.0, 290.0)
 		var vowel: Array = VOWELS[3 + person % 3]
-		_voice(at, 0.24, pitch, pitch * 1.55, vowel, 0.8, 0.07)
-		_voice(at + 0.22, rng.randf_range(0.4, 0.7), pitch * 1.55, pitch * 1.2, VOWELS[0], 0.9, 0.07)
+		_voice(at, 0.16, pitch, pitch * 1.3, vowel, 0.7, 0.1)
+		_voice(at + 0.15, rng.randf_range(0.3, 0.5), pitch * 1.3, pitch * 1.05, VOWELS[0], 0.8, 0.1)
+	_muffle(1900.0)
 
 
 ## Glasses clinking.

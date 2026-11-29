@@ -38,6 +38,7 @@ func update(minutes: int) -> void:
 			_remind(minutes)
 		elif not hinted and minutes >= Balance.LUNCH_START + Balance.LUNCH_HUNGER_AFTER:
 			hinted = true
+			Sound.play("lunch")
 			notify.emit(Texts.t("lunch.hint_nowatch"), false)
 	elif minutes >= Balance.LUNCH_END:
 		miss()
@@ -52,6 +53,7 @@ func _remind(minutes: int) -> void:
 		notify.emit(Texts.t("lunch.last_call", {"t": end}), false)
 	elif not announced:
 		announced = true
+		Sound.play("lunch")
 		notify.emit(Texts.t("lunch.open_now", {"t": end}), true)
 
 

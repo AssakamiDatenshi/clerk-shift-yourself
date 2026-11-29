@@ -242,6 +242,7 @@ func end_day() -> void:
 	lunch.miss()
 	var result := tasks.finish_day()
 	day_over = true
+	Sound.play("day_end")
 	prompt.text = ""
 	var lines: Array = [Texts.t("summary.done", {"n": result["done"]}),
 		Texts.t("summary.late", {"n": result["late"]})]

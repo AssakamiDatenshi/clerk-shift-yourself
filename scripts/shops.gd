@@ -64,7 +64,7 @@ static func _purchase(street: Node, place: String, text: String, item: String, p
 				if GameState.pay(price):
 					apply.call()
 					street.mark_visited(place)
-					Sound.play("done"),
+					Sound.play("buy"),
 			_reopen.bind(street, place))}
 
 
@@ -117,7 +117,7 @@ static func _buy_med(street: Node, id: String) -> void:
 		return
 	if not street.visited.has("pharmacy"):
 		street.mark_visited("pharmacy")
-	Sound.play("done")
+	Sound.play("buy")
 	street.show_toast(Texts.t("shops.pharmacy_done"))
 	if not DayEffects.MEDS.all(DayEffects.bought):
 		street.modal = _pharmacy(street)
@@ -135,7 +135,7 @@ static func _food(street: Node) -> Control:
 			street.modal = Confirm.buy(street, Texts.t("cabinet.items.dinner"), price, func():
 					if DayEffects.buy_dinner():
 						street.mark_visited("food")
-						Sound.play("done")
+						Sound.play("buy")
 						street.show_toast(Texts.t("food.diner_done")),
 				_reopen.bind(street, "food"))},
 		_back()], func(ci: CanvasItem, area: Rect2, _selected: int, time: float):
@@ -186,7 +186,7 @@ static func _barber(street: Node) -> Control:
 static func _ask_haircut(street: Node, price: int) -> void:
 	street.modal = Confirm.buy(street, Texts.t("hair.item"), price, func():
 			if Grooming.cut():
-				Sound.play("done")
+				Sound.play("buy")
 				street.show_toast(Texts.t("hair.done"))
 				street.modal = _barber(street),
 		_reopen.bind(street, "barber"))

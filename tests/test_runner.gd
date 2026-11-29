@@ -937,8 +937,8 @@ func _check_damaged_files() -> void:
 	# settings
 	for content in ["", "{", "[]", "{\"language\": \"fr\", \"volume\": \"loud\", \"muted\": 3, \"quality\": 1}"]:
 		_store(Config.path, content)
-		for key in ["language", "volume", "muted", "quality", "debug_panel", "fullscreen", "hints_done"]:
-			check(typeof(Config.get_value(key)) == typeof(Config.defaults[key]) or key == "volume",
+		for key in ["language", "volume", "music_volume", "muted", "quality", "debug_panel", "fullscreen", "hints_done"]:
+			check(typeof(Config.get_value(key)) == typeof(Config.defaults[key]) or key.ends_with("volume"),
 				"damaged settings: %s after %s" % [key, content])
 		check(Config.get_value("language") == Config.defaults["language"], "damaged settings: language")
 	_store(Config.path, "{\"hints_done\": \"all\"}")
@@ -1105,7 +1105,7 @@ func _check_settings() -> void:
 		menu.choose()
 		await frames(2)
 		var window: Node = screen.modal
-		check(choice_menu(window).options.size() == 8, "settings: options in " + scene_name)
+		check(choice_menu(window).options.size() == 9, "settings: options in " + scene_name)
 		await _escape()
 		check(not is_instance_valid(window), "settings: Esc does not close in " + scene_name)
 		var windows := screen.find_children("*", "VBoxContainer", true, false).filter(
@@ -1118,11 +1118,11 @@ func _check_settings() -> void:
 	var holder := Node.new()
 	add_child(holder)
 	var window: Control = settings.open(holder, Callable(), true)
-	check(choice_menu(window).options.size() == 9, "settings: main menu options")
+	check(choice_menu(window).options.size() == 10, "settings: main menu options")
 	var heard: Array = []
 	var listen := func(key: String): heard.append(Config.get_value(key))
 	Config.changed.connect(listen)
-	choice_menu(window).index = 3
+	choice_menu(window).index = 4   # full screen
 	choice_menu(window).choose()
 	Config.changed.disconnect(listen)
 	check(heard == [true], "settings: the new value is not readable when the change is announced")

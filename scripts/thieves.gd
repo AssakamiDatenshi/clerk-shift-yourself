@@ -228,7 +228,7 @@ func _approach(thief: Dictionary, delta: float) -> void:
 		return
 	thief["phase"] = STEAL
 	thief["time"] = 0.0
-	Sound.play("paper")
+	Sound.play("thief")
 	office.hud.toast(Texts.t("thief.alarm_" + thief["kind"]), false)
 
 

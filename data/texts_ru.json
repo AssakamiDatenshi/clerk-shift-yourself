@@ -532,6 +532,8 @@
     "sound_on": "Звук: включён",
     "sound_off": "Звук: выключен",
     "volume": "Громкость: {n}%",
+    "music": "Музыка: {n}%",
+    "music_off": "Музыка: выключена",
     "language": "Язык: {name}",
     "language_name": "Русский",
     "fullscreen_on": "Во весь экран: да",

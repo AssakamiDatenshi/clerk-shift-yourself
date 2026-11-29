@@ -67,7 +67,7 @@ static func _ask_upgrade(host: RefCounted) -> void:
 	host.office.modal = Confirm.buy(host.office, Texts.t("cabinet.items.upgrade"), Cabinet.upgrade_price(),
 		func():
 			if Cabinet.upgrade():
-				Sound.play("done")
+				Sound.play("buy")
 				host.office.hud.toast(Texts.t("cabinet.upgraded"))
 			_main(host),
 		_main.bind(host))
@@ -93,7 +93,7 @@ static func _ask_station(host: RefCounted, id: String) -> void:
 		Texts.t("cabinet.items.station", {"item": Texts.t("cabinet.station." + id)}), Cabinet.station_price(id),
 		func():
 			if Cabinet.install(id):
-				Sound.play("done")
+				Sound.play("buy")
 				host.office.hud.toast(Texts.t("cabinet.installed"))
 			_stations(host),
 		_stations.bind(host))
@@ -135,7 +135,7 @@ static func _ask_rent(host: RefCounted) -> void:
 	host.office.modal = Confirm.ask(host.office, Texts.t("cabinet.confirm.rent", {"n": Cabinet.rent(),
 		"days": Balance.CABINET_RENT_DAYS}), Texts.t("cabinet.confirm.yes_pay"), func():
 			if Cabinet.pay_rent():
-				Sound.play("done")
+				Sound.play("buy")
 				host.unlock()
 				host.office.hud.toast(Texts.t("cabinet.unlocked")),
 		locked_door.bind(host))

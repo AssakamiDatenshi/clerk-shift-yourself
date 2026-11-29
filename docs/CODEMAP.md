@@ -24,6 +24,7 @@
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
 | Подсказки новичку, окно «Как играть» | `scripts/feedback_hints.gd` (`_wanted`, тексты `hints.*`), `help_window.gd`; строка улицы — `night_street.gd` |
 | Эффекты и качество / настройки игрока | `data/effects.json`, `autoload/effects.gd` / `autoload/config.gd` |
+| Звуки, музыка, громкость; прослушать все звуки | `autoload/sound.gd` (`VOLUME`, `wanted_track`), `scripts/synth.gd` (`_make_<имя>`), `tools/make_music.py`, `make_work_music.py`; `tests/export_sounds.tscn` |
 | Все проверки одной командой; план этапов, чек-лист и замечания | `tools/check_all.ps1`; `docs/PLAN.md`, `docs/PLAYTEST.md` |
 | Графика: Aseprite, экспорт в PNG, загрузка | `docs/ART_PIPELINE.md`, `tools/aseprite/`, `tools/export_all.ps1`; `scripts/sprite_art.gd`, `tile_loader.gd`, `character_art.gd`, `car_art.gd` |
 | Трейлер: дубли из игры, монтаж, музыка, надписи | `tools/trailer/director.gd`, `make_trailer.py`, `make_trailer_v2.py`, `music.py`, `texts.json` |
@@ -38,7 +39,7 @@
 ### autoload/
 - **art.gd** (241) — Art access point: every picture of the game is a PNG of assets/sprites, drawn in Aseprite (docs/ART_PIPELINE.md), filter Nearest. A PNG the game needs and cannot find is 
   `font, text_size, text_width, draw_text, texture, find, sprite, need, missing, error_texture, blit, patch, hero_look, person_look, …`
-- **config.gd** (60) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, muted, fullscreen, debug_pa
+- **config.gd** (60) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
@@ -46,8 +47,8 @@
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (422) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
-  `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, mute_text, volume_text, play, hush, ambience, stream`
+- **sound.gd** (497) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+  `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, set_music_volume, cycle_music, music_text, mute_text, volume_text, play, hush, wanted_track, …`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
 - **texts.gd** (72) — All game texts come from data/texts_<language>.json.
@@ -130,7 +131,7 @@
 - **logo.gd** (62) — The title in the manner of the eighties (assets/sprites/ui/logo_<language>): a neon halo behind it that hums and now and then stumbles (logo_<language>_glow), and a glint
 - **looks.gd** (216) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
   `hero, person`
-- **lunch.gd** (116) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
+- **lunch.gd** (118) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
   `applies, is_open, update, miss, cost, worth, eat, bonus_rep, reward`
 - **lunch_game.gd** (163) — Dishes slide along three shelves of the counter, from right to left. The hero moves his tray between the shelves with up and down and takes the dishes of his own order wi
   `setup, title, note, quality, x_of, press, update, hint, draw`
@@ -148,9 +149,9 @@
 - **name_input.gd** (155) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
 - **night_street.gd** (178) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
-- **notepad.gd** (254) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
+- **notepad.gd** (255) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red; a finished or failed one gets its stamp and slide
   `setup`
-- **office.gd** (590) — One working day on an office floor.
+- **office.gd** (591) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -171,11 +172,11 @@
   `show_wheel, spin`
 - **roulette_logic.gd** (85) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
-- **settings_menu.gd** (66) — The "Settings" window of the main menu and the pause menus.
+- **settings_menu.gd** (67) — The "Settings" window of the main menu and the pause menus.
   `open`
 - **shop_art.gd** (184) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.
   `person, bar, pharmacy, diner, business_card, glint, mirror, showroom, alley, home`
-- **shop_wardrobe.gd** (324) — The watch shop, the atelier and the print shop of business cards: what the position asks for, the model in the shop window and on the hero (a card: in his hand), its name
+- **shop_wardrobe.gd** (325) — The watch shop, the atelier and the print shop of business cards: what the position asks for, the model in the shop window and on the hero (a card: in his hand), its name
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
@@ -200,13 +201,13 @@
   `setup, apply, update`
 - **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
-- **synth.gd** (502) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
+- **synth.gd** (579) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
   `render, samples, to_wav`
 - **synth_file.gd** (139) — Reads the player's own sound files (.wav, .ogg, .mp3) straight from disk, without the editor import. The structure is checked first, so a broken file gives null instead o
   `read, checked_wav, valid_ogg, valid_mp3`
 - **talk.gd** (45) — Conversation with a colleague: assignments and social actions.
   `open`
-- **task_manager.gd** (430) — Assignments of one working day: offers, steps, deadlines, rewards. A step is {"person": id} (walk up to someone) or {"object": name, "game": name}; "carry" says the hero 
+- **task_manager.gd** (441) — Assignments of one working day: offers, steps, deadlines, rewards. A step is {"person": id} (walk up to someone) or {"object": name, "game": name}; "carry" says the hero 
   `setup, offer_interval, person, update, copier_phase, possible, add_offer, make_task, hold, offer_from, hero_count, delegatable, delegate, take, …`
 - **thieves.gd** (350) — Work thieves among the staff. They look like everybody else but hang about other people's desks. Once a day each of them goes for the hero's work: the papers of a task fr
   `ids, count, is_thief, setup, update, controls, nearest, stop, alerts, threats`
@@ -256,16 +257,18 @@
 - **check_cabinet.gd** (330) — Checks of the hero's office: state and old saves, rent and wage, task filtering, the menu and the shut door in a real office, the confirmation of purchases. Never touches
 - **check_characters.gd** (294) — Characters, watches and shops. Headless: checks only. Windowed with a folder after "--": also saves contact sheets and shop screens there. godot --path . res://tests/chec
 - **check_cutscene.gd** (419) — The scene in the alley: art for every possible target and every look of the hero, the order of the shots, skipping at any moment, the time scale, the "blood" setting and 
-- **check_evening.gd** (355) — The evening's rules and pictures: the last warning, medicines, food and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alley.
+- **check_evening.gd** (357) — The evening's rules and pictures: the last warning, medicines, food and tiredness, the pharmacy and the diner, the marks over thieves and targets, the scene in the alley.
 - **check_floorgen.gd** (251) — Checks of the floor generator over many seeds. godot --headless --path . res://tests/check_floorgen.tscn --quit-after 40000            1000 seeds a level godot --headless
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -
 - **check_rules.gd** (695) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
+- **check_sound.gd** (246) — Checks of the sound: every placeholder renders, the music has its own volume (old settings without it still load), the right track plays in each place, and the signals of
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
 - **check_ui.gd** (267) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (146) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
 - **check_work.gd** (610) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
 - **debug_run.gd** (463) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
+- **export_sounds.gd** (64) — Writes every sound of the game to build/sounds_preview/<name>.wav, so that each can be listened to on its own: the code-made placeholders of autoload/sound.gd (a loop twi
 - **playthrough.gd** (667) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
 - **test_runner.gd** (1134) — Headless check: every script loads and every scene starts. Exit code 0 means OK.

@@ -14,6 +14,7 @@ static func open(owner: Node, back: Callable, with_language: bool = false, selec
 		[Effects.menu_text(), Effects.toggle],
 		[Sound.mute_text(), Sound.toggle_mute],
 		[Sound.volume_text(), Sound.cycle_volume],
+		[Sound.music_text(), Sound.cycle_music],
 		[Texts.t("settings.fullscreen_on" if Config.get_value("fullscreen") else "settings.fullscreen_off"),
 			func(): Config.set_value("fullscreen", not Config.get_value("fullscreen"))],
 		[Texts.t("settings.blood_on" if Config.get_value("blood") else "settings.blood_off"),

@@ -111,7 +111,9 @@ func _warnings() -> void:
 		GameState.run["warnings"] = Balance.MAX_WARNINGS - 1
 		if GameState.give_warning():
 			dismissed += 1
-	check(dismissed > 20 and dismissed < 120, "chance of dismissal looks wrong: %d of 600" % dismissed)
+	var expected := 600.0 * Balance.WARNING_FIRE_CHANCE
+	check(dismissed > expected * 0.5 and dismissed < expected * 1.5,
+		"chance of dismissal looks wrong: %d of 600 (about %d expected)" % [dismissed, expected])
 
 
 func _effects() -> void:

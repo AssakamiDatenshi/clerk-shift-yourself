@@ -9,6 +9,9 @@ const DayEffects := preload("res://scripts/day_effects.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
+## Share of a deadline left when the line of a task turns red in the notepad and the hero
+## hears that it is running out (once per task).
+const URGENT := 0.35
 
 var level := 0
 var people: Array = []     # person info dictionaries present today (see staff.gd)
@@ -59,6 +62,14 @@ func update(delta: float) -> void:
 		task["time_left"] -= delta * DayEffects.deadline_mult()
 		if task["time_left"] <= 0.0:
 			_fail(task)
+		elif _running_out(task):
+			task["hurried"] = true
+			Sound.play("hurry")
+
+
+## The hero's own task has just crossed into the red part of its deadline.
+func _running_out(task: Dictionary) -> bool:
+	return not task.get("hurried", false) and not task.get("with_assistant", false) 		and float(task["time_left"]) <= float(task["time"]) * URGENT
 
 
 ## The copier goes on working while the hero is somewhere else.

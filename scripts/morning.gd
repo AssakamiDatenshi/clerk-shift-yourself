@@ -62,8 +62,8 @@ func _ready() -> void:
 	menu.position = Vector2(320.0 - width / 2.0, 241)
 	menu.size = Vector2(width, 0)
 	menu.setup([{"text": Texts.t("morning.go"), "call": proceed}], 14)
-	if alarm_y >= 0.0:
-		Sound.play("fail")
+	# a new day; a disappearance on the board sounds instead
+	Sound.play("fail" if alarm_y >= 0.0 else "morning")
 
 
 ## Today's pieces of news: [text, icon, colour].

@@ -532,6 +532,8 @@
     "sound_on": "Sound: on",
     "sound_off": "Sound: off",
     "volume": "Volume: {n}%",
+    "music": "Music: {n}%",
+    "music_off": "Music: off",
     "language": "Language: {name}",
     "language_name": "English",
     "fullscreen_on": "Fullscreen: on",

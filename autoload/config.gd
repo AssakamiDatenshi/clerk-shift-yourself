@@ -1,7 +1,7 @@
 extends Node
 ## Game settings: defaults from data/settings.json, the player's choices on top of them in
 ## user://settings.json.
-## Keys: language, quality, volume, muted, fullscreen, debug_panel, blood, hints_done.
+## Keys: language, quality, volume, music_volume, muted, fullscreen, debug_panel, blood, hints_done.
 
 signal changed(key: String)
 
@@ -34,7 +34,7 @@ func get_value(key: String) -> Variant:
 			return fallback
 	elif typeof(value) != typeof(fallback):
 		value = fallback
-	if key == "volume":
+	if key == "volume" or key == "music_volume":
 		return clampi(int(value), 0, 100)
 	if key == "language" and not FileAccess.file_exists("res://data/texts_%s.json" % value):
 		return fallback
