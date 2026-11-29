@@ -36,7 +36,7 @@
     "penalty_reset": "Order: the intern's reputation and warnings are reset."
   },
   "promotion": {
-    "quota": "Daily quota: {quota} tasks. A day below it earns a warning; warning {max} demotes (rarely fires). Warnings so far: {n}."
+    "quota": "Daily quota: {quota} tasks. A day below it earns a warning; warning {max} demotes (sometimes fires). Warnings so far: {n}."
   },
   "street": {
     "places": {

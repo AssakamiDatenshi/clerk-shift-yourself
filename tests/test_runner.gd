@@ -10,6 +10,7 @@ const BossLetter := preload("res://scripts/boss_letter.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const Minigame := preload("res://scripts/minigame.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 
 var failures: Array = []
 
@@ -769,6 +770,17 @@ func _check_firing() -> void:
 	good.end_day()
 	check(GameState.warnings() == 0 and not good.fired, "firing: punished a good day")
 	good.queue_free()
+	await frames(2)
+	# the welcome screen names the quota of the run's difficulty, not the base one
+	GameState.new_run("Test", "shark")
+	GameState.run["level"] = 4
+	var welcome: Node = load("res://scenes/promotion.tscn").instantiate()
+	add_child(welcome)
+	await frames(3)
+	var quota_line := Texts.t("promotion.quota", {"quota": Difficulty.quota(4), "max": Balance.MAX_WARNINGS, "n": 0})
+	check(Difficulty.quota(4) != int(Balance.DAY_QUOTA[4]), "firing: the shark quota equals the base one")
+	check(welcome._lines.any(func(line): return line[0] == quota_line), "firing: the welcome shows another quota")
+	welcome.queue_free()
 	await frames(2)
 
 

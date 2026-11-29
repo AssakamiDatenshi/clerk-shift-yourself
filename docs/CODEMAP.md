@@ -164,7 +164,7 @@
   `glyphs, build`
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
-- **promotion.gd** (146) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
+- **promotion.gd** (147) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
 - **reprisal.gd** (747) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish`
 - **roulette.gd** (268) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
@@ -268,5 +268,5 @@
 - **debug_run.gd** (463) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
 - **playthrough.gd** (667) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1122) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1134) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1085) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

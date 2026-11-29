@@ -8,6 +8,7 @@ const UITheme := preload("res://scripts/ui_theme.gd")
 const Icons := preload("res://scripts/icons.gd")
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
+const Difficulty := preload("res://scripts/difficulty.gd")
 const BOX_X := 100.0         # the instruction stands right of the hero
 const BOX_TOP := 116.0
 const BOX_SIZE := Vector2(532, 198)   # the tallest it can be
@@ -43,7 +44,7 @@ func _ready() -> void:
 	for text in Texts.raw("promotion.news")[level]:
 		_line("• " + str(text).format(values), UITheme.TEXT, 1.0)
 	_lines.back()[2] = 6.0
-	_line(Texts.t("promotion.quota", {"quota": Balance.DAY_QUOTA[level], "max": Balance.MAX_WARNINGS,
+	_line(Texts.t("promotion.quota", {"quota": Difficulty.quota(level), "max": Balance.MAX_WARNINGS,
 		"n": GameState.warnings()}), UITheme.GOOD, 0.0)
 	var lacking := Wardrobe.lacking_text()
 	if lacking != "":  # what the next promotion will ask for
