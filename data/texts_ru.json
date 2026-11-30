@@ -1,5 +1,6 @@
 {
   "common": {
+    "window_title": "Клерк (Shift Yourself)",
     "ok": "Понятно",
     "back": "Назад",
     "close": "Закрыть",
@@ -9,7 +10,7 @@
   },
   "menu": {
     "title": "КЛЕРК",
-    "subtitle": "от зубрилы до хозяина кабинета",
+    "subtitle": "SHIFT YOURSELF",
     "new_game": "Новая игра",
     "continue": "Продолжить",
     "stats": "Статистика",

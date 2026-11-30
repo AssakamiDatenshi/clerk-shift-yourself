@@ -1,4 +1,4 @@
-# Клерк
+# Клерк (Shift Yourself)
 
 Пиксельная игра про офис 80-х: из стажёра в архиве до босса на крыше. Godot 4.7.2, GDScript.
 Описание игры — [GAME_DESIGN.md](GAME_DESIGN.md).

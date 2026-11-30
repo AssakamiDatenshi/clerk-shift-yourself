@@ -25,6 +25,9 @@ func load_language(code: String) -> void:
 					_merge(data, part)
 				else:
 					push_error(PARTS + file + " is broken")
+		# the window title follows the language; config/name stays "Clerk" so user:// keeps its folder
+		if is_inside_tree():
+			get_tree().root.title = t("common.window_title")
 	else:
 		push_error("data/texts_%s.json is broken" % code)
 

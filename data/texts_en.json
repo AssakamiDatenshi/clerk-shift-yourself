@@ -1,5 +1,6 @@
 {
   "common": {
+    "window_title": "Clerk (Shift Yourself)",
     "ok": "OK",
     "back": "Back",
     "close": "Close",
@@ -9,7 +10,7 @@
   },
   "menu": {
     "title": "CLERK",
-    "subtitle": "from office nerd to master of the corner office",
+    "subtitle": "SHIFT YOURSELF",
     "new_game": "New game",
     "continue": "Continue",
     "stats": "Statistics",
