@@ -130,7 +130,7 @@ I.piece("fx/spark", 4, 3, { frames = 2, tint = true }, function(c, frame)
 	end
 end)
 
--- smoke of the old Lada: frame n is a puff 3+n pixels wide (4..14), the game fades it
+-- smoke of the worn first car: frame n is a puff 3+n pixels wide (4..14), the game fades it
 I.piece("fx/smoke", 14, 14, { frames = 11, origin = { 0, 0 } }, function(c, frame)
 	local size = frame + 3
 	local grey = hex("#b3b3bf")

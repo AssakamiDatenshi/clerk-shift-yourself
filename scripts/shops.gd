@@ -199,7 +199,7 @@ static func _cars(street: Node) -> Control:
 	if tier + 1 < Balance.CAR_PRICES.size():
 		var next := tier + 1
 		var price := Difficulty.price(Balance.CAR_PRICES[next])
-		var models: Array = ["ferrari", "lambo"] if next == Balance.CAR_PRICES.size() - 1 else [""]
+		var models: Array = GameState.TOP_CARS if next == Balance.CAR_PRICES.size() - 1 else [""]
 		for model in models:
 			var item := _item("car_items", next) if model == "" else Texts.t("street.car_" + model)
 			options.append(_purchase(street, "cars", Texts.t("street.cars_buy", {"item": item, "n": price}),

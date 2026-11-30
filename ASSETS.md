@@ -146,8 +146,11 @@ slice `origin` прижимается к низу своей клетки. Ст�
   `house_17.png` (80). Неоновые вывески рисуются поверх.
 - Предметы: `lamp.png`, `traffic_light_0.png` (зелёный), `traffic_light_1.png` (жёлтый),
   `traffic_light_2.png` (красный), `bin`, `hydrant`, `mailbox`, `booth`, `newsbox.png`.
-- Машины носом вправо, колёса на нижней строке. Машины героя (96×48): `car_1.png` («Лада»),
-  `car_2.png` (немец), `car_ferrari.png`, `car_lambo.png`. Поток (80×40): `traffic_taxi`,
+- Машины носом вправо, колёса на нижней строке. Машины героя (96×48), все марки
+  выдуманные, без эмблем: `car_breeze.png` (Yorimi Breeze, синий компакт со сколами), `car_2.png`
+  (Falkenwerk Ritter), `car_rossetti.png` (Rossetti Furia), `car_castellan.png` (Castellan Strale).
+  `car_1.png` (старый ржавый седан) в игре больше не покупается. Прежние исходники двух
+  суперкаров лежат в `art_src_retired/street/` (не экспортируются). Поток (80×40): `traffic_taxi`,
   `traffic_red`, `traffic_van`, `traffic_green`, `traffic_white`, `traffic_black`,
   `traffic_blue`, `traffic_orange.png`.
 
@@ -449,10 +452,11 @@ slice `tint` берут цвет у игры.
 | `street/barber.aseprite` | `street/barber.png` | 122×96, origin (61,96) | 2 | дом улицы: barber |
 | `street/bin.aseprite` | `street/bin.png` | 20×19, origin (10,16) | 1 | урна |
 | `street/booth.aseprite` | `street/booth.png` | 20×43, origin (10,40) | 1 | телефонная будка |
-| `street/car_1.aseprite` | `street/car_1.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/car_1.aseprite` | `street/car_1.png` | 96×48, origin (0,48) | 1 | прежняя первая машина (не используется) |
+| `street/car_breeze.aseprite` | `street/car_breeze.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
 | `street/car_2.aseprite` | `street/car_2.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
-| `street/car_ferrari.aseprite` | `street/car_ferrari.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
-| `street/car_lambo.aseprite` | `street/car_lambo.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/car_castellan.aseprite` | `street/car_castellan.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
+| `street/car_rossetti.aseprite` | `street/car_rossetti.png` | 96×48, origin (0,48) | 1 | машина героя: улица, утро, салон, выезд |
 | `street/cards.aseprite` | `street/cards.png` | 122×72, origin (61,72) | 2 | дом улицы: cards |
 | `street/cars.aseprite` | `street/cars.png` | 122×68, origin (61,68) | 2 | дом улицы: cars |
 | `street/crosswalk.aseprite` | `street/crosswalk.png` | 48×44, origin (24,0) | 1 | зебра и стоп-линии |

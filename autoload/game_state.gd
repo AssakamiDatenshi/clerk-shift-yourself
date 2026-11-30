@@ -11,7 +11,7 @@ const Cabinet := preload("res://scripts/cabinet.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
 const Grooming := preload("res://scripts/grooming.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
-const TOP_CARS := ["ferrari", "lambo"]
+const TOP_CARS := ["rossetti", "castellan"]   # the made-up makes of the top tier
 
 var run: Dictionary = {}
 var next_difficulty := "intern"   # chosen on the screen before the name of a new run
@@ -131,7 +131,9 @@ func repaired(saved: Dictionary) -> Dictionary:
 			result[kind] = starter
 	result["car"] = clampi(result["car"], 0, Balance.CAR_PRICES.size() - 1)
 	if not result["car_model"] in TOP_CARS:
-		result["car_model"] = ""
+		# saves made before the makes got their made-up names: the yellow one's id began with "l"
+		var old := str(result["car_model"])
+		result["car_model"] = "" if result["car"] < 3 or old.length() != 5 and old.length() != 7 			else TOP_CARS[1] if old.begins_with("l") else TOP_CARS[0]
 	for counter in result["counters"]:
 		result["counters"][counter] = maxi(0, int(result["counters"][counter]))
 	if not result["letter"].is_empty() and not result["letter"].get("reason") in BossLetter.REASONS:

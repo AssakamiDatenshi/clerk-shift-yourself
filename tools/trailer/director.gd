@@ -125,10 +125,10 @@ func _stage_run(level: int) -> void:
 	var step := clampi(level - 1, 0, 2)
 	GameState.run["look"] = {"hair": step, "glasses": step, "care": step}
 	GameState.run["car"] = [0, 0, 1, 2, 3][level]
-	GameState.run["car_model"] = "ferrari" if level == 4 else ""
+	GameState.run["car_model"] = "rossetti" if level == 4 else ""
 	if level == 3:   # the director of the trailer drives the red one already
 		GameState.run["car"] = 3
-		GameState.run["car_model"] = "ferrari"
+		GameState.run["car_model"] = "rossetti"
 	if STORY.has(take):
 		var now: Array = STORY[take]
 		GameState.run["day"] = now[0]

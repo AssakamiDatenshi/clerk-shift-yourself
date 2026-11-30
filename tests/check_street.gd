@@ -63,7 +63,7 @@ func _new_run(level: int, car: int) -> void:
 	GameState.run["level"] = level
 	GameState.run["money"] = 100000
 	GameState.run["car"] = car
-	GameState.run["car_model"] = "lambo" if car == 3 else ""
+	GameState.run["car_model"] = "castellan" if car == 3 else ""
 
 
 func _open(scene: String) -> Node:

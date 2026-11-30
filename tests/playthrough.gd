@@ -11,7 +11,7 @@ extends "res://tests/walkthrough.gd"
 const MAX_DAYS := 60      # over all the runs of the career (the second argument changes it);
                           # a third one names the difficulty ("employee")
 const LATE_DAYS := 40     # attempts at the red chair from the prepared top floor
-const CARS := [[0, ""], [1, ""], [2, ""], [3, "ferrari"], [3, "lambo"]]
+const CARS := [[0, ""], [1, ""], [2, ""], [3, "rossetti"], [3, "castellan"]]
 
 var failures: Array = []
 var days_per_level := [0, 0, 0, 0, 0]

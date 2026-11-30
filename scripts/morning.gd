@@ -117,7 +117,7 @@ func _draw() -> void:
 	var run: Dictionary = GameState.run
 	if int(run["car"]) > 0:
 		var rattle := Vector2(0, (int(time * 20.0) % 2) * 2) if int(run["car"]) == 1 else Vector2.ZERO
-		if int(run["car"]) == 1 and Effects.on("particles"):  # smoke from the old Lada
+		if int(run["car"]) == 1 and Effects.on("particles"):  # smoke from the worn first car
 			for i in 5:
 				var age := fmod(time * 1.5 + i * 0.2, 1.0)
 				var puff := roundf(4.0 + age * 10.0)

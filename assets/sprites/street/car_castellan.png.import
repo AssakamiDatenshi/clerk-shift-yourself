@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkda0d731sv8b"
-path="res://.godot/imported/car_lambo.png-76a4005bb9183b305516e58f8498c18a.ctex"
+uid="uid://dc2suostq8kof"
+path="res://.godot/imported/car_castellan.png-5f8a4c96d4c070b12000ed424dfb4049.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/street/car_lambo.png"
-dest_files=["res://.godot/imported/car_lambo.png-76a4005bb9183b305516e58f8498c18a.ctex"]
+source_file="res://assets/sprites/street/car_castellan.png"
+dest_files=["res://.godot/imported/car_castellan.png-5f8a4c96d4c070b12000ed424dfb4049.ctex"]
 
 [params]
 

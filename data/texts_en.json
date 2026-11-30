@@ -429,12 +429,12 @@
     "cars_buy": "Buy: {item} - ${n}",
     "car_items": [
       "on foot",
-      "old Lada",
-      "used German sedan",
+      "Yorimi Breeze",
+      "Falkenwerk Ritter",
       "supercar"
     ],
-    "car_ferrari": "Ferrari",
-    "car_lambo": "Lamborghini",
+    "car_rossetti": "Rossetti Furia",
+    "car_castellan": "Castellan Strale",
     "alley_title": "Dark alley",
     "alley_text": "Choose a rival. Suspicion: {n} of {suspicion_max}.",
     "alley_target": "{name} ({role}), suspicion +{n}",

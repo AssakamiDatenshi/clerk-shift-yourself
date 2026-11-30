@@ -1,5 +1,7 @@
--- Cars of the eighties, facing right, wheels on the bottom row. The hero's cars (96x48):
--- car_1 the old rusty Lada, car_2 the used German saloon, car_ferrari, car_lambo. The
+-- Cars of the eighties, facing right, wheels on the bottom row. Every make is made up: no
+-- real names, badges or emblems. The hero's cars (96x48): car_breeze the chipped blue compact
+-- (Yorimi Breeze), car_2 the used saloon (Falkenwerk Ritter), car_rossetti and car_castellan
+-- the two wedges. car_1, the old rusty sedan, is no longer bought in the game. The
 -- traffic (80x40): sedans, hatchbacks and vans, a taxi among them, each with its driver.
 -- Output: art_src/street/car_*.aseprite and traffic_*.aseprite.
 local A = dofile((debug.getinfo(1, "S").source:sub(2):match("^(.*[/\\])") or "") .. "lib/clerk.lua")
@@ -112,7 +114,7 @@ local function wheel(c, cx, cy, r, style)
 			c:line(cx + (math.abs(ex - cx) > math.abs(ey - cy) and 0 or 1), cy + (math.abs(ex - cx) > math.abs(ey - cy) and 1 or 0),
 				ex, ey, CHROME_DARK)
 		end
-		c:disc(cx, cy, 1, hex("#ffd23f")):px(cx, cy, hex("#fff4b8"))
+		c:disc(cx, cy, 1, CHROME_DARK):px(cx, cy, CHROME)
 		c:px(cx - big + 1, cy - big + 2, white(1))
 	else
 		c:disc(cx, cy, 3, CHROME_DARK)
@@ -133,7 +135,7 @@ local function car(name, w, h, draw)
 	end)
 end
 
--- ------------------------------------------------------------------ the old Lada
+-- ------------------------------------------------------------------ the old rusty sedan (retired)
 
 car("car_1", 96, 48, function(c)
 	local body = hex("#a9a66a")
@@ -197,7 +199,56 @@ car("car_1", 96, 48, function(c)
 	c:hline(32, 42, 32, INK):hline(33, 41, 30, hex("#201a2a"))
 end)
 
--- ------------------------------------------------------------------ the German saloon
+-- ------------------------------------------------------------------ the chipped blue compact
+
+-- A low, rounded four-door of the early nineties: a short low bonnet, a big glass house with
+-- thin pillars, a short boot. Blue paint with a few white chips. No badge anywhere.
+car("car_breeze", 96, 48, function(c)
+	local body = hex("#3d78d4")
+	c:on("color"):poly({ 3, 31, 4, 28, 7, 27, 22, 26, 29, 20, 32, 18, 35, 17, 54, 17, 57, 18, 59, 19, 68, 25,
+		84, 27, 90, 29, 93, 31, 94, 34, 94, 41, 3, 41 }, body)
+	band(c, 26, 28, body, light(body, 0.12))
+	band(c, 34, 35, body, dark(body, 0.12))
+	band(c, 36, 41, body, dark(body, 0.24))
+	top_light(c, light(body, 0.5), 4, 93)
+	-- the glass house: dark frame, two side windows, a small quarter light
+	c:poly({ 24, 26, 30, 20, 33, 18, 54, 18, 57, 19, 66, 26 }, hex("#141c30"))
+	window(c, { 34, 20, 45, 20, 45, 25, 29, 25 }, GLASS, { { 32, 3 }, { 38, 1 } })
+	window(c, { 48, 20, 55, 20, 63, 25, 48, 25 }, GLASS, { { 51, 3 }, { 57, 1 } })
+	window(c, { 27, 24, 29, 22, 30, 22, 30, 25, 26, 25 }, dark(GLASS, 0.15))
+	c:rect(46, 19, 2, 7, hex("#1c2640"))
+	c:rect(37, 22, 3, 3, hex("#32566e")):rect(51, 22, 3, 3, hex("#32566e")):line(59, 21, 61, 24, hex("#24404f"))
+	c:hline(36, 17, 18, light(body, 0.6))
+	-- the soft shoulder line, the rubber strip, the doors
+	c:line(8, 28, 22, 27, light(body, 0.3)):line(69, 26, 84, 28, light(body, 0.3))
+	c:hline(4, 32, 89, hex("#262a36")):hline(4, 33, 89, dark(body, 0.35))
+	for _, x in ipairs({ 26, 47, 67 }) do c:vline(x, 27, 9, dark(body, 0.5)) c:vline(x + 1, 27, 9, white(0.14)) end
+	handle(c, 40, 28)
+	handle(c, 61, 28)
+	-- the grey ends of the bumpers
+	local grey = hex("#4a4e5e")
+	c:rect(2, 35, 6, 5, grey):rect(88, 35, 7, 5, grey)
+	c:hline(2, 35, 6, hex("#6a6e80")):hline(88, 35, 7, hex("#6a6e80"))
+	-- slim wrap-round lamps
+	c:rect(3, 29, 5, 2, hex("#e23b34")):hline(3, 29, 5, hex("#ff7a6a")):rect(3, 31, 5, 1, hex("#ff9a2c"))
+	c:rect(88, 29, 5, 2, hex("#fff4c8")):hline(89, 29, 3, white(1)):rect(86, 29, 2, 2, hex("#ff9a2c"))
+	c:rect(65, 22, 3, 2, DARK):px(65, 22, hex("#5a5870"))
+	-- white chips in the paint
+	local chip, rim = hex("#eef2f8"), hex("#b8c6dc")
+	for _, p in ipairs({ { 13, 30, 2 }, { 36, 34, 1 }, { 41, 30, 2 }, { 58, 35, 1 }, { 78, 30, 2 }, { 90, 31, 1 },
+		{ 74, 26, 1 }, { 18, 36, 1 } }) do
+		c:hline(p[1], p[2], p[3], chip):px(p[1] + p[3], p[2], rim):px(p[1], p[2] + 1, rim)
+	end
+	c:outline(INK)
+	arch(c, 20, 39, 10, 40)
+	arch(c, 75, 39, 10, 40)
+	wheel(c, 20, 39, 8, "cap")
+	wheel(c, 75, 39, 8, "cap")
+	c:hline(32, 42, 32, INK):hline(33, 41, 30, hex("#161224"))
+	c:on("light"):hline(38, 17, 9, white(0.45)):hline(72, 26, 9, white(0.3)):on("color")
+end)
+
+-- ------------------------------------------------------------------ the used saloon
 
 car("car_2", 96, 48, function(c)
 	local body = hex("#33507e")
@@ -237,7 +288,7 @@ end)
 
 -- ------------------------------------------------------------------ the red wedge
 
-car("car_ferrari", 96, 48, function(c)
+car("car_rossetti", 96, 48, function(c)
 	local body = hex("#e0182c")
 	c:on("color"):poly({ 1, 28, 5, 25, 27, 25, 39, 19, 41, 18, 53, 18, 56, 19, 70, 28, 88, 31, 94, 35, 95, 37, 95, 42, 1, 42 }, body)
 	band(c, 25, 27, body, light(body, 0.1))
@@ -261,11 +312,10 @@ car("car_ferrari", 96, 48, function(c)
 	c:vline(55, 29, 10, dark(body, 0.45)):vline(56, 29, 10, white(0.16))
 	c:hline(57, 31, 4, hex("#3a0810")):px(57, 31, CHROME)
 	c:rect(1, 39, 94, 3, DARK):hline(1, 39, 94, hex("#4a4458"))
-	-- the black grille of the tail, the lamps, the pop-up light and the badge
+	-- the black grille of the tail, the lamps and the pop-up light (no badge)
 	c:rect(1, 30, 5, 6, DARK):rect(1, 31, 3, 2, hex("#ff5a3c")):rect(1, 33, 3, 1, hex("#ff9a2c")):hline(1, 35, 5, hex("#4a4458"))
 	c:rect(86, 34, 8, 2, hex("#fff4c8")):hline(88, 34, 4, white(1)):rect(86, 36, 8, 1, hex("#ff9a2c"))
 	c:hline(75, 31, 9, dark(body, 0.35))
-	c:rect(62, 32, 3, 3, hex("#ffd23f")):px(63, 33, INK):px(62, 32, hex("#fff4b8"))
 	c:rect(60, 25, 4, 2, dark(body, 0.35)):px(60, 25, light(body, 0.3))
 	-- slats of the engine cover
 	for x = 9, 23, 4 do c:hline(x, 26, 3, dark(body, 0.45)) end
@@ -280,7 +330,7 @@ end)
 
 -- ------------------------------------------------------------------ the yellow wedge
 
-car("car_lambo", 96, 48, function(c)
+car("car_castellan", 96, 48, function(c)
 	local body = hex("#ffc60a")
 	c:on("color"):poly({ 3, 29, 22, 27, 27, 21, 38, 23, 41, 18, 52, 18, 54, 19, 75, 31, 95, 37, 95, 42, 3, 42 }, body)
 	band(c, 28, 29, body, light(body, 0.12))
@@ -305,7 +355,7 @@ car("car_lambo", 96, 48, function(c)
 	c:rect(3, 32, 4, 4, hex("#e2202c")):hline(3, 32, 4, hex("#ff7a6a")):rect(3, 36, 5, 2, DARK)
 	c:poly({ 82, 34, 90, 36, 89, 38, 82, 37 }, hex("#fff4c8"))
 	c:hline(83, 35, 3, white(1)):rect(91, 38, 3, 1, hex("#ff9a2c"))
-	c:rect(70, 33, 2, 2, DARK):px(70, 33, hex("#ffd23f"))
+	c:rect(70, 33, 2, 2, DARK):px(70, 33, CHROME_DARK)
 	c:outline(INK)
 	-- the rear wing on its struts
 	c:on("color"):poly({ 7, 19, 11, 19, 14, 29, 10, 29 }, DARK)

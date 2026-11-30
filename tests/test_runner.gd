@@ -921,6 +921,12 @@ func _check_damaged_files() -> void:
 	GameState.start_new_day()
 	check(run["pending_kill"] == "" and run["dead"].is_empty(), "damaged values: unknown target")
 	SaveManager.delete_run()
+	# saves from before the made-up makes keep their top car: a 7-letter id was the red one,
+	# a 5-letter id starting with "l" the yellow one
+	for old: Array in [["lemon", "castellan"], ["falcon7", "rossetti"]]:
+		_store(SaveManager.path, JSON.stringify({"name": "Old", "level": 4, "car": 3, "car_model": old[0]}))
+		check(SaveManager.load_run() and GameState.run["car_model"] == old[1], "old car id %s kept as %s" % old)
+		SaveManager.delete_run()
 	# statistics
 	for content in ["", "garbage", "[]", "{\"runs\": \"x\", \"history\": 5, \"best_level\": 40}",
 			"{\"history\": [1, {}, {\"name\": \"A\", \"level\": 9, \"result\": \"?\"}]}"]:

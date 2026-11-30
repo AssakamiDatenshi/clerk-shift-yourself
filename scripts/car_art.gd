@@ -7,7 +7,8 @@ const TRAFFIC := ["taxi", "red", "van", "green", "white", "black", "blue", "oran
 
 
 ## pos is the bottom-left corner of a car (96x48), facing right. size shrinks it (the dealer's
-## window). Files: street/car_1.png (Lada), car_2.png (German), car_ferrari.png, car_lambo.png.
+## window). Files: street/car_breeze.png (the first car), car_2.png (the used saloon),
+## car_<model>.png for the two makes of the top tier (GameState.TOP_CARS). All makes are made up.
 static func draw_car(ci: CanvasItem, pos: Vector2, tier: int, model: String, size: float = 1.0) -> void:
 	pos = pos.round()
 	if Effects.on("blob_shadows"):
@@ -20,7 +21,7 @@ static func draw_car(ci: CanvasItem, pos: Vector2, tier: int, model: String, siz
 ## The hero's current car as a texture facing right.
 static func hero_car(tier: int, model: String) -> Texture2D:
 	# an expensive car without a model named is the first of them
-	var id := model if model != "" else "ferrari" if tier >= 3 else str(maxi(1, tier))
+	var id := model if model != "" else GameState.TOP_CARS[0] if tier >= 3 else "2" if tier == 2 else "breeze"
 	return _picture("street/car_" + id)
 
 
