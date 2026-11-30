@@ -1,7 +1,8 @@
 -- The second look of the scene in the alley (scripts/reprisal.gd): heavier, more real
--- proportions and a manga thriller staging - bold double outlines, hard shadows laid with
--- hatching, a real fire axe of painted steel on an ash handle, a hand that grips it, shadows on
--- the wall in strong poses, speed lines and big sound words. Same colours as the first look.
+-- proportions and a manga thriller staging - bold double outlines, hard flat shadows (clean
+-- shapes, no hatching), a real fire axe of painted steel on an ash handle, a hand that grips
+-- it, shadows on the wall in strong poses and speed lines for the swing. Same colours as the
+-- first look.
 -- The first look (make_cutscene.lua, art_src/cutscene/*) stays as it is; whatever is not drawn
 -- here again is still taken from it.
 -- Output: art_src/cutscene/v2/*.aseprite -> assets/sprites/cutscene/v2/...
@@ -11,7 +12,7 @@
 -- glasses, hair and clothes of the first look still fit.
 local A = dofile((debug.getinfo(1, "S").source:sub(2):match("^(.*[/\\])") or "") .. "lib/clerk.lua")
 
-local floor, sqrt, abs, cos, sin, pi = math.floor, math.sqrt, math.abs, math.cos, math.sin, math.pi
+local floor, sqrt, abs = math.floor, math.sqrt, math.abs
 
 local file = assert(io.open(A.join(A.root, "data", "cutscene.json"), "rb"))
 local settings = json.decode(file:read("a"))
@@ -59,17 +60,6 @@ local function stroke(c, points, width, color)
 			if width <= 1 then c:px(x, y, color)
 			elseif width == 2 then c:rect(x, y, 2, 2, color)
 			else c:disc(x, y, width // 2, color) end
-		end
-	end
-end
-
---- Hatching: inside the rectangle, every pixel of colour "from" on a diagonal line every
---- "step" pixels becomes "line". way 1 runs down to the right, -1 down to the left.
-local function hatch(c, x0, y0, w, h, from, line, step, way)
-	way = way or 1
-	for y = y0, y0 + h - 1 do
-		for x = x0, x0 + w - 1 do
-			if c:get(x, y, "color") == from and (x * way + y) % step == 0 then c:px(x, y, line) end
 		end
 	end
 end
@@ -141,12 +131,6 @@ local function head(c, female)
 		stroke(c, { 40, 88, 48, 98, 58, 104 }, 1, skin.shade)
 	end
 	c:ellipse(56, 34, 14, 5, skin.light)
-	-- the shadows hatched like ink drawings
-	if female then   -- only the far side: hatching on a woman's cheeks reads as stubble
-		hatch(c, 78, 30, 24, 80, skin.shade, skin.dark, 4, 1)
-	else
-		hatch(c, 30, 30, 70, 80, skin.shade, skin.dark, 4, 1)
-	end
 end
 
 tagged("cutscene/v2/head", FW, FH, {
@@ -355,9 +339,6 @@ A.sprite("cutscene/v2/axe", { w = 180, h = 180 }, function(s)
 	c:rect(ex - 3, ey - 2, 6, 4, WOOD.shade):hline(ex - 3, ey - 2, 6, WOOD.light)
 	local_line(c, { 10, -8, -10, 31 }, 1, RED.shine)
 	local_line(c, { 8, -8, -8, 23 }, 1, pure)
-	-- hatching on the side away from the light
-	hatch(c, 40, 0, 140, 180, RED.shade, RED.dark, 3, -1)
-	hatch(c, 0, 40, 180, 140, WOOD.shade, WOOD.dark, 3, -1)
 	c:outline(ink, { diagonal = true })
 end)
 
@@ -401,8 +382,6 @@ A.sprite("cutscene/v2/axe_hand", { w = 180, h = 180 }, function(s)
 	c:rect(tx - 1, ty - 1, 3, 3, skin.light):px(tx, ty, skin.shine)       -- the nail
 	local_line(c, { -79, -6, -80, 6 }, 1, skin.dark)
 	end)
-	hatch(c, 40, 110, 100, 70, skin.shade, skin.dark, 3, -1)
-	hatch(c, 0, 120, 70, 60, shirt.shade, shirt.dark, 3, -1)
 	c:outline(ink, { diagonal = true })
 end)
 
@@ -494,21 +473,6 @@ end)
 
 -- ---------------------------------------------------------------- speed lines
 
--- rays round the middle of the shot (two frames: they flicker)
-A.sprite("cutscene/v2/speed_radial", { w = 320, h = 180, frames = 2 }, function(s)
-	for frame = 1, 2 do
-		local c = s:canvas(frame)
-		for i = 0, 89 do
-			local a = (i + (hash(i, frame) % 100) / 100) / 90 * pi * 2
-			local from = 70 + hash(frame, i) % 40
-			local width = 1 + (hash(i, 7) % 3 == 0 and 1 or 0)
-			local color = A.alpha(i % 3 == 0 and H("#ffd6ec") or H("#f4f0ff"), 0.55 + (hash(i, 3) % 30) / 100)
-			stroke(c, { floor(160 + cos(a) * from), floor(90 + sin(a) * from * 0.62),
-				floor(160 + cos(a) * 260), floor(90 + sin(a) * 260 * 0.62) }, width, color)
-		end
-	end
-end)
-
 -- slanted streaks across the whole shot, for the swing
 A.sprite("cutscene/v2/speed_side", { w = 320, h = 180, frames = 2 }, function(s)
 	for frame = 1, 2 do
@@ -522,87 +486,5 @@ A.sprite("cutscene/v2/speed_side", { w = 320, h = 180, frames = 2 }, function(s)
 		end
 	end
 end)
-
--- ---------------------------------------------------------------- sound words
-
--- chunky capitals, 6x8, one string per row
-local BIG = {
-	A = { ".####.", "##..##", "##..##", "######", "##..##", "##..##", "##..##", "##..##" },
-	B = { "#####.", "##..##", "##..##", "#####.", "##..##", "##..##", "##..##", "#####." },
-	D = { "#####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "#####." },
-	G = { ".#####", "##....", "##....", "##.###", "##..##", "##..##", "##..##", ".####." },
-	H = { "##..##", "##..##", "##..##", "######", "##..##", "##..##", "##..##", "##..##" },
-	I = { "######", "..##..", "..##..", "..##..", "..##..", "..##..", "..##..", "######" },
-	K = { "##..##", "##.##.", "####..", "###...", "####..", "##.##.", "##..##", "##..##" },
-	M = { "##..##", "######", "######", "##..##", "##..##", "##..##", "##..##", "##..##" },
-	N = { "##..##", "###.##", "######", "##.###", "##..##", "##..##", "##..##", "##..##" },
-	O = { ".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####." },
-	P = { "#####.", "##..##", "##..##", "#####.", "##....", "##....", "##....", "##...." },
-	R = { "#####.", "##..##", "##..##", "#####.", "####..", "##.##.", "##..##", "##..##" },
-	S = { ".#####", "##....", "##....", ".####.", "....##", "....##", "....##", "#####." },
-	U = { "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####." },
-	W = { "##..##", "##..##", "##..##", "##..##", "######", "######", "###.##", "##..##" },
-	["-"] = { "......", "......", "......", "######", "######", "......", "......", "......" },
-	["!"] = { "..##..", "..##..", "..##..", "..##..", "..##..", "......", "..##..", "..##.." },
-}
-
---- A sound word: big slanted letters, a gradient from "top" to "bottom", a white then an ink
---- rim and a deep extrusion down to the right. by: pixels per cell; slant: shift per row.
-local function sound(path, text, by, top, bottom, back)
-	local cells = 0
-	for i = 1, #text do cells = cells + (text:sub(i, i) == " " and 3 or 7) end
-	local w = cells * by + 8 * by + 16
-	local h = 8 * by + 16
-	A.sprite(path, { w = w, h = h }, function(s)
-		s:origin(floor(w / 2), floor(h / 2))
-		local c = s:canvas(1)
-		local function letters(dx, dy, color_of)
-			local x = 6 + 8 * by // 2
-			for i = 1, #text do
-				local ch = text:sub(i, i)
-				local rows = BIG[ch]
-				if rows then
-					for row = 1, 8 do
-						local lean = floor((8 - row) * by * 0.45)
-						for col = 1, 6 do
-							if rows[row]:sub(col, col) == "#" then
-								c:rect(x + (col - 1) * by + lean + dx, 6 + (row - 1) * by + dy, by, by, color_of(row))
-							end
-						end
-					end
-					x = x + 7 * by
-				else
-					x = x + 3 * by
-				end
-			end
-		end
-		for d = by, 1, -1 do letters(d, d, function() return back end) end
-		letters(0, 0, function(row) return A.mix(top, bottom, (row - 1) / 7) end)
-		c:on("light")
-		letters(0, 0, function(row) return row == 1 and A.alpha(pure, 0.7) or nil end)
-		c:outline(pure, { diagonal = true })
-		-- and round the white rim a rim of ink, on the shadow layer
-		local rim = {}
-		for y = 0, h - 1 do
-			for x = 0, w - 1 do
-				if not c:get(x, y) and not c:get(x, y, "outline") then
-					for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } }) do
-						if c:get(x + d[1], y + d[2], "outline") then
-							rim[#rim + 1] = { x, y }
-							break
-						end
-					end
-				end
-			end
-		end
-		c:on("shadow")
-		for _, p in ipairs(rim) do c:px(p[1], p[2], ink) end
-	end)
-end
-
-sound("cutscene/v2/sfx_badump", "BA-DUMP", 4, H("#ffd6ec"), H("#ff3ea5"), H("#3a0a3e"))
-sound("cutscene/v2/sfx_shing", "SHING!", 4, H("#ffffff"), H("#33e1ff"), H("#0c2a4a"))
-sound("cutscene/v2/sfx_whoosh", "WHOOSH", 4, H("#f4f0ff"), H("#b56bff"), H("#22104a"))
-sound("cutscene/v2/sfx_krak", "KRAK!", 6, H("#ffe0a0"), H("#e0143a"), H("#2a0410"))
 
 A.done()

@@ -89,7 +89,7 @@
   `row_height, setup, choose`
 - **commute.gd** (147) — From the office door to the evening block: on foot along the pavement, or behind the wheel of the hero's current car along the road. Short, and one key skips it. No longe
   `is_open, finish`
-- **cutscene_portrait.gd** (231) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
+- **cutscene_portrait.gd** (232) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
   `layers, compose, hand, part, shadow`
 - **day_effects.gd** (221) — Food, medicine and hunger. Everything is kept in the run: "satiety" falls during a working day and food brings it back; the lower it is the harder the tiredness. "snacks"
   `satiety, fatigue_at, fatigue, speed_mult, time_mult, work_mult, deadline_mult, rep_mult, day_drain, drain, eat, lunch_eaten, lunch_missed, snack_price, …`
@@ -150,7 +150,7 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
-- **menu.gd** (78) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
+- **menu.gd** (85) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
 - **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
@@ -176,7 +176,7 @@
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
 - **promotion.gd** (147) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
-- **reprisal.gd** (837) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
+- **reprisal.gd** (779) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
   `open, finish, picture_name`
 - **roulette.gd** (268) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`

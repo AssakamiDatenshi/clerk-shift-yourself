@@ -200,16 +200,17 @@ func _light(out: PackedByteArray, rim: Color, side: int) -> void:
 			if source[i + 3] == 0:
 				continue
 			var color := Color8(source[i], source[i + 1], source[i + 2])
-			# where the shadow begins: a slightly slanted line past the middle of the face
+			# where the shadow begins: a slightly slanted hard line past the middle of the face
+			# (one clean edge, no dither: a chequer of pixels reads as dirt when the face is big)
 			var across := (x - SIZE.x / 2) * -side + (y - SIZE.y / 2) / 6
-			if across > 9 or (across > 5 and (x + y) % 2 == 0):
+			if across > 7:
 				color = color.darkened(0.34).lerp(Color("241a52"), 0.18)
 			var near := x + side * 2
 			var far := x + side * 4
 			if near < 0 or near >= SIZE.x or source[(y * SIZE.x + near) * 4 + 3] == 0:
 				color = color.lerp(rim, 0.8 * rim.a)
-			elif (x + y) % 2 == 0 and (far < 0 or far >= SIZE.x or source[(y * SIZE.x + far) * 4 + 3] == 0):
-				color = color.lerp(rim, 0.55 * rim.a)
+			elif far < 0 or far >= SIZE.x or source[(y * SIZE.x + far) * 4 + 3] == 0:
+				color = color.lerp(rim, 0.4 * rim.a)
 			out[i] = color.r8
 			out[i + 1] = color.g8
 			out[i + 2] = color.b8
