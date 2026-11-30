@@ -11,6 +11,7 @@ const Papers := preload("res://scripts/papers.gd")
 const DrawNode := preload("res://scripts/draw_node.gd")
 const Alive := preload("res://scripts/office_alive.gd")
 const Daylight := preload("res://scripts/daylight.gd")
+const SharkTrail := preload("res://scripts/shark_trail.gd")
 const DIRS := ["down", "left", "right", "up"]
 const WAYS := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]  # same order as DIRS
 const PICKUP_SECONDS := 0.45
@@ -55,6 +56,7 @@ var cup: Node2D
 var lighting := Lighting.new()
 var daylight := Daylight.new()    # light from the windows ("daylight" effects)
 var papers := Papers.new()
+var trail := SharkTrail.new()   # what the Shark leaves on the floor, under the people
 var bubbles: Node2D            # speech bubbles over chatting people
 var ceiling := Node2D.new()    # lamps hanging above everything ("office_detail" effect)
 var clutter := Node2D.new()    # litter and cables on the floor ("office_detail" effect)
@@ -90,6 +92,10 @@ func setup(owner_office: Node) -> void:
 	decals.add_child(clutter)
 	var sunlit := Node2D.new()  # patches of daylight on the floor, under the furniture
 	add_child(sunlit)
+	trail.office = office
+	trail.hero = hero
+	trail.papers = papers
+	add_child(trail)
 	sorted.y_sort_enabled = true
 	add_child(sorted)
 	var desks := 0
@@ -231,7 +237,7 @@ func _source() -> Vector2:
 
 
 func update(delta: float) -> void:
-	scale = Vector2.ONE * Layout.ZOOM
+	scale = Vector2.ONE * office.zoom
 	position = office.to_screen(Vector2.ZERO).round()
 	lighting.update(office.time, office.day_part())
 	daylight.update(office.day_part(), office.time)
@@ -262,6 +268,7 @@ func update(delta: float) -> void:
 		anim = "carry_" + way
 		playing = moving
 	hero.pose(Art.hero_look(), anim, player.pos + Vector2(0, 8), playing)
+	trail.update(delta, moving, WAYS[player.dir])
 	_fade_ceiling(player.pos)
 	if Effects.on("office_detail"):
 		for piece in alive:

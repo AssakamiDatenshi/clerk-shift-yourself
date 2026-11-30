@@ -66,6 +66,10 @@
   },
   "settings": {
     "blood_on": "Blood: on",
-    "blood_off": "Blood: off"
+    "blood_off": "Blood: off",
+    "shake_on": "Screen shake: on",
+    "shake_off": "Screen shake: off",
+    "bright_on": "Bright effects: on",
+    "bright_off": "Bright effects: off"
   }
 }

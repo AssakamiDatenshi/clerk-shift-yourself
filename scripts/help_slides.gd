@@ -417,11 +417,20 @@ func _demo_evening(ci: CanvasItem, area: Rect2, t: float) -> void:
 ## The clerk walks his slow way, then Shift is held: the Shark in shades strides across a
 ## brighter floor in a neon frame while the bar of suspicion creeps up.
 func _demo_shark(ci: CanvasItem, area: Rect2, t: float) -> void:
-	var loop := fmod(t, 5.0)
+	var loop := fmod(t, 7.0)
+	if loop >= 5.0:   # hungry: Shift is pressed, nothing comes of it
+		_floor(ci, area, 0)
+		_person(ci, Vector2(area.position.x + area.size.x / 2.0, area.end.y - 22), _hero, "idle_down", t, 3.0)
+		UITheme.key_cap(ci, area.position + Vector2(36, 10), "Shift")
+		_icon(ci, "shark", area.position + Vector2(10, 8), 2.0, 0, Color(UITheme.DIM, 0.8))
+		_icon(ci, "cross", area.position + Vector2(14, 12), 1.0, 0, UITheme.BAD)
+		_icon(ci, "fork", area.position + Vector2(area.size.x / 2.0 - 9, 30), 2.0, 0, UITheme.WARN)
+		return
 	var shark := loop >= 2.5
 	_floor(ci, area, 4 if shark else 0)
 	var part := clampf((loop - 2.5) / 2.5, 0.0, 1.0) if shark else 0.0
-	var x := lerpf(area.position.x + 40, area.end.x - 40, part) if shark 		else lerpf(area.position.x + 40, area.position.x + 130, loop / 2.5)
+	var x := lerpf(area.position.x + 40, area.end.x - 40, part) if shark \
+		else lerpf(area.position.x + 40, area.position.x + 130, loop / 2.5)
 	_person(ci, Vector2(x, area.end.y - 22), _shark if shark else _hero, "walk_right", t, 9.0 if shark else 5.0)
 	var keys := area.position + Vector2(12, 10)
 	var width := UITheme.key_cap(ci, keys, "Shift")

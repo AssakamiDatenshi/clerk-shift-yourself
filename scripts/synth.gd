@@ -384,13 +384,77 @@ func _make_rush() -> void:
 	_muffle(4200.0)
 
 
-## The Shark mask goes on (Shift): a low sweep up and a short neon buzz on top.
+## The Shark mask goes on (Shift): a heavy bass drop with a rising synth chord and a rush of
+## air over it, all under half a second.
 func _make_shark() -> void:
-	_length(0.32)
-	_tone(0.0, 0.3, 90.0, 220.0, 0.3, 1, 0.0, 0.01)
-	_tone(0.04, 0.24, 660.0, 1320.0, 0.06, 1, 0.0, 0.01)
-	_burst(0.0, 0.18, 1800.0, 5200.0, 0.18, 0.0, true)
-	_muffle(3600.0)
+	_length(0.6)
+	_tone(0.0, 0.5, 120.0, 46.0, 0.55, 0, 0.18, 0.002)       # the drop
+	_tone(0.0, 0.08, 1400.0, 300.0, 0.18, 1, 0.02, 0.001)    # the click of the hit
+	for note in [220.0, 277.18, 329.63]:                      # A minor, sawtooth, sliding up
+		_tone(0.03, 0.45, note * 0.94, note, 0.08, 2, 0.22, 0.01)
+	_burst(0.0, 0.42, 900.0, 4800.0, 0.32, 0.0, true)
+	_muffle(4200.0)
+
+
+## The mask comes off: the same chord falling and a soft breath out.
+func _make_shark_off() -> void:
+	_length(0.5)
+	for note in [329.63, 277.18, 220.0]:
+		_tone(0.0, 0.42, note, note * 0.7, 0.07, 2, 0.16, 0.01)
+	_tone(0.0, 0.35, 90.0, 55.0, 0.25, 0, 0.14, 0.01)
+	_burst(0.0, 0.4, 400.0, 2200.0, 0.18, 0.0, true)
+	_muffle(2600.0)
+
+
+## Shift while hungry: a dull, muffled thud, nothing rises.
+func _make_shark_denied() -> void:
+	_length(0.26)
+	_tone(0.0, 0.22, 85.0, 60.0, 0.6, 0, 0.05, 0.002)
+	_burst(0.0, 0.12, 80.0, 600.0, 0.4, 0.04)
+	_muffle(700.0)
+
+
+## A rumbling stomach: a low, wobbling growl in two parts.
+func _make_stomach() -> void:
+	_length(0.9)
+	for part in [[0.0, 0.38, 70.0, 95.0], [0.42, 0.45, 90.0, 62.0]]:
+		_voice(part[0], part[1], part[2], part[3], [300.0, 700.0], 0.5, 0.25)
+	_bed(40.0, 220.0, 0.08, 3, 0.6)
+	_muffle(900.0)
+
+
+## Fed again: the mask may come back - two quick bright notes up.
+func _make_shark_ready() -> void:
+	_length(0.36)
+	_tone(0.0, 0.16, 659.25, 659.25, 0.2, 1, 0.05, 0.002)
+	_tone(0.09, 0.26, 987.77, 987.77, 0.22, 1, 0.08, 0.002)
+	_muffle(3200.0)
+
+
+## One hard step of the Shark: a short heel click.
+func _make_shark_step() -> void:
+	_length(0.08)
+	_burst(0.0, 0.07, 900.0, 6000.0, 0.7, 0.012)
+	_tone(0.0, 0.04, 220.0, 120.0, 0.35, 0, 0.012, 0.001)
+
+
+## The Shark's pulse: a four-on-the-floor bass at 120 beats a minute with an off-beat hat.
+## 2 s loop (four beats).
+func _make_shark_pulse() -> void:
+	_length(2.0)
+	for beat in 4:
+		var at := beat * 0.5
+		_tone(at, 0.3, 95.0, 48.0, 0.6, 0, 0.09, 0.002)
+		_tone(at + 0.25, 0.2, 55.0, 55.0, 0.25, 2, 0.08, 0.004)   # the off-beat bass
+		_burst(at + 0.25, 0.04, 6000.0, 12000.0, 0.12, 0.01)
+	_muffle(5200.0)
+
+
+## Wind of the stride: airy noise rising and falling twice a loop. 4 s loop.
+func _make_shark_wind() -> void:
+	_length(4.0)
+	_bed(500.0, 3200.0, 0.6, 2, 0.6)
+	_bed(1500.0, 7000.0, 0.12, 3, 0.7)
 
 
 ## A new morning: a slow, soft arpeggio going up.

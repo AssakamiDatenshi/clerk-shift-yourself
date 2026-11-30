@@ -70,6 +70,10 @@
     "boss": "Rooftop office"
   },
   "hud": {
+    "shark_hungry": "Too hungry for the Shark: eat first",
+    "shark_badge": "SHARK",
+    "shark_badge_hungry": "Too hungry",
+    "shark_badge_ready": "Shark ready",
     "shark_on": "SHARK: reputation +{n}%, suspicion rising",
     "shark_off": "Hold Shift to become the Shark",
     "rep": "Reputation {n}",

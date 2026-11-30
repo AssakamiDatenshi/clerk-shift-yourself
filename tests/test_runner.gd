@@ -136,9 +136,69 @@ func _check_shark() -> void:
 	Input.action_release("shift")
 	await frames(3)
 	check(not mask.on, "shark: letting go keeps the mask on")
+	# a window over the floor: the mask waits under it and comes back with no new entrance
+	Input.action_press("shift")
+	await frames(3)
+	var window := Control.new()
+	office.add_child(window)
+	office.modal = window
+	await frames(3)
+	check(not mask.on and mask.worn(), "shark: the mask does not wait under a window")
+	window.queue_free()
+	await frames(3)
+	check(mask.on, "shark: the mask does not come back after a window")
+	# let go under a window: off when it closes, nothing sticks
+	window = Control.new()
+	office.add_child(window)
+	office.modal = window
+	await frames(2)
+	Input.action_release("shift")
+	await frames(2)
+	window.queue_free()
+	await frames(3)
+	check(not mask.worn(), "shark: the mask sticks after a window")
+	# the rest is driven by hand, frame by frame
+	office.process_mode = Node.PROCESS_MODE_DISABLED
+	Input.action_press("shift")
+	mask.update(0.016, true)
+	check(mask.on, "shark: no mask before hunger")
+	GameState.run["satiety"] = 10.0
+	check(mask.update(0.016, true) == "starved" and not mask.on and mask.hungry and mask.note == "hungry",
+		"shark: hunger does not take the mask off at once")
+	check(mask.shown > 0.0, "shark: hunger snaps the picture off instead of fading it")
+	check(office.status_text().contains(Texts.t("hud.shark_hungry")), "shark: the side panel says nothing of hunger")
+	# held while hungry: nothing; quick presses: one refusal, not a storm of them
+	var refused := 0
+	for i in 20:
+		refused += 1 if mask.update(0.016, true) == "denied" else 0
+	for i in 6:
+		Input.action_release("shift")
+		refused += 1 if mask.update(0.016, true) == "denied" else 0
+		Input.action_press("shift")
+		refused += 1 if mask.update(0.016, true) == "denied" else 0
+	check(refused == 1 and not mask.on, "shark: %d refusals for one hungry spell" % refused)
+	check(mask.speed_mult() == 1.0 and mask.rep_mult() == 1.0, "shark: a hungry hero keeps the bonuses")
+	# fed again: a signal first, then the mask (the key is still held)
+	GameState.run["satiety"] = 90.0
+	check(mask.update(0.016, true) == "ready" and mask.note == "ready" and not mask.on, "shark: no signal after a meal")
+	check(mask.update(0.016, true) in ["kick", "on"] and mask.on, "shark: the mask does not come back after a meal")
+	check(mask.stop() and not mask.worn(), "shark: the end of the day does not take the mask off")
+	for i in 60:
+		mask.update(0.05, false)
+	check(mask.shown == 0.0, "shark: the picture does not fade after the day")
+	Input.action_release("shift")
 	office.queue_free()
 	await frames(2)
-	check(not mask.on and mask.shown == 0.0, "shark: the mask outlives the office")
+	check(not mask.on and mask.shown == 0.0 and mask.note == "", "shark: the mask outlives the office")
+	check(not Sound.shark_wanted, "shark: its sound outlives the office")
+	# the player's switches
+	Effects.toggle_setting("screen_shake")
+	check(not Effects.on("shake"), "shark: Screen shake off does not stop the shake")
+	Effects.toggle_setting("screen_shake")
+	Effects.toggle_setting("bright_effects")
+	check(not Effects.on("flash") and not Effects.shark_bright(), "shark: Bright effects off leaves them on")
+	Effects.toggle_setting("bright_effects")
+	check(Effects.on("shake") and Effects.shark_bright(), "shark: the switches do not come back on")
 	GameState.run = {}
 
 
@@ -1204,7 +1264,7 @@ func _check_settings() -> void:
 		menu.choose()
 		await frames(2)
 		var window: Node = screen.modal
-		check(choice_menu(window).options.size() == 9, "settings: options in " + scene_name)
+		check(choice_menu(window).options.size() == 11, "settings: options in " + scene_name)
 		await _escape()
 		check(not is_instance_valid(window), "settings: Esc does not close in " + scene_name)
 		var windows := screen.find_children("*", "VBoxContainer", true, false).filter(
@@ -1217,7 +1277,7 @@ func _check_settings() -> void:
 	var holder := Node.new()
 	add_child(holder)
 	var window: Control = settings.open(holder, Callable(), true)
-	check(choice_menu(window).options.size() == 10, "settings: main menu options")
+	check(choice_menu(window).options.size() == 12, "settings: main menu options")
 	var heard: Array = []
 	var listen := func(key: String): heard.append(Config.get_value(key))
 	Config.changed.connect(listen)

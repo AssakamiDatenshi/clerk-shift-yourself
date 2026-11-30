@@ -8,6 +8,8 @@ signal changed
 const PRESETS := "res://data/effects.json"
 const FADE_SECONDS := 0.35
 const SHAKE_SPEED := 70.0   # how fast the picture trembles, radians per second
+const SHAKE_EFFECTS := ["shake"]          # off with the "screen_shake" setting
+const BRIGHT_EFFECTS := ["flash"]   # off with the "bright_effects" setting
 
 var presets: Dictionary = {}
 var quality := "high"
@@ -38,7 +40,25 @@ func on(effect: String) -> bool:
 	if not presets[quality].has(effect):
 		push_error("Unknown effect: " + effect)
 		return false
+	# the player's own switches win over any quality
+	if effect in SHAKE_EFFECTS and not bool(Config.get_value("screen_shake")):
+		return false
+	if effect in BRIGHT_EFFECTS and not bool(Config.get_value("bright_effects")):
+		return false
 	return presets[quality][effect]
+
+
+## The settings "Screen shake" and "Bright effects": switch them and tell every listener.
+func toggle_setting(key: String) -> void:
+	Config.set_value(key, not bool(Config.get_value(key)))
+	if key == "screen_shake":
+		stop_shake()
+	changed.emit()
+
+
+## Is a bright Shark (neon frame, glow, shockwave) allowed: "shark_tint" and the player's switch.
+func shark_bright() -> bool:
+	return on("shark_tint") and bool(Config.get_value("bright_effects"))
 
 
 func set_quality(value: String) -> void:

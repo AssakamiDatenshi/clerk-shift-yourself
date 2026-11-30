@@ -6,7 +6,9 @@ extends Node
 ## morning, hurry, thief, lunch, buy, day_end (signals of the day),
 ## alley_steps, breath, swing, hit (the scene in the alley),
 ## type, paper, phone (office), laugh, cheer, glass, car, horn (evening street).
-## Loops: hum (office), crowd, city, music (evening street).
+## Loops: hum (office), crowd, city, music (evening street), shark_pulse and shark_wind (the
+## Shark, scripts/mask.gd; the office is ducked under them). Shark one-shots: shark, shark_off,
+## shark_denied, stomach, shark_ready, shark_step.
 ## Music: assets/audio/music/menu_theme on the menu screens (tools/make_music.py makes the
 ## placeholder) and work_theme during the working day, quietly under the office
 ## (tools/make_work_music.py). A track rises when its place opens and dies away when it is
@@ -35,18 +37,26 @@ const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -18.0,
 	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
 	"promotion": -10.0, "morning": -15.0, "hurry": -15.0, "thief": -13.0, "lunch": -15.0,
-	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "shark": -14.0, "stamp": -8.0,
+	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "stamp": -8.0,
+	"shark": -11.0, "shark_off": -15.0, "shark_denied": -13.0, "stomach": -12.0, "shark_ready": -16.0,
+	"shark_step": -19.0, "shark_pulse": -15.0, "shark_wind": -21.0,
 	"crowd": -14.0, "city": -17.0, "music": -16.0,
 	"laugh": -12.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
 	"steps": -10.0, "tension": -13.0, "axe": -4.0,
 	"alley_steps": -9.0, "breath": -12.0, "swing": -7.0, "hit": -2.0}
-const LOOPS := ["hum", "crowd", "city", "music"]
+const LOOPS := ["hum", "crowd", "city", "music", "shark_pulse", "shark_wind"]
+## The Shark (scripts/mask.gd): its own loops come up fast and go slowly; the office sinks under them.
+const SHARK_LOOPS := ["shark_pulse", "shark_wind"]
+const SHARK_IN := 0.3
+const SHARK_OUT := 0.9
+const SHARK_DUCK_DB := 9.0   # how much quieter the office and its music are under the Shark
 const AMBIENCE_LOOPS := {"office": ["hum"], "street": ["crowd", "city", "music"]}
 ## Random pitch spread, so that a repeated sound does not sound mechanical.
 const PITCH := {"type": 0.15, "paper": 0.12, "phone": 0.06, "laugh": 0.18, "cheer": 0.12,
-	"glass": 0.1, "car": 0.12, "horn": 0.1}
+	"glass": 0.1, "car": 0.12, "horn": 0.1, "shark_step": 0.08, "stomach": 0.08}
 ## The same sound is not started again sooner than this, seconds (no loud pile-ups).
-const MIN_GAP := {"shark": 0.3, "paper": 0.09, "type": 0.025, "tick": 0.025, "click": 0.025}
+const MIN_GAP := {"shark": 0.3, "shark_off": 0.3, "shark_denied": 0.5, "stomach": 2.5, "shark_ready": 1.0,
+	"shark_step": 0.12, "paper": 0.09, "type": 0.025, "tick": 0.025, "click": 0.025}
 ## Office: people typing at once on floors 1..5, and how much calmer each floor up is.
 const TYPISTS := [3, 3, 2, 2, 1]
 const CALM_PER_FLOOR := 0.45
@@ -76,6 +86,8 @@ var music_player: AudioStreamPlayer
 var music_wanted := false      # a menu screen is up
 var music_track := ""          # the track in music_player
 var music_level := 0.0         # 0 silent .. 1 full, on its way to what is wanted
+var shark_wanted := false      # the Shark is on in the office
+var shark_level := 0.0         # 0 none .. 1 full: the Shark's loops, and how far the office is ducked
 var _timers: Dictionary = {}
 var _bursts: Dictionary = {}   # typist -> keys left in the current burst
 var _last: Dictionary = {}     # sound -> when it was last started, ms
@@ -322,6 +334,7 @@ func _on_root_child(node: Node) -> void:
 		if player.get_meta("sound", "") != "click":
 			player.stop()
 	music_wanted = node.scene_file_path.get_file().get_basename() in MENU_SCREENS
+	shark_wanted = false
 
 
 ## The track of the place: the menu theme on a menu screen, the theme of the day in the
@@ -358,7 +371,7 @@ func _fade_music(delta: float) -> void:
 	else:
 		# squared: an even rise to the ear
 		music_player.volume_db = float(MUSIC_DB.get(music_track, -12.0)) \
-			+ linear_to_db(maxf(0.001, music_level * music_level))
+			+ linear_to_db(maxf(0.001, music_level * music_level)) - _duck()
 
 
 ## The player's track if there is one, else the placeholder; null without either file.
@@ -396,22 +409,39 @@ func ambience(kind: String) -> void:
 			player.play()
 
 
+## The Shark is on or off (the office calls it every frame). Leaving the office turns it off.
+func shark_mode(on: bool) -> void:
+	shark_wanted = on and current == "office" and not _quitting
+
+
 ## Every loop on its way to full if its place is on, to silence (and stopped) if not.
 func _fade_loops(delta: float) -> void:
 	var wanted: Array = AMBIENCE_LOOPS.get(current, [])
+	shark_level = move_toward(shark_level, 1.0 if shark_wanted else 0.0,
+		delta / (SHARK_IN if shark_wanted else SHARK_OUT))
 	for sound in LOOPS:
 		var player: AudioStreamPlayer = _loops[sound]
+		var shark := SHARK_LOOPS.has(sound)
+		if shark and shark_level > 0.0 and not player.playing:
+			player.stream = stream(sound)
+			player.volume_db = -60.0
+			player.play()
 		if not player.playing:
 			_loop_level[sound] = 0.0
 			continue
-		var on := wanted.has(sound)
-		var level := move_toward(float(_loop_level.get(sound, 0.0)), 1.0 if on else 0.0,
-			delta / (LOOP_IN if on else LOOP_OUT))
+		var level := shark_level if shark else move_toward(float(_loop_level.get(sound, 0.0)),
+			1.0 if wanted.has(sound) else 0.0, delta / (LOOP_IN if wanted.has(sound) else LOOP_OUT))
 		_loop_level[sound] = level
 		if level <= 0.0:
 			player.stop()
 		else:
-			player.volume_db = float(VOLUME[sound]) + linear_to_db(maxf(0.001, level * level))
+			player.volume_db = float(VOLUME[sound]) + linear_to_db(maxf(0.001, level * level)) \
+				- (0.0 if shark else _duck())
+
+
+## How many dB the office and its music sink under the Shark.
+func _duck() -> float:
+	return SHARK_DUCK_DB * shark_level if current == "office" else 0.0
 
 
 func _process(delta: float) -> void:
@@ -437,7 +467,7 @@ func _events(events: Dictionary, delta: float, calm: float) -> void:
 		if _timers[sound] <= 0.0:
 			_timers[sound] = randf_range(times[0], times[1]) * calm
 			# some are nearer, some farther away
-			_start(_ambient, sound, randf_range(0.0, 6.0))
+			_start(_ambient, sound, randf_range(0.0, 6.0) + _duck())
 
 
 ## One colleague at a keyboard: a quick burst of keys, then a pause.
@@ -454,7 +484,7 @@ func _type(typist: int, delta: float, calm: float) -> void:
 	left -= 1
 	_bursts[typist] = left
 	_timers[timer] = randf_range(0.07, 0.19) if left > 0 else randf_range(0.5, 2.2) * calm
-	_start(_ambient, "type", typist * 2.5 + randf_range(0.0, 3.0))
+	_start(_ambient, "type", typist * 2.5 + randf_range(0.0, 3.0) + _duck())
 
 
 # ---------------------------------------------------------------- streams

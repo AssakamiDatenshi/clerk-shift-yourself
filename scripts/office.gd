@@ -33,6 +33,7 @@ const Cabinet := preload("res://scripts/cabinet.gd")
 const CabinetOffice := preload("res://scripts/cabinet_office.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
 const Mask := preload("res://scripts/mask.gd")
+const SharkBadge := preload("res://scripts/shark_badge.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
@@ -44,6 +45,12 @@ const WORK_OBJECTS := ["shelf", "sort_table", "my_desk", "meeting_table", "copie
 const IDLE_OBJECT_PENALTY := 40.0
 const SNACK_OBJECTS := ["cooler", "coffee"]   # something to eat when no task waits there
 const RING_EVERY := 2.5   # seconds between the rings of a call nobody answers
+# the Shark's entrance and stride (feel, not balance)
+const SHARK_KICK_PIXELS := 3.0    # one short push of the camera
+const SHARK_KICK_SECONDS := 0.16
+const SHARK_ZOOM := 0.06          # the floor grows by this share for a moment
+const SHARK_ZOOM_SECONDS := 0.4
+const SHARK_STEP_SECONDS := 0.21  # sharp steps of the Shark
 
 var level := 0
 var map := FloorMap.new()
@@ -63,6 +70,9 @@ var ui := CanvasLayer.new()   # panels and windows, above the floor and its effe
 var markers: Node2D
 var grade: ColorRect
 var camera := Vector2.ZERO
+var zoom := float(Layout.ZOOM)   # floor pixels per screen pixel; grows a little as the Shark comes
+var _zoom_kick := 0.0
+var _step_left := 0.0
 var modal: Control          # dialog window: the day clock stops
 var minigame: Control       # work mini-game: the clock keeps running
 var minigame_task: Dictionary = {}
@@ -99,6 +109,7 @@ func _ready() -> void:
 	markers = Markers.new()
 	markers.office = self
 	ui.add_child(markers)
+	ui.add_child(SharkBadge.new())
 	prompt = UI.label(ui, "", Vector2(0, 342), Vector2(480, 16), 10, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(prompt)
 	tasks.setup(level, present)
@@ -154,10 +165,52 @@ func _shade_grade() -> void:
 	material_grade.set_shader_parameter("saturation", Art.palettes[level]["saturation"] if colours else 1.0)
 	material_grade.set_shader_parameter("brightness", Art.palettes[level]["brightness"] if colours else 1.0)
 	material_grade.set_shader_parameter("shark", shark)
+	material_grade.set_shader_parameter("bright", 1.0 if Effects.shark_bright() else 0.0)
 
 
 func _exit_tree() -> void:
 	Mask.reset()
+	Sound.shark_mode(false)
+
+
+## What the mask did this frame, heard and seen (scripts/mask.gd update()).
+func _mask_event(event: String) -> void:
+	match event:
+		"kick":
+			Sound.play("shark")
+			Effects.shake(SHARK_KICK_PIXELS, SHARK_KICK_SECONDS)
+			if Effects.on("shake"):
+				_zoom_kick = 1.0
+			view.trail.shockwave()
+		"on":
+			Sound.play("shark")
+		"off":
+			Sound.play("shark_off")
+		"starved":
+			Sound.play("shark_off")
+			Sound.play("stomach")
+		"denied":
+			Sound.play("shark_denied")
+			Sound.play("stomach")
+		"ready":
+			Sound.play("shark_ready")
+
+
+## Everything of the mask that follows its eased level: colours, zoom, the loops, the steps.
+func _shade_mask(delta: float) -> void:
+	_shade_grade()
+	Sound.shark_mode(Mask.on)
+	_zoom_kick = move_toward(_zoom_kick, 0.0, delta / SHARK_ZOOM_SECONDS)
+	# out fast, back slowly: a short punch towards the hero
+	var punch := sin(PI * pow(1.0 - _zoom_kick, 0.6)) if _zoom_kick > 0.0 else 0.0
+	zoom = Layout.ZOOM * (1.0 + SHARK_ZOOM * punch)
+	if Mask.on and player.anim > 0.0:
+		_step_left -= delta
+		if _step_left <= 0.0:
+			_step_left = SHARK_STEP_SECONDS
+			Sound.play("shark_step")
+	else:
+		_step_left = 0.0
 
 
 func _alive(node: Variant) -> bool:  # may be a freed object
@@ -194,6 +247,8 @@ func status_text() -> String:
 	var lines: Array = []
 	if Mask.on:
 		lines.append(Texts.t("hud.shark_on", {"n": roundi((Balance.SHARK_REP - 1.0) * 100.0)}))
+	elif Mask.hungry and not day_over:
+		lines.append(Texts.t("hud.shark_hungry"))
 	elif not day_over:
 		lines.append(Texts.t("hud.shark_off"))
 	if not DayEvents.status_line().is_empty():
@@ -219,15 +274,17 @@ func status_text() -> String:
 func _process(delta: float) -> void:
 	time += delta
 	if leaving or day_over:
+		if Mask.stop():
+			_mask_event("off")
 		Mask.update(delta, false)
-		_shade_grade()
+		_shade_mask(delta)
 	if leaving:
 		_walk_out(delta)
 		return
 	if day_over:
 		return
-	Mask.update(delta, not _alive(modal))
-	_shade_grade()
+	_mask_event(Mask.update(delta, not _alive(modal)))
+	_shade_mask(delta)
 	if _alive(modal):
 		player.anim = 0.0  # the hero stands while a window is open
 	else:
@@ -452,8 +509,10 @@ func _update_camera() -> void:
 
 
 ## Where a point of the floor (in floor pixels) is on the screen.
+## During the short zoom of the Shark's entrance the floor grows round the hero.
 func to_screen(point: Vector2) -> Vector2:
-	return VIEW.position + (point - camera) * Layout.ZOOM
+	var anchor := VIEW.position + (player.pos - camera) * Layout.ZOOM
+	return anchor + (point - player.pos) * zoom
 
 
 # ---------------------------------------------------------------- interaction

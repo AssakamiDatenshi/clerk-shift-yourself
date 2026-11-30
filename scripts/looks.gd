@@ -119,7 +119,7 @@ static func hero(preview: Dictionary = {}) -> Dictionary:
 	elif level <= 1 and care == 0:
 		posture = "tired"
 	# the Shark (Shift): the boss he will be - black shades, hair slicked back, a smug face
-	var shark: bool = preview.get("shark", Mask.on)
+	var shark: bool = preview.get("shark", Mask.worn())
 	if shark:
 		hair = 2
 		posture = "confident"
