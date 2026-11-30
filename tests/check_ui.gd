@@ -104,7 +104,7 @@ func _office(level: int, tasks: int) -> Node:
 
 
 func _shot(kind: String, level: int) -> Image:
-	_run_at(level)
+	_run_at(4 if kind == "finale" else level)  # the number of "finale" is seconds, not a level
 	var scene: Node
 	match kind:
 		"hud":  # a busy day with a watch
@@ -285,6 +285,20 @@ func _shot(kind: String, level: int) -> Image:
 			GameState.write_news()
 			scene = _open("morning")
 			await _wait(2.6)
+		"finale":  # the scene in the alley; the number is how many seconds into it
+			scene = _open("ending")
+			await _wait(float(level))
+		"ending":  # the results of the run, without the scene in the alley before them
+			var staff: GDScript = load("res://scripts/staff.gd")
+			GameState.run["dead"] = staff.alive(level).slice(0, 10).map(func(info): return info["id"])
+			GameState.run["counters"]["tasks"] = 140
+			GameState.run["counters"]["kills"] = GameState.run["dead"].size()
+			scene = _open("ending")
+			await _frames(2)
+			if is_instance_valid(scene.scene):
+				scene.scene.queue_free()
+			scene._show_results()
+			await _wait(1.6)
 		"letter", "wheel", "result":
 			GameState.run["letter"] = {"reason": "deadlines"}
 			scene = _open("roulette")

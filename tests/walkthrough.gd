@@ -4,7 +4,7 @@ extends Node
 ## and answers the morning screens. playthrough.gd and debug_run.gd build on it.
 ## godot --headless --path . res://tests/walkthrough.tscn --fixed-fps 60 --quit-after 400000 -- [level 0..4] [days]
 ## With a folder as the third argument (run without --headless and --fixed-fps) it plays one
-## day through the real scenes - office, commute, evening street, home, next morning - and
+## day on that floor through the real scenes - office, commute, evening street, home, next morning - and
 ## saves screenshots there.
 ## Without --fixed-fps the game and the bot run SPEED times faster than real time.
 
@@ -122,7 +122,7 @@ func _run() -> void:
 	var days := int(args[1]) if args.size() > 1 else 2
 	if args.size() > 2 and not args[2] in ["trace"]:
 		shots = args[2]
-		await _full_day()
+		await _full_day(level)
 		return
 	alone = true
 	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0, "lunches": 0, "rush": [0, 0, 0]}
@@ -132,6 +132,10 @@ func _run() -> void:
 		GameState.run["seed"] = 1000 * (level + 1) + day
 		seed(GameState.run["seed"])
 		equip_for(level)
+		# the quota from the manager up counts on the assistant, as a player would have him
+		GameState.run["money"] = 1000
+		if level >= Balance.ASSISTANT_FROM_LEVEL:
+			Cabinet.hire()
 		# enough reputation and pocket money that penalties and lunch are not cut off at zero
 		GameState.run["rep"] = GameState.threshold(level) + 20
 		GameState.run["money"] = 1000
@@ -1051,11 +1055,12 @@ func _shot(file: String) -> void:
 	image.save_png("%s/%s.png" % [shots, file])
 
 
-func _full_day() -> void:
+func _full_day(level: int) -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
 	GameState.new_run("Артур")
-	equip_for(1)
+	equip_for(level)
+	GameState.run["rep"] = GameState.threshold(level) + 20
 	GameState.run["money"] = 400
 	SaveManager.save_run()
 	GameState.go("office")

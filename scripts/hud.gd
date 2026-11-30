@@ -38,6 +38,7 @@ var time_label: Label
 var status_label: Label
 var toast_label: Label
 var toast_time := 0.0
+var toast_age := 0.0  # seconds since the message came: it slides in and blinks only at first
 var time := 0.0
 var shown := {}             # values as drawn, gliding towards the real ones
 var flash := {}             # name -> seconds left of the highlight after a change
@@ -148,6 +149,7 @@ func toast(text: String, good: bool = true) -> void:
 	toast_label.add_theme_color_override("font_color", Color("c8ffd6") if good else Color("ffc4c4"))
 	toast_label.size = Vector2(PANEL_WIDTH - 21, UI.text_height(text, PANEL_WIDTH - 21))
 	_toast_good = good
+	toast_age = 0.0
 	# long messages stay a little longer
 	toast_time = 3.0 + clampf((text.length() - 50) * 0.03, 0.0, 2.0)
 
@@ -166,6 +168,7 @@ func _blink() -> bool:
 func _process(delta: float) -> void:
 	time += delta
 	toast_time -= delta
+	toast_age += delta
 	# once, after the first message of the day: what is active today, in words
 	if _note_due and toast_time <= 0.0 and time > 0.2:
 		_note_due = false
@@ -266,7 +269,7 @@ func _update_panel() -> void:
 	toast_label.visible = speaking
 	var slide := 0.0
 	if Effects.on("ui_animations"):
-		slide = roundf(30.0 * pow(clampf((toast_time - 2.75) * 4.0, 0.0, 1.0), 2.0))
+		slide = roundf(30.0 * pow(clampf(1.0 - toast_age * 4.0, 0.0, 1.0), 2.0))
 	toast_label.position.x = PANEL_X + 17.0 + slide
 	# a long message takes the place of the notes below it
 	if speaking and _status_box.size.y > 0.0 and SLOT_TOP + toast_label.size.y + 8.0 > _status_box.position.y:
@@ -385,6 +388,6 @@ func _draw() -> void:
 	if toast_time > 0.0:
 		var box := Rect2(toast_label.position.x - 17.0, SLOT_TOP, PANEL_WIDTH, toast_label.size.y + 8.0)
 		var edge := UITheme.GOOD if _toast_good else UITheme.BAD
-		UITheme.plate(self, box, Color.WHITE if _blink() and toast_time > 2.4 else edge,
+		UITheme.plate(self, box, Color.WHITE if _blink() and toast_age < 0.6 else edge,
 			Color("143222") if _toast_good else Color("3a141c"))
 		Icons.draw(self, "check" if _toast_good else "warn", box.position + Vector2(4, 5), edge)

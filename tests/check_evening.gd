@@ -245,6 +245,16 @@ func _office() -> void:
 		await _shot("office_%d_b" % level)
 		thief["phase"] = "flee"
 		check(office.thieves.threats().is_empty(), "the mark stays after the attempt")
+		# the note of the day's effects is held longer, but slides into the panel as fast as any message
+		var hud: Node = office.hud
+		var quality := Effects.quality
+		Effects.quality = "high"  # messages slide in only with ui_animations
+		hud.toast(Texts.t("hud.effects_note", {"list": Texts.t("hud.effect_long.untidy1")}), false)
+		hud.toast_time += 2.0
+		hud._process(0.5)
+		check(hud.toast_label.position.x == hud.PANEL_X + 17.0
+			and hud.toast_label.position.x + hud.toast_label.size.x <= 640.0, "a held message sticks out past the screen edge")
+		Effects.quality = quality
 		office.hud.toast_time = 0.0
 		await _frames(40)
 		await _shot("office_%d_c" % level)
