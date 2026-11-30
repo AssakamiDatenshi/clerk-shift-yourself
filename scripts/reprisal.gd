@@ -386,7 +386,7 @@ func _axe() -> void:
 	var dim := float(own["backdrop"])
 	wall.modulate = Color(dim, dim * 0.8, dim)
 	var axe := Node2D.new()
-	axe.position = Vector2(70, 176)
+	axe.position = Vector2(17, 176)   # the canvas is wider than the shot: the arm comes in from below
 	_stage.add_child(axe)
 	_sprite(axe, "axe")
 	var hand := Sprite2D.new()
