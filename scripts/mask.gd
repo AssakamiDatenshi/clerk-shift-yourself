@@ -1,7 +1,9 @@
 extends RefCounted
 ## Shift Yourself: while the player holds Shift during a working day the hero is the Shark -
-## black shades, slicked hair, a faster walk and more reputation for everything he earns, but
-## suspicion creeps up every second he wears the mask. Let go and he is the quiet clerk again.
+## black shades and slicked hair; the world round him slows down (people, thieves, the
+## assistant, the clock of the day and every deadline) while he himself is only a little faster;
+## he earns more reputation, but suspicion creeps up every second he wears the mask and he gets
+## hungry sooner. Let go and he is the quiet clerk again.
 ## A hungry hero cannot be the Shark: a press is refused, and hunger takes the mask off.
 ## The mask lives only inside the office (scripts/office.gd drives it and reacts to the
 ## events update() returns) and is never saved.
@@ -115,6 +117,17 @@ static func reset() -> void:
 
 static func speed_mult() -> float:
 	return Balance.SHARK_SPEED if on else 1.0
+
+
+## How fast everything but the hero goes: eased with the mask, so the world sinks into slow
+## motion and comes back out of it smoothly.
+static func world_scale() -> float:
+	return lerpf(1.0, Balance.SHARK_WORLD, shown)
+
+
+## How much faster the hero's stomach empties, per real second.
+static func hunger_mult() -> float:
+	return Balance.SHARK_HUNGER if on else 1.0
 
 
 static func rep_mult() -> float:

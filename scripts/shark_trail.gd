@@ -1,7 +1,7 @@
 extends Node2D
 ## What the Shark (scripts/mask.gd) leaves on the floor: neon afterimages of the hero, speed
-## lines, dust from under his feet, papers blown off as he passes, a fin cutting through his
-## wake, and the shockwave of his entrance. Drawn in floor pixels under the people (a child of
+## lines, dust from under his feet, papers blown off as he passes, and the shockwave of his
+## entrance. Drawn in floor pixels under the people (a child of
 ## scripts/office_view.gd). Everything fades out on its own when the mask comes off.
 ## "shark_fx" (and "particles" for dust and papers) switch the trail off; the shockwave and the
 ## hero's glow follow the player's "Bright effects".
@@ -17,7 +17,6 @@ const LINE_LIFE := 0.22
 const DUST_EVERY := 0.11
 const DUST_LIFE := 0.45
 const PAPER_EVERY := 0.9       # a sheet blown off now and then, not a storm
-const FIN_BEHIND := 0.32       # the fin follows this many seconds behind the hero
 const WAVE_LIFE := 0.36
 const WAVE_RADIUS := 44.0
 
@@ -27,7 +26,6 @@ var papers: Node2D
 var echoes: Array = []     # {pos, texture, age}
 var lines: Array = []      # {pos, way, length, age}
 var dust: Array = []       # {pos, velocity, frame, age}
-var path: Array = []       # [time, feet] of the last second, for the fin
 var waves: Array = []      # ages of the shockwaves
 var time := 0.0
 var _echo := 0.0
@@ -47,9 +45,6 @@ func update(delta: float, moving: bool, way: Vector2) -> void:
 	var feet: Vector2 = office.player.pos + Vector2(0, 8)
 	var fx := Effects.on("shark_fx")
 	var active := Mask.on and moving and fx
-	path.append([time, feet])
-	while not path.is_empty() and time - float(path[0][0]) > 1.0:
-		path.pop_front()
 	_echo -= delta
 	_line -= delta
 	_dust -= delta
@@ -119,26 +114,9 @@ func _draw() -> void:
 	for item in dust:
 		var left: float = 1.0 - item["age"] / DUST_LIFE
 		Art.blit(self, "fx/smoke", item["pos"].round(), item["frame"], Color(0.85, 0.82, 0.9, 0.55 * left))
-	_draw_fin(shown)
 	for age in waves:
 		var part: float = age / WAVE_LIFE
 		var radius := roundf(lerpf(6.0, WAVE_RADIUS, sqrt(part)))
 		draw_arc(office.player.pos + Vector2(0, 4), radius, 0.0, TAU, 32, Color(NEON, 0.6 * (1.0 - part)), 2.0)
 		draw_arc(office.player.pos + Vector2(0, 4), radius - 3.0, 0.0, TAU, 32, Color(CYAN, 0.3 * (1.0 - part)), 1.0)
 
-
-## A fin in the hero's wake, a moment behind him, only while the Shark is under way.
-func _draw_fin(shown: float) -> void:
-	if shown < 0.5 or not Effects.on("shark_fx") or path.size() < 2:
-		return
-	var behind: Vector2 = path[0][1]
-	for entry in path:
-		if time - float(entry[0]) <= FIN_BEHIND:
-			behind = entry[1]
-			break
-	var feet: Vector2 = path[-1][1]
-	if behind.distance_to(feet) < 10.0:
-		return   # standing still: the fin sinks
-	var frame := 0 if feet.x >= behind.x else 1
-	var bob := roundf(sin(time * 9.0))
-	Art.blit(self, "fx/shark_fin", (behind + Vector2(0, bob)).round(), frame, Color(1, 1, 1, 0.75 * (shown - 0.5) * 2.0))

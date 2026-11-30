@@ -16,7 +16,7 @@
     "stats": "Statistics",
     "quit": "Quit",
     "hint": "Move: WASD or arrows. Action: E or Space. Pause: Esc. Sound: M.",
-    "howto": "Take tasks from colleagues marked \"!\", finish them in time, meet the quota.\nHold Shift to become the Shark: faster, more reputation, but suspicion grows.",
+    "howto": "Take tasks from colleagues marked \"!\", finish them in time, meet the quota.\nHold Shift to become the Shark: the world slows down, but suspicion grows.",
     "quality": "Graphics: {q}",
     "quality_high": "high",
     "quality_low": "low",
@@ -74,7 +74,7 @@
     "shark_badge": "SHARK",
     "shark_badge_hungry": "Too hungry",
     "shark_badge_ready": "Shark ready",
-    "shark_on": "SHARK: reputation +{n}%, suspicion rising",
+    "shark_on": "SHARK: the world slows, reputation +{n}%, suspicion rising",
     "shark_off": "Hold Shift to become the Shark",
     "rep": "Reputation {n}",
     "money": "${n}",
@@ -557,7 +557,7 @@
     "close": "Close"
   },
   "hints": {
-    "shark": "Hold Shift: the Shark. Faster, more reputation, but suspicion grows",
+    "shark": "Hold Shift: the Shark. The world slows down, but suspicion grows",
     "move": "Move: WASD or arrows",
     "action": "Action: E or Space",
     "pause": "Esc: pause and end the day",

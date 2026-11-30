@@ -421,9 +421,9 @@ func _demo_shark(ci: CanvasItem, area: Rect2, t: float) -> void:
 	if loop >= 5.0:   # hungry: Shift is pressed, nothing comes of it
 		_floor(ci, area, 0)
 		_person(ci, Vector2(area.position.x + area.size.x / 2.0, area.end.y - 22), _hero, "idle_down", t, 3.0)
-		UITheme.key_cap(ci, area.position + Vector2(36, 10), "Shift")
-		_icon(ci, "shark", area.position + Vector2(10, 8), 2.0, 0, Color(UITheme.DIM, 0.8))
-		_icon(ci, "cross", area.position + Vector2(14, 12), 1.0, 0, UITheme.BAD)
+		UITheme.key_cap(ci, area.position + Vector2(52, 14), "Shift")
+		_big(ci, "ui/shark_badge", area.position + Vector2(8, 6), 2.0, 2)
+		_icon(ci, "cross", area.position + Vector2(19, 12), 2.0, 0, UITheme.BAD)
 		_icon(ci, "fork", area.position + Vector2(area.size.x / 2.0 - 9, 30), 2.0, 0, UITheme.WARN)
 		return
 	var shark := loop >= 2.5

@@ -72,6 +72,7 @@ var grade: ColorRect
 var camera := Vector2.ZERO
 var zoom := float(Layout.ZOOM)   # floor pixels per screen pixel; grows a little as the Shark comes
 var _zoom_kick := 0.0
+var world := 1.0   # how fast everything but the hero goes (the Shark's slow motion)
 var _step_left := 0.0
 var modal: Control          # dialog window: the day clock stops
 var minigame: Control       # work mini-game: the clock keeps running
@@ -293,13 +294,16 @@ func _process(delta: float) -> void:
 			input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if not lunch_queue.has_hero():  # in the queue he is walked along it
 			player.update(delta * DayEffects.speed_mult() * Mask.speed_mult(), input, map)
+		# the Shark: everything but the hero sinks into slow motion, his stomach does not
+		world = Mask.world_scale()
+		var slow := delta * world
 		for employee in people:
 			if not thieves.controls(employee) and not lunch_queue.controls(employee):
-				employee.update(delta, map, player.pos, [], coffee_spots)
-		life.update(delta, people.filter(func(employee): return not lunch_queue.controls(employee)))
-		lunch_queue.update(delta)
-		_update_assistant(delta)
-		advance_time(delta * DayEffects.time_mult())
+				employee.update(slow, map, player.pos, [], coffee_spots)
+		life.update(slow, people.filter(func(employee): return not lunch_queue.controls(employee)))
+		lunch_queue.update(slow)
+		_update_assistant(slow)
+		advance_time(slow * DayEffects.time_mult(), delta * DayEffects.time_mult() * Mask.hunger_mult())
 	var target := nearest()
 	prompt.text = "" if busy() else lunch_queue.status() if target.is_empty() \
 		else Texts.t("office.prompt", {"what": target["label"]})
@@ -308,9 +312,10 @@ func _process(delta: float) -> void:
 	markers.queue_redraw()
 
 
-func advance_time(delta: float) -> void:
+## hunger: the time that empties the stomach, if not the same (the Shark's world is slow, he is not).
+func advance_time(delta: float, hunger: float = -1.0) -> void:
 	elapsed += delta
-	DayEffects.drain(delta / Balance.DAY_SECONDS, level)
+	DayEffects.drain((delta if hunger < 0.0 else hunger) / Balance.DAY_SECONDS, level)
 	tasks.update(delta)
 	thieves.update(delta)
 	lunch.update(clock())

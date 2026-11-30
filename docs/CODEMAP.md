@@ -50,7 +50,7 @@
   `go, take_handover, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (548) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+- **sound.gd** (556) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, set_music_volume, cycle_music, music_text, mute_text, volume_text, play, hush, wanted_track, …`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
@@ -150,8 +150,8 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
-- **mask.gd** (132) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades, slicked hair, a faster walk and more reputation for everything he 
-  `update, stop, worn, grow, reset, speed_mult, rep_mult`
+- **mask.gd** (145) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades and slicked hair; the world round him slows down (people, thieves, 
+  `update, stop, worn, grow, reset, speed_mult, world_scale, hunger_mult, rep_mult`
 - **menu.gd** (85) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
 - **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
@@ -163,13 +163,13 @@
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
-- **office.gd** (747) — One working day on an office floor.
+- **office.gd** (752) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
 - **office_life.gd** (44) — What colleagues are seen doing: typing, drinking coffee, chatting, resting. Pure show: it never changes tasks, relations or any number of the game.
   `update`
-- **office_view.gd** (377) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
+- **office_view.gd** (381) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
   `setup, update`
 - **papers.gd** (48) — Sheets of paper that take off from desks and sail across the room ("particles" effect).
   `update, burst`
@@ -186,8 +186,8 @@
   `weights, chances, percents, pick`
 - **settings_menu.gd** (71) — The "Settings" window of the main menu and the pause menus.
   `open`
-- **shark_badge.gd** (43) — The Shark's badge in the top left corner of the floor (scripts/mask.gd): the fin icon with the Shift key while the mask is ready, pink with "SHARK" while it is on, grey a
-- **shark_trail.gd** (145) — What the Shark (scripts/mask.gd) leaves on the floor: neon afterimages of the hero, speed lines, dust from under his feet, papers blown off as he passes, a fin cutting th
+- **shark_badge.gd** (45) — The Shark's badge in the top left corner of the floor (scripts/mask.gd): a shark's head in black shades (ui/shark_badge: frame 0 ready, 1 on, 2 hungry) with the Shift key
+- **shark_trail.gd** (123) — What the Shark (scripts/mask.gd) leaves on the floor: neon afterimages of the hero, speed lines, dust from under his feet, papers blown off as he passes, and the shockwav
   `shockwave, update`
 - **shop_art.gd** (184) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.
   `person, bar, pharmacy, diner, business_card, glint, mirror, showroom, alley, home`
@@ -289,5 +289,5 @@
 - **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
 - **playthrough.gd** (671) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1293) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1301) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1105) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

@@ -288,6 +288,7 @@ slice `tint` берут цвет у игры.
 | `shark_pulse` (петля 2 с) | бас «четыре в пол», 120 ударов в минуту, хэт между долями | пока маска надета; офис и его музыка приглушаются на 9 дБ |
 | `shark_wind` (петля 4 с) | воздушный шум, дважды за петлю нарастает | ветер шага Акулы |
 
+В маске фоновые звуки офиса и музыка дня звучат ниже и медленнее (до −16 % высоты): мир в замедлении.
 Все звуки Акулы синтезированы в `scripts/synth.gd` (`_make_shark*`, `_make_stomach`): чужих записей и
 музыки в них нет. Громкость — общая и музыки из настроек, как у остальных звуков.
 | `steps` | шаги, около 3.4 с | финал |
@@ -670,7 +671,6 @@ slice `tint` берут цвет у игры.
 | `fx/server_lamp.aseprite` | `fx/server_lamp.png` | 2×1 | 1 | эффекты и мелкое движение |
 | `fx/shadow.aseprite` | `fx/shadow.png` | 22×8 | 1 | эффекты и мелкое движение |
 | `fx/smoke.aseprite` | `fx/smoke.png` | 14×14 | 11 | эффекты и мелкое движение; пыль из-под ног Акулы (`shark_trail.gd`) |
-| `fx/shark_fin.aseprite` | `fx/shark_fin.png` | 11×9, origin (5,8) | 2 | плавник в следе Акулы (`shark_trail.gd`); генератор `make_fx_shark.lua` |
 | `fx/spark.aseprite` | `fx/spark.png` | 4×3 | 2 | искры реакций, дым «Лады», конфетти повышения |
 | `fx/steam.aseprite` | `fx/steam.png` | 2×2 | 1 | эффекты и мелкое движение |
 | `fx/steam_cup.aseprite` | `fx/steam_cup.png` | 1×2 | 1 | эффекты и мелкое движение |
@@ -718,7 +718,7 @@ slice `tint` берут цвет у игры.
 | `ui/hud_top.aseprite` | `ui/hud_top_<вариант> (6).png` | 640×24 | 1 | верхняя панель и правая панель |
 | `ui/icon_arrow.aseprite` | `ui/icon_arrow.png` | 9×9 | 3 | интерфейс |
 | `ui/icon_bolt.aseprite` | `ui/icon_bolt.png` | 9×9 | 3 | молния срочного поручения в блокноте (`notepad.gd`) |
-| `ui/icon_shark.aseprite` | `ui/icon_shark.png` | 9×9 | 3 | значок Акулы в углу этажа (`shark_badge.gd`) и на слайде |
+| `ui/shark_badge.aseprite` | `ui/shark_badge.png` | 20×15 | 3 | голова акулы в чёрных очках: готова, включена, голоден (`shark_badge.gd`, слайд); генератор `make_ui_shark.lua` |
 | `ui/icon_case.aseprite` | `ui/icon_case.png` | 9×9 | 3 | интерфейс |
 | `ui/icon_check.aseprite` | `ui/icon_check.png` | 9×9 | 3 | интерфейс |
 | `ui/icon_clock.aseprite` | `ui/icon_clock.png` | 9×9 | 3 | интерфейс |

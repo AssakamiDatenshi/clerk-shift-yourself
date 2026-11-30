@@ -50,6 +50,7 @@ const SHARK_LOOPS := ["shark_pulse", "shark_wind"]
 const SHARK_IN := 0.3
 const SHARK_OUT := 0.9
 const SHARK_DUCK_DB := 9.0   # how much quieter the office and its music are under the Shark
+const SHARK_PITCH := 0.16    # and how much lower and slower they sound: the world is in slow motion
 const AMBIENCE_LOOPS := {"office": ["hum"], "street": ["crowd", "city", "music"]}
 ## Random pitch spread, so that a repeated sound does not sound mechanical.
 const PITCH := {"type": 0.15, "paper": 0.12, "phone": 0.06, "laugh": 0.18, "cheer": 0.12,
@@ -319,7 +320,7 @@ func _start(pool: Array, sound: String, quieter: float) -> void:
 	player.stream = stream(sound)
 	player.volume_db = float(VOLUME.get(sound, -12.0)) - quieter
 	var spread: float = PITCH.get(sound, 0.0)
-	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
+	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread) * (_slow() if pool == _ambient else 1.0)
 	player.play()
 	if pool == _players:
 		played.emit(sound)
@@ -370,6 +371,7 @@ func _fade_music(delta: float) -> void:
 		music_track = ""
 	else:
 		# squared: an even rise to the ear
+		music_player.pitch_scale = _slow()
 		music_player.volume_db = float(MUSIC_DB.get(music_track, -12.0)) \
 			+ linear_to_db(maxf(0.001, music_level * music_level)) - _duck()
 
@@ -437,11 +439,17 @@ func _fade_loops(delta: float) -> void:
 		else:
 			player.volume_db = float(VOLUME[sound]) + linear_to_db(maxf(0.001, level * level)) \
 				- (0.0 if shark else _duck())
+			player.pitch_scale = 1.0 if shark else _slow()
 
 
 ## How many dB the office and its music sink under the Shark.
 func _duck() -> float:
 	return SHARK_DUCK_DB * shark_level if current == "office" else 0.0
+
+
+## The pitch of the office and its music: lower and slower in the Shark's slow motion.
+func _slow() -> float:
+	return 1.0 - SHARK_PITCH * shark_level if current == "office" else 1.0
 
 
 func _process(delta: float) -> void:

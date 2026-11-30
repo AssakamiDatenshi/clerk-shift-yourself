@@ -241,7 +241,7 @@ func update(delta: float) -> void:
 	position = office.to_screen(Vector2.ZERO).round()
 	lighting.update(office.time, office.day_part())
 	daylight.update(office.day_part(), office.time)
-	papers.update(delta)
+	papers.update(delta * office.world)   # slow motion of the Shark
 	bubbles.queue_redraw()
 	var player = office.player
 	var papers := _papers()
@@ -292,7 +292,11 @@ func update(delta: float) -> void:
 				doing = "idle_down"
 			actor.pose(employee.look, doing, employee.pos + Vector2(0, 12))
 			actor.shadow.visible = false
+	# the Shark's slow motion reaches every gesture but the hero's
+	for actor in actors.values():
+		actor.sprite.speed_scale = office.world
 	if assistant_actor:
+		assistant_actor.sprite.speed_scale = office.world
 		var assistant = office.assistant
 		var walking: bool = not assistant.path.is_empty()
 		var direction: String = DIRS[assistant.dir]

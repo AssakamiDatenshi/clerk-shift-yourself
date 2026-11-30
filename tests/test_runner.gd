@@ -125,6 +125,14 @@ func _check_shark() -> void:
 	check(int(Art.hero_look()["glasses"]) == 3, "shark: no black shades on the Shark")
 	check(is_equal_approx(mask.speed_mult(), Balance.SHARK_SPEED), "shark: no speed")
 	check(is_equal_approx(mask.rep_mult(), Balance.SHARK_REP), "shark: no reputation bonus")
+	check(office.world < 1.0 and office.world >= Balance.SHARK_WORLD, "shark: the world does not slow down")
+	check(is_equal_approx(mask.hunger_mult(), Balance.SHARK_HUNGER), "shark: hunger is not faster")
+	var clock_before: float = office.elapsed
+	var hunger_before := float(GameState.run["satiety"])
+	office.advance_time(1.0 * office.world, 1.0 * mask.hunger_mult())
+	check(office.elapsed - clock_before < 1.0, "shark: the clock of the day is not slowed")
+	var plain_drain: float = load("res://scripts/day_effects.gd").day_drain(GameState.level()) / Balance.DAY_SECONDS
+	check(hunger_before - float(GameState.run["satiety"]) > plain_drain * 1.01, "shark: the stomach is slowed too")
 	check(float(office.grade.material.get_shader_parameter("shark")) > 0.0, "shark: the floor keeps its colours")
 	check(office.status_text().contains(Texts.t("hud.shark_on", {"n": roundi((Balance.SHARK_REP - 1.0) * 100.0)})),
 		"shark: the side panel does not say so")
