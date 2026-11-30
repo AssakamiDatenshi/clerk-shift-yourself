@@ -1,0 +1,66 @@
+{
+  "help": {
+    "back": "Back",
+    "next": "Next",
+    "keys_list": "topic",
+    "keys_pages": "page",
+    "slides": {
+      "move": {
+        "title": "Moving",
+        "text": "Walk with WASD or the arrows. E, Space or Enter is the action: talk, take, use.\nEsc pauses the game, M switches the sound off and on."
+      },
+      "tasks": {
+        "title": "Tasks",
+        "text": "Colleagues with \"!\" have tasks for you. Walk up and press E: the task goes into the notepad on the right with its pay and a deadline bar. The arrow leads to the next step."
+      },
+      "minigames": {
+        "title": "Work",
+        "text": "Every step of a task is a short game at a desk, a copier, a phone or a meeting table: stamps, sorting, reports, coffee and more. The better you play, the better the pay."
+      },
+      "quota": {
+        "title": "Daily quota",
+        "text": "Each floor has a quota of finished tasks a day. Miss it and you get a warning; an intern is not paid either. Warning number {max} means a demotion, sometimes dismissal."
+      },
+      "reputation": {
+        "title": "Promotions",
+        "text": "Finished tasks bring reputation, and reputation earns promotions. The bar stops at a lock until you own what the position asks for: a watch, later a suit and business cards."
+      },
+      "thieves": {
+        "title": "Thieves",
+        "text": "A blinking red \"!\" is a thief going for your work. Get close and hold him with E until the bar fills. If he gets away, you lose reputation or the pay for the task."
+      },
+      "lunch": {
+        "title": "Lunch and hunger",
+        "text": "From {lunch_from} on there is lunch: be in the canteen queue from {a} to {b} and catch the dishes of your order. Hunger slows you down: the water cooler has snacks ({snacks} a day) and water."
+      },
+      "rush": {
+        "title": "Rush tasks",
+        "text": "From {rush_from} on, a pink \"!!\" is a rush task: a shorter deadline, one and a half times the money and reputation. Only one at a time. Skip it and you lose nothing; take it and fail, and you pay as usual."
+      },
+      "assistant": {
+        "title": "Assistant",
+        "text": "From {assistant_from} on the quota is made for two. Hire an assistant at the computer in your own office (${wage} a day) and hand tasks over to him with Q."
+      },
+      "evening": {
+        "title": "Evening street",
+        "text": "After work the street opens: bar, watches, tailor, business cards, barber, diner, pharmacy and the car dealer (from {cars_from}). One thing at each place per evening. The catalog shows every car and haircut."
+      },
+      "haircut": {
+        "title": "Haircut",
+        "text": "Get a haircut every {days} days. Later the hero turns shaggy and then a mop, and the boss notices it. The barber also sells new haircuts, glasses and grooming."
+      },
+      "suspicion": {
+        "title": "Suspicion",
+        "text": "Suspicion grows when colleagues disappear and falls by {decay} every morning; the bar and lunch with colleagues lower it too. With high suspicion a letter from the boss comes more often, and the wheel of fate decides."
+      },
+      "alley": {
+        "title": "The alley",
+        "text": "In the dark alley you can choose a rival or a known thief to get rid of. It frees reputation but raises suspicion, more with every time. There is no way back."
+      },
+      "save": {
+        "title": "Saving",
+        "text": "The game saves every morning. Continue in the main menu goes on from that morning. Dismissal ends the run; only the statistics stay."
+      }
+    }
+  }
+}

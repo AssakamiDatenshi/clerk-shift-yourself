@@ -24,7 +24,7 @@
 | Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_loader.gd`, `lighting.gd`, `office_alive.gd` |
 | Герой и люди на вид | `scripts/looks.gd`, `character_art.gd`, `autoload/art.gd` |
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
-| Подсказки новичку, окно «Как играть» | `scripts/feedback_hints.gd` (`_wanted`, тексты `hints.*`), `help_window.gd`; строка улицы — `night_street.gd` |
+| Подсказки новичку, слайды «Как играть» | `scripts/feedback_hints.gd` (`_wanted`, тексты `hints.*`), `help_window.gd` → `help_slides.gd` (слайды и их картинки, тексты `data/text_parts/help_*.json`); строка улицы — `night_street.gd` |
 | Эффекты и качество, замер FPS / настройки игрока | `data/effects.json`, `autoload/effects.gd`, `tests/fps_probe.tscn` / `autoload/config.gd` |
 | Звуки, музыка, громкость; прослушать все звуки | `autoload/sound.gd` (`VOLUME`, `wanted_track`), `scripts/synth.gd` (`_make_<имя>`), `tools/make_music.py`, `make_work_music.py`; `tests/export_sounds.tscn` |
 | Все проверки одной командой; план этапов, чек-лист и замечания | `tools/check_all.ps1`; `docs/PLAN.md`, `docs/PLAYTEST.md` |
@@ -123,7 +123,9 @@
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
 - **grooming.gd** (37) — The hero's hair needs a barber every Balance.HAIRCUT_EVERY days (run["haircut_day"] is the day of the last cut). Past that he looks shaggy, later a mop; it shows on his s
   `days_since, overdue, stage, price, cut`
-- **help_window.gd** (24) — The "How to play" window of the main menu and the office pause: the keys and the rules in a few lines.
+- **help_slides.gd** (460) — "How to play" as slides: one mechanic of the game on each, a small living picture made of the game's own sprites and a few lines of text. The list on the left jumps to a 
+  `open, text_of`
+- **help_window.gd** (12) — The "How to play" window of the main menu and the pause menus: slides, one mechanic on each (scripts/help_slides.gd).
   `open`
 - **hud.gd** (394) — The top bar (reputation with the way to the next position and the lock of its ceiling, money, the watch, the time of day, suspicion), the panel on the right (name plate, 
   `setup, toast`
@@ -153,7 +155,7 @@
 - **morning.gd** (143) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
   `proceed`
 - **name_input.gd** (155) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
-- **night_street.gd** (180) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
+- **night_street.gd** (182) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
@@ -271,8 +273,8 @@
 - **check_rules.gd** (695) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
 - **check_sound.gd** (246) — Checks of the sound: every placeholder renders, the music has its own volume (old settings without it still load), the right track plays in each place, and the signals of
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
-- **check_ui.gd** (337) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
-- **check_ui_flow.gd** (146) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
+- **check_ui.gd** (344) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
+- **check_ui_flow.gd** (158) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
 - **check_work.gd** (694) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
 - **debug_run.gd** (463) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
 - **export_sounds.gd** (64) — Writes every sound of the game to build/sounds_preview/<name>.wav, so that each can be listened to on its own: the code-made placeholders of autoload/sound.gd (a loop twi

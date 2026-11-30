@@ -104,7 +104,8 @@ func _office(level: int, tasks: int) -> Node:
 
 
 func _shot(kind: String, level: int) -> Image:
-	_run_at(4 if kind == "finale" else level)  # the number of "finale" is seconds, not a level
+	# the number of "finale" is seconds, of "help_slide" a page, not a level
+	_run_at(4 if kind == "finale" else 0 if kind == "help_slide" else level)
 	var scene: Node
 	match kind:
 		"hud":  # a busy day with a watch
@@ -203,6 +204,12 @@ func _shot(kind: String, level: int) -> Image:
 			load("res://scripts/shops.gd")._catalog(scene, "barber" if kind.ends_with("hair") else "cars",
 				"hair" if kind.ends_with("hair") else "cars")
 			await _wait(1.0)
+		"help_slide":  # the page of the given number
+			GameState.run = {}
+			scene = _open("menu")
+			await _wait(0.3)
+			load("res://scripts/help_slides.gd").open(scene, Callable(), level)
+			await _wait(1.6)
 		"help_office":
 			scene = await _office(level, 1)
 			await _wait(0.2)

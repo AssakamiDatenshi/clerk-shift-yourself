@@ -42,8 +42,7 @@
     "help": "How to play"
   },
   "help": {
-    "title": "How to play",
-    "text": "Move: WASD or arrows. Action: E, Space or Enter.\nPause: Esc. Sound: M. Assistant (from manager): Q.\n\n• Take tasks from colleagues marked \"!\" and finish them in time.\n• Miss the daily quota: a warning, and an intern is not paid.\n• Warning number {max} means a demotion, or even dismissal.\n• Reputation earns promotions. You need a watch, later a suit and\n   business cards: the street sells them in the evening.\n• A blinking red \"!\" is a thief. Press E close by while the bar fills.\n• From clerk on there is lunch: be at the canteen {a} to {b}.\n• Hunger slows your work: the water cooler has snacks and water.\n• One thing at each place per evening. Going home ends the day."
+    "title": "How to play"
   },
   "hints": {
     "file": "File the papers in the archive",

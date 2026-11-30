@@ -6,6 +6,7 @@ const Dialog := preload("res://scripts/dialog.gd")
 const Shops := preload("res://scripts/shops.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const Catalog := preload("res://scripts/catalog.gd")
+const HelpWindow := preload("res://scripts/help_window.gd")
 const StreetView := preload("res://scripts/street_view.gd")
 const Map := preload("res://scripts/street_map.gd")
 const Hints := preload("res://scripts/feedback_hints.gd")
@@ -163,6 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action("pause"):
 		modal = Dialog.open(self, Texts.t("office.pause_title"), "", [
 			{"text": Texts.t("common.continue")},
+			{"text": Texts.t("menu.help"), "call": func(): HelpWindow.open(self)},
 			{"text": Texts.t("catalog.open"), "call": func(): Catalog.open(self, "cars")},
 			{"text": Texts.t("menu.settings"), "call": func(): SettingsMenu.open(self, Callable())},
 			{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")}])

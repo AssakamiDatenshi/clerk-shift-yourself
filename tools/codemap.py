@@ -31,7 +31,7 @@ HEAD = '''# Карта кода
 | Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_loader.gd`, `lighting.gd`, `office_alive.gd` |
 | Герой и люди на вид | `scripts/looks.gd`, `character_art.gd`, `autoload/art.gd` |
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |
-| Подсказки новичку, окно «Как играть» | `scripts/feedback_hints.gd` (`_wanted`, тексты `hints.*`), `help_window.gd`; строка улицы — `night_street.gd` |
+| Подсказки новичку, слайды «Как играть» | `scripts/feedback_hints.gd` (`_wanted`, тексты `hints.*`), `help_window.gd` → `help_slides.gd` (слайды и их картинки, тексты `data/text_parts/help_*.json`); строка улицы — `night_street.gd` |
 | Эффекты и качество, замер FPS / настройки игрока | `data/effects.json`, `autoload/effects.gd`, `tests/fps_probe.tscn` / `autoload/config.gd` |
 | Звуки, музыка, громкость; прослушать все звуки | `autoload/sound.gd` (`VOLUME`, `wanted_track`), `scripts/synth.gd` (`_make_<имя>`), `tools/make_music.py`, `make_work_music.py`; `tests/export_sounds.tscn` |
 | Все проверки одной командой; план этапов, чек-лист и замечания | `tools/check_all.ps1`; `docs/PLAN.md`, `docs/PLAYTEST.md` |
