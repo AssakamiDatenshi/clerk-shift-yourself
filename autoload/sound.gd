@@ -32,7 +32,7 @@ const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -18.0,
 	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
 	"promotion": -10.0, "morning": -15.0, "hurry": -15.0, "thief": -13.0, "lunch": -15.0,
-	"buy": -15.0, "day_end": -14.0, "rush": -15.0,
+	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "stamp": -8.0,
 	"crowd": -14.0, "city": -17.0, "music": -16.0,
 	"laugh": -12.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
 	"steps": -10.0, "tension": -13.0, "axe": -4.0,

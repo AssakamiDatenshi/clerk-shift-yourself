@@ -435,6 +435,17 @@ func _make_hit() -> void:
 
 # ---------------------------------------------------------------- office
 
+## A heavy rubber stamp slammed onto paper on a wooden desk: the knock of the wood, the dull
+## thump of the desk and the smack of the rubber.
+func _make_stamp() -> void:
+	_length(0.5)
+	_tone(0.0, 0.45, 150.0, 45.0, 1.0, 0, 0.11)
+	_burst(0.0, 0.03, 600.0, 4200.0, 1.2, 0.008)
+	_burst(0.0, 0.25, 60.0, 380.0, 1.6, 0.05)
+	_tone(0.004, 0.08, 520.0, 300.0, 0.35, 0, 0.025)
+	_burst(0.012, 0.06, 1500.0, 6000.0, 0.35, 0.02)
+
+
 ## One key of a mechanical keyboard: the press, the thud and the release.
 func _make_type() -> void:
 	_length(0.07)

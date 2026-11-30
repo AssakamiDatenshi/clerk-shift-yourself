@@ -171,6 +171,9 @@ func _play() -> void:
 	for letter in "Max":
 		await tap(KEY_A, letter.unicode_at(0))
 	await tap(KEY_ENTER)
+	# the resume is stamped "HIRED", then the loading screen comes by itself
+	var hired := await scene("hired")
+	check(hired != null and hired.hero_name == "Max", "no stamped resume after the name")
 	var loading := await scene("loading")
 	if not loading:
 		return

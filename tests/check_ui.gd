@@ -104,8 +104,8 @@ func _office(level: int, tasks: int) -> Node:
 
 
 func _shot(kind: String, level: int) -> Image:
-	# the number of "finale" is seconds, of "help_slide" a page, not a level
-	_run_at(4 if kind == "finale" else 0 if kind == "help_slide" else level)
+	# the number of "finale" is seconds, of "help_slide" a page, of "hired" tenths of a second
+	_run_at(4 if kind == "finale" else 0 if kind in ["help_slide", "hired"] else level)
 	var scene: Node
 	match kind:
 		"hud":  # a busy day with a watch
@@ -269,6 +269,11 @@ func _shot(kind: String, level: int) -> Image:
 			GameState.run = {}
 			scene = _open("menu")
 			await _wait(3.0)
+		"hired":  # the new run's resume and its stamp, at the given moment
+			Engine.time_scale = 1.0
+			scene = _open("hired")
+			await _wait(level / 10.0)
+			scene.set_process(false)
 		"name", "stats", "loading":
 			scene = _open("name_input" if kind == "name" else kind)
 			await _wait(1.6)

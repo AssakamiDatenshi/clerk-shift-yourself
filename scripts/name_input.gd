@@ -145,7 +145,7 @@ func _submit(text: String) -> void:
 	Sound.play("done")
 	GameState.new_run(hero_name)
 	SaveManager.save_run()
-	GameState.go("loading")
+	GameState.go("hired")
 
 
 func _input(event: InputEvent) -> void:
