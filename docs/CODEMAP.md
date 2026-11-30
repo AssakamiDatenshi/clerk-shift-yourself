@@ -18,6 +18,7 @@
 | Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json`; арт `tools/aseprite/make_cutscene.lua` |
 | Письмо босса и колесо | `scripts/boss_letter.gd`, `roulette_logic.gd`, экран `roulette.gd` |
 | Костюмы и часы | `scripts/wardrobe.gd`, `watch_face.gd`; витрины `shop_window.gd`, `shop_wardrobe.gd` |
+| Каталог машин и причёсок (меню, пауза, автосалон, парикмахерская) | `scripts/catalog.gd`; тексты `data/text_parts/catalog_*.json` |
 | Вечерние места | `scripts/shops.gd` (что делает), `street_map.gd` (где стоит), `night_street.gd` |
 | Улица: рисунок, толпа, машины, выход с работы | `street_view.gd`, `street_facades.gd`, `street_crowd.gd`, `street_traffic.gd`, `commute.gd` |
 | Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_loader.gd`, `lighting.gd`, `office_alive.gd` |
@@ -44,7 +45,7 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (508) — State of the current run and the rules that change it.
+- **game_state.gd** (510) — State of the current run and the rules that change it.
   `go, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, add_suspicion, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -77,8 +78,10 @@
   `room_width, apply`
 - **canteen.gd** (52) — The canteen counter: why it is closed, or what the hero may have for lunch. The way to the counter (the queue) and the game played there are in scripts/lunch_queue.gd.
   `open, menu`
-- **car_art.gd** (35) — Cars: PNG files of assets/sprites/street (car_<tier or model>.png, traffic_<name>.png; facing right, wheels on the bottom row). The game reaches this through autoload/art
+- **car_art.gd** (36) — Cars: PNG files of assets/sprites/street (car_<tier or model>.png, traffic_<name>.png; facing right, wheels on the bottom row). The game reaches this through autoload/art
   `draw_car, hero_car, traffic_car`
+- **catalog.gd** (361) — The catalogue of cars and haircuts: every model with its picture, name, price and what opens it, whether or not the hero can afford it. It opens from the main menu (brows
+  `open, list, price, owned, blocker, can_buy, conditions`
 - **character_art.gd** (148) — Builds the animations of a character from assets/sprites/characters: 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one), or the 
   `frames, strip, layers, hero_strip`
 - **choice_menu.gd** (174) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
@@ -143,18 +146,18 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
-- **menu.gd** (60) — The title screen: the neon lettering over the living night city and the main menu, in the middle of the picture, every option on a plate of the same size.
-- **menu_backdrop.gd** (115) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
+- **menu.gd** (78) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
+- **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
 - **morning.gd** (143) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
   `proceed`
 - **name_input.gd** (155) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
-- **night_street.gd** (178) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
+- **night_street.gd** (180) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
-- **office.gd** (594) — One working day on an office floor.
+- **office.gd** (596) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -183,7 +186,7 @@
   `show_shop, flip`
 - **shop_window.gd** (155) — The window of a place on the night street: a neon title strip with the money, a picture of the place, a text and the options. It closes itself before running an option, E
   `open, attach`
-- **shops.gd** (256) — What happens inside the places of the night street. One action per place per evening.
+- **shops.gd** (277) — What happens inside the places of the night street. One action per place per evening.
   `open`
 - **snack.gd** (29) — The kitchen corner of a floor (the water cooler or the coffee machine with no task waiting): a snack for money, at most Balance.SNACKS_PER_DAY a day, and a free glass of 
   `open`
@@ -268,7 +271,7 @@
 - **check_rules.gd** (695) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
 - **check_sound.gd** (246) — Checks of the sound: every placeholder renders, the music has its own volume (old settings without it still load), the right track plays in each place, and the signals of
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
-- **check_ui.gd** (321) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
+- **check_ui.gd** (337) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (146) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
 - **check_work.gd** (694) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
 - **debug_run.gd** (463) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
@@ -276,5 +279,5 @@
 - **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
 - **playthrough.gd** (667) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1134) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1181) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1096) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

@@ -75,6 +75,7 @@ func _run() -> void:
 	await _check_scenes()
 	await _check_office()
 	await _check_street()
+	await _check_catalog()
 	await _check_floor_play()
 	await _check_finale()
 	await _check_firing()
@@ -373,6 +374,46 @@ func _check_suspicion() -> void:
 
 func choice_menu(window: Node) -> Node:
 	return window.find_children("*", "VBoxContainer", true, false)[0]
+
+
+## The catalogue shows every model at any money; it buys only in its shop, after a question.
+func _check_catalog() -> void:
+	const Catalog := preload("res://scripts/catalog.gd")
+	GameState.new_run("Test")
+	GameState.run["level"] = 2
+	GameState.run["money"] = 100
+	var street: Node = load("res://scenes/night_street.tscn").instantiate()
+	add_child(street)
+	await frames(3)
+	var window: Control = Catalog.open(street, "cars")
+	await frames(2)
+	check(window.entries.size() == Balance.CAR_PRICES.size(), "catalog: every car is listed")
+	check(window.entries.all(func(entry): return not window.can_buy(entry)), "catalog: buys outside the shop")
+	window.queue_free()
+	await frames(2)
+	load("res://scripts/shops.gd")._catalog(street, "cars", "cars")
+	await frames(2)
+	window = street.modal
+	check(window.menu.index == 0 and not window.can_buy(window.entries[0]), "catalog: buys without money")
+	window.menu.choose()
+	await frames(2)
+	check(street.modal == window and GameState.run["car"] == 0, "catalog: a purchase without money went on")
+	GameState.run["money"] = 100000
+	window.menu.choose()
+	await frames(2)
+	check(is_instance_valid(street.modal) and street.modal.has_meta("confirm"), "catalog: a purchase does not ask")
+	if is_instance_valid(street.modal) and street.modal.has_meta("confirm"):
+		var ask := choice_menu(street.modal)
+		ask.index = 1
+		ask.choose()
+		await frames(2)
+		check(GameState.run["car"] == 1 and street.visited.has("cars"), "catalog: the car was not bought")
+	window = Catalog.open(street, "hair", Callable(), "", Callable(), true)
+	await frames(2)
+	check(window.entries.size() == (Balance.LOOK_PRICES["hair"] as Array).size() and window.owned(window.entries[0])
+		and not window.owned(window.entries[1]), "catalog: browsing from the menu sees the run")
+	street.queue_free()
+	await frames(2)
 
 
 ## Walks into every place of the street and buys something; every purchase asks first.
@@ -742,7 +783,7 @@ func _check_firing() -> void:
 		check(GameState.run["rep"] == rep, "firing: a cheat key still works")
 		office._pause_menu()
 		var menu := choice_menu(office.modal)
-		check(menu.options.size() == 5, "firing: no end-of-day option in the pause menu")
+		check(menu.options.size() == 6, "firing: the pause menu changed")
 		menu.index = 1
 		menu.choose()
 		await frames(2)

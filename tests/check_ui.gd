@@ -187,6 +187,22 @@ func _shot(kind: String, level: int) -> Image:
 			await _wait(0.3)
 			load("res://scripts/help_window.gd").open(scene)
 			await _wait(1.0)
+		"catalog_menu", "catalog_menu_hair":  # browsing from the title screen, no run
+			GameState.run = {}
+			scene = _open("menu")
+			await _wait(0.3)
+			var browse: Control = load("res://scripts/catalog.gd").open(scene,
+				"hair" if kind.ends_with("hair") else "cars", Callable(), "", Callable(), true)
+			browse.menu.index = 2
+			await _wait(1.0)
+		"catalog_shop", "catalog_shop_hair":  # in the shop, money short for the next model
+			_run_at(level)
+			GameState.run["money"] = 300 if kind.ends_with("hair") else 520
+			scene = _open("night_street")
+			await _wait(0.4)
+			load("res://scripts/shops.gd")._catalog(scene, "barber" if kind.ends_with("hair") else "cars",
+				"hair" if kind.ends_with("hair") else "cars")
+			await _wait(1.0)
 		"help_office":
 			scene = await _office(level, 1)
 			await _wait(0.2)

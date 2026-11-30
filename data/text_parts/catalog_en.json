@@ -1,0 +1,36 @@
+{
+  "catalog": {
+    "title": "CATALOG",
+    "tabs": {
+      "cars": "Cars",
+      "hair": "Haircuts"
+    },
+    "places": {
+      "cars": "the car dealer",
+      "barber": "the barber"
+    },
+    "keys_tab": "← →",
+    "keys_tab_text": "tab",
+    "keys_buy": "buy",
+    "owned": "Yours",
+    "no_run": "Start a run to buy it.",
+    "other_top": "You already own the other top car.",
+    "opens_at": "Opens at the position: {s}.",
+    "first": "Buy \"{item}\" first.",
+    "short": "Not enough money: ${n} short.",
+    "buy_at": "You can buy it at {place} in the evening.",
+    "starter": "You start with it.",
+    "sold_at": "Sold at {place} on the evening street, from the position: {s}.",
+    "after": "Comes after: {item}.",
+    "first_one": "The first car you can buy.",
+    "one_of_two": "Top tier: you can own one of the two.",
+    "free": "free",
+    "base_prices": "Prices of the first difficulty; others change them.",
+    "money_ok": "Your money: ${n}.",
+    "buy": "Buy - ${n}",
+    "open": "Catalog",
+    "open_cars": "All cars (catalog)",
+    "open_hair": "All haircuts (catalog)",
+    "yours_mark": " - yours"
+  }
+}

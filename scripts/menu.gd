@@ -10,6 +10,7 @@ const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const HelpWindow := preload("res://scripts/help_window.gd")
 const Backdrop := preload("res://scripts/menu_backdrop.gd")
 const Logo := preload("res://scripts/logo.gd")
+const Catalog := preload("res://scripts/catalog.gd")
 const LEFT := 52.0
 const WIDTH := 248.0        # width of the list of options
 const TOP := 126.0
@@ -34,6 +35,8 @@ func _ready() -> void:
 	if saved:
 		options.append({"text": Texts.t("menu.continue"), "call": _continue})
 	options.append({"text": Texts.t("menu.help"), "call": func(): HelpWindow.open(self)})
+	options.append({"text": Texts.t("catalog.open"), "call": func():
+		Catalog.open(self, "cars", Callable(), "", Callable(), true)})
 	options.append({"text": Texts.t("menu.stats"), "call": func(): GameState.go("stats")})
 	options.append({"text": Texts.t("menu.settings"), "call": func():
 		SettingsMenu.open(self, func(): GameState.go("menu"), true)})

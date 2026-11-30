@@ -10,6 +10,7 @@ const Reprisal := preload("res://scripts/reprisal.gd")
 const Confirm := preload("res://scripts/cabinet_confirm.gd")
 const Grooming := preload("res://scripts/grooming.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
+const Catalog := preload("res://scripts/catalog.gd")
 const NEON := {"bar": Color("ff3ea5"), "watch": Color("33e1ff"), "cards": Color("ffd23f"),
 	"atelier": Color("b56bff"), "barber": Color("5dffb0"), "cars": Color("ff7a2f"), "alley": Color("ff2b3a"),
 	"home": Color("c8d6ff"), "food": Color("ff9f45"), "pharmacy": Color("4dff7a")}
@@ -66,6 +67,23 @@ static func _purchase(street: Node, place: String, text: String, item: String, p
 					street.mark_visited(place)
 					Sound.play("buy"),
 			_reopen.bind(street, place))}
+
+
+## The catalogue of the place's things; it can buy here. A purchase asks first, like any other.
+static func _catalog(street: Node, place: String, tab: String) -> void:
+	Catalog.open(street, tab, _reopen.bind(street, place), place, func(entry: Dictionary):
+		var price := Difficulty.price(int(entry["base"]))
+		var wanted := Texts.t("cabinet.items.car", {"item": entry["name"]}) if tab == "cars" 			else Texts.t("cabinet.items.look", {"part": Texts.t("street.look_parts.hair"), "item": entry["name"]})
+		street.modal = Confirm.buy(street, wanted, price, func():
+				if GameState.pay(price):
+					if tab == "cars":
+						GameState.run["car"] = int(entry["tier"])
+						GameState.run["car_model"] = str(entry["model"])
+					else:
+						GameState.run["look"]["hair"] = int(entry["tier"])
+					street.mark_visited(place)
+					Sound.play("buy"),
+			_reopen.bind(street, place)))
 
 
 static func _reopen(street: Node, place: String) -> void:
@@ -172,6 +190,7 @@ static func _barber(street: Node) -> Control:
 		var after := look.duplicate()
 		after[part] = next
 		shown.append({"look": after, "messy": shaggy})
+	options.append({"text": Texts.t("catalog.open_hair"), "call": func(): _catalog(street, "barber", "hair")})
 	options.append(_back())
 	var body := Texts.t("street.barber_text", {"hair": items["hair"][look["hair"]],
 		"glasses": items["glasses"][look["glasses"]], "care": items["care"][look["care"]]})
@@ -207,6 +226,8 @@ static func _cars(street: Node) -> Control:
 					GameState.run["car"] = next
 					GameState.run["car_model"] = model))
 			shown.append([next, model])
+	options.append({"text": Texts.t("catalog.open_cars"), "call": func(): _catalog(street, "cars", "cars")})
+	shown.append([int(GameState.run["car"]), str(GameState.run["car_model"])])
 	options.append(_back())
 	return _show(street, "cars", Texts.t("street.cars_title"),
 		Texts.t("street.cars_text", {"item": GameState.car_name()}), options,

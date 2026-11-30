@@ -12,6 +12,7 @@ const Minigame := preload("res://scripts/minigame.gd")
 const Talk := preload("res://scripts/talk.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const HelpWindow := preload("res://scripts/help_window.gd")
+const Catalog := preload("res://scripts/catalog.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Markers := preload("res://scripts/markers.gd")
 const OfficeView := preload("res://scripts/office_view.gd")
@@ -537,6 +538,7 @@ func _pause_menu() -> void:
 		{"text": Texts.t("office.pause_resume")},
 		{"text": Texts.t("office.pause_end_day"), "call": confirm_end_day},
 		{"text": Texts.t("menu.help"), "call": func(): HelpWindow.open(self, _pause_menu)},
+		{"text": Texts.t("catalog.open"), "call": func(): Catalog.open(self, "cars", _pause_menu)},
 		{"text": Texts.t("menu.settings"), "call": func(): SettingsMenu.open(self, _pause_menu)},
 		{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")},
 	])
