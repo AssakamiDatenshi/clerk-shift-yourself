@@ -50,7 +50,7 @@ func _ready() -> void:
 	var letters := 15
 	var pad := 5
 	while options.size() * (Art.text_size(letters) + pad + 1) > BOTTOM - TOP - 16:
-		if pad > 2:
+		if pad > 0:
 			pad -= 1
 		elif letters > 11:
 			letters -= 1
