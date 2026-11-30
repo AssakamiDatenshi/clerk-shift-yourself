@@ -43,7 +43,14 @@ func _setup_input() -> void:
 ## Changes the scene. Until the new one is there, further calls and all input are ignored:
 ## a second key press in the same frame would otherwise repeat the choice (a new run
 ## counted twice, a day skipped).
-func go(scene: String) -> void:
+## What a screen leaves for the next one (the office hands the street its last picture for the
+## unbroken way out). The next screen takes it with take_handover().
+var handover: Dictionary = {}
+
+
+## Changes the screen. fade false: no dark fade between them (the next screen carries on
+## the picture of this one by itself).
+func go(scene: String, fade: bool = true) -> void:
 	if leaving:
 		return
 	var path := SCENES % scene
@@ -53,7 +60,14 @@ func go(scene: String) -> void:
 	leaving = true
 	get_tree().root.set_disable_input(true)
 	_change.call_deferred(path)
-	Effects.fade_in.call_deferred()
+	if fade:
+		Effects.fade_in.call_deferred()
+
+
+func take_handover() -> Dictionary:
+	var given := handover
+	handover = {}
+	return given
 
 
 func _change(path: String) -> void:

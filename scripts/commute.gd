@@ -1,6 +1,9 @@
 extends Node2D
 ## From the office door to the evening block: on foot along the pavement, or behind the wheel
 ## of the hero's current car along the road. Short, and one key skips it.
+## No longer on the way from the office: since 2026-11-30 the office and the street carry the way
+## out on in one piece (office.gd _leave_office, night_street.gd _start_arrival). Kept as a
+## screen of its own for the checks of tests/check_street.
 
 const UI := preload("res://scripts/ui.gd")
 const StreetView := preload("res://scripts/street_view.gd")

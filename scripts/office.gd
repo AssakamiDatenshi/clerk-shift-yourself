@@ -66,6 +66,11 @@ var modal: Control          # dialog window: the day clock stops
 var minigame: Control       # work mini-game: the clock keeps running
 var minigame_task: Dictionary = {}
 var _ring := 0.0
+var leaving := false        # the day is over and the hero walks to the elevator by himself
+var _exit_path := PackedVector2Array()
+var _exit_time := 0.0
+const EXIT_FADE := 0.6      # the panels of the office fade out over this many seconds
+const EXIT_WAIT := 0.25     # he stands in the elevator this long before the camera goes down
 var prompt: Label
 var time := 0.0
 var elapsed := 0.0          # seconds of the working day
@@ -191,6 +196,9 @@ func status_text() -> String:
 
 func _process(delta: float) -> void:
 	time += delta
+	if leaving:
+		_walk_out(delta)
+		return
 	if day_over:
 		return
 	if _alive(modal):
@@ -348,8 +356,65 @@ func object_point(object: String, from: Vector2) -> Vector2:
 	return best
 
 
+## After the summary the hero goes to the elevator by himself, the camera with him, while the
+## panels fade; the street then carries on the same picture (scripts/night_street.gd).
 func _leave_office() -> void:
-	GameState.go("commute")
+	leaving = true
+	_exit_time = 0.0
+	_exit_path = _route_out()
+	prompt.text = ""
+	for part: CanvasItem in [hud, prompt, markers]:
+		if is_instance_valid(part):
+			part.create_tween().tween_property(part, "modulate:a", 0.0, EXIT_FADE)
+
+
+## From where he stands to the place before the elevator, then into its doorway.
+func _route_out() -> PackedVector2Array:
+	var from := map.cell_of(player.pos)
+	var before: Vector2i = map.spawn
+	map.astar.set_point_solid(from, false)
+	var points := map.astar.get_point_path(from, before)
+	map.astar.set_point_solid(from, map.is_solid(from))
+	if points.is_empty():
+		points.append(map.center(before))
+	var doors := map.cells_of("elevator")
+	if not doors.is_empty():
+		var door: Vector2i = doors[0]
+		# into the doorway: half a cell towards the elevator from the place before it
+		points.append(map.center(before).lerp(map.center(door), 0.5))
+	return points
+
+
+func _walk_out(delta: float) -> void:
+	_exit_time += delta
+	var left := Balance.PLAYER_SPEED * delta
+	while left > 0.0 and not _exit_path.is_empty():
+		var offset := _exit_path[0] - player.pos
+		if offset.length() <= left:
+			player.pos = _exit_path[0]
+			left -= offset.length()
+			_exit_path.remove_at(0)
+		else:
+			player.pos += offset.normalized() * left
+			left = 0.0
+		if offset.length() > 0.5:
+			player.dir = (Art.DIR_RIGHT if offset.x > 0 else Art.DIR_LEFT) if absf(offset.x) > absf(offset.y) \
+				else (Art.DIR_DOWN if offset.y > 0 else Art.DIR_UP)
+	player.anim = player.anim + delta if not _exit_path.is_empty() else 0.0
+	for employee in people:
+		if not thieves.controls(employee) and not lunch_queue.controls(employee):
+			employee.update(delta, map, player.pos, [], coffee_spots)
+	_update_camera()
+	view.update(delta)
+	if _exit_path.is_empty():
+		player.dir = Art.DIR_UP
+		if _exit_time >= EXIT_FADE + EXIT_WAIT and not GameState.leaving:
+			# the last picture of the office goes on, the street comes up under it
+			var shot: Image = null
+			if DisplayServer.get_name() != "headless":
+				shot = get_viewport().get_texture().get_image()
+			GameState.handover = {"from_office": true, "picture": shot}
+			GameState.go("night_street", false)
 
 
 func _update_camera() -> void:

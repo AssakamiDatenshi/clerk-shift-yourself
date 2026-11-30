@@ -28,7 +28,7 @@ HEAD = '''# Карта кода
 | Начало забега: резюме и печать HIRED | `scripts/hired.gd`, арт `tools/aseprite/make_screens_hired.lua`, звук `stamp` |
 | Каталог машин и причёсок (меню, пауза, автосалон, парикмахерская) | `scripts/catalog.gd`; тексты `data/text_parts/catalog_*.json` |
 | Вечерние места | `scripts/shops.gd` (что делает), `street_map.gd` (где стоит), `night_street.gd` |
-| Улица: рисунок, толпа, машины, выход с работы | `street_view.gd`, `street_facades.gd`, `street_crowd.gd`, `street_traffic.gd`, `commute.gd` |
+| Улица: рисунок, толпа, машины, выход с работы | `street_view.gd`, `street_facades.gd`, `street_crowd.gd`, `street_traffic.gd`; выход одним куском — `office.gd` (`_leave_office`, `_walk_out`) и `night_street.gd` (`_start_arrival`, `_arrive`), проверка `tests/check_exit.tscn`; `commute.gd` больше не в игре |
 | Этажи: карты, рисунок, свет | `data/floors/`, `scripts/floor_map.gd`, `office_view.gd`, `tile_loader.gd`, `lighting.gd`, `office_alive.gd` |
 | Герой и люди на вид | `scripts/looks.gd`, `character_art.gd`, `autoload/art.gd` |
 | Верхняя панель, блокнот, окна, меню, стиль | `scripts/hud.gd`, `notepad.gd`, `ui.gd`, `dialog.gd`, `choice_menu.gd`, `ui_theme.gd` |

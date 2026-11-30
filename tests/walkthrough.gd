@@ -1036,14 +1036,23 @@ func go_to_bed(street: Node) -> void:
 	await choose_line(street, 0)
 
 
-## From the summary of the day to the street: the commute is skipped with a key.
+## From the summary of the day to the street: the hero walks out of the office by himself, the
+## street carries the way on, and the keys are his again once he stands at the evening block.
+## Keys pressed on the way change nothing (skip only presses one, as a hurried player would).
 func to_street(skip: bool = true) -> Node:
-	var commute := await _scene("commute")
-	if commute == null:
+	var street := await _scene("night_street")
+	if street == null:
 		return null
 	if skip:
 		await _tap(KEY_E)
-	return await _scene("night_street")
+	for _i in 1200:
+		if not street.arriving:
+			break
+		await get_tree().process_frame
+	if street.arriving:
+		give_up("the way out of the office")
+		return null
+	return street
 
 
 # ---------------------------------------------------------------- screenshots

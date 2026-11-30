@@ -42,6 +42,8 @@ var time := 0.0
 var _sign_wait := 0.0
 var _sky_state := Vector2(-1000, 0)
 var _hero_base := Vector2.ZERO
+var drop := 0.0          # screen pixels the whole street stands lower (the way out of the office)
+var _vignette: CanvasLayer
 
 
 func setup(owner_street: Node, seed_value: int = 0) -> void:
@@ -136,6 +138,7 @@ func _build_vignette() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 1
 	add_child(layer)
+	_vignette = layer
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.3, 0.95])
 	gradient.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.0, 0.0, 0.02, 0.05), Color(0.0, 0.0, 0.02, 0.8)])
@@ -205,7 +208,10 @@ func apply() -> void:
 func update(delta: float) -> void:
 	time += delta
 	var camera := roundf(street.camera)
-	world.position = Vector2(-camera * Map.ZOOM, Map.TOP)
+	world.position = Vector2(-camera * Map.ZOOM, Map.TOP + roundf(drop))
+	sky.position = Vector2(0, Map.TOP + roundf(drop))
+	if _vignette:
+		_vignette.offset = Vector2(0, roundf(drop))
 	crowd.avoid = street.pos if hero.visible else Vector2(-1000, -1000)
 	if delta > 0.0:
 		var slice := minf(delta, 0.05)

@@ -612,8 +612,9 @@ func _second_run() -> void:
 	await _evenings(room)
 
 
-## One evening on foot and one with every car: from the end of the day through the commute to
-## the bar and home, then the morning.
+## One evening on foot and one with every car: from the end of the day along the unbroken way
+## out (the hero walks to the elevator, the street carries on, on foot or in his car) to the
+## bar and home, then the morning.
 func _evenings(room: Node) -> void:
 	for car in CARS:
 		var tag := "evening %s: " % ("on foot" if car[0] == 0 else "car %d %s" % [car[0], car[1]])
@@ -624,16 +625,16 @@ func _evenings(room: Node) -> void:
 		room.tasks.done = room.quota()
 		await _end_day(room)
 		await pick("summary.go")
-		var commute := await scene("commute")
-		if not commute:
-			return
-		check(commute.driving == (car[0] > 0), tag + "wrong way home")
 		var began := clock
 		var street := await scene("night_street")
 		if not street:
 			return
+		check(street.arriving and (street._car != null) == (car[0] > 0), tag + "wrong way home")
+		street = await to_street(false)
+		if not street:
+			return
 		var seconds := clock - began
-		check(seconds > 2.0 and seconds < 7.0, tag + "the commute lasts %.1f s" % seconds)
+		check(seconds > 1.5 and seconds < 20.0, tag + "the way out lasts %.1f s" % seconds)
 		var money: int = GameState.run["money"]
 		if not await street_enter(street, "bar"):
 			return
@@ -651,19 +652,19 @@ func _evenings(room: Node) -> void:
 			else Texts.t("morning.arrive", {"car": GameState.car_name()})
 		var shown: Array = morning.find_children("*", "Label", true, false).map(func(label): return label.text)
 		check(shown.has(arrive), tag + "the morning does not say how the hero came")
-		print("%sOK, commute %.1f s, car '%s'" % [tag, seconds, GameState.car_name()])
+		print("%sOK, way out %.1f s, car '%s'" % [tag, seconds, GameState.car_name()])
 		await tap(KEY_ENTER)
 		room = await scene("office")
 		if not room:
 			return
-	# and the way home skipped with one key
+	# keys pressed on the way out change nothing: the way is one piece to its end
 	room.tasks.done = room.quota()
 	await _end_day(room)
 	await pick("summary.go")
-	var commute := await scene("commute")
-	if not commute:
-		return
-	var began := clock
 	await tap(KEY_E)
-	await scene("night_street")
-	check(clock - began < 2.0, "the commute cannot be skipped")
+	await tap(KEY_ESCAPE)
+	var street := await scene("night_street")
+	if not street:
+		return
+	check(street.arriving and not street.busy(), "a key on the way out opened something")
+	street = await to_street(false)
