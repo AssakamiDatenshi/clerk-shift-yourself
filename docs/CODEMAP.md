@@ -50,7 +50,7 @@
   `go, take_handover, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (497) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+- **sound.gd** (518) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, set_music_volume, cycle_music, music_text, mute_text, volume_text, play, hush, wanted_track, …`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
@@ -274,7 +274,7 @@
 - **check_lunch.gd** (548) — Checks of the lunch queue and the counter game on every floor with lunch: the line on the floor, the rush of the colleagues, the hero early and late in the queue, Esc and
 - **check_office.gd** (351) — Checks of the office floors: the hand-made plans and generated ones, walked with the hero's real collision box (many more seeds: tests/check_floorgen). godot --headless -
 - **check_rules.gd** (695) — Checks of the rules: the reputation cap, lunch, work thieves, rewards for disappearances, the letter from the boss and the wheel of fate. Prints the measured frequencies.
-- **check_sound.gd** (246) — Checks of the sound: every placeholder renders, the music has its own volume (old settings without it still load), the right track plays in each place, and the signals of
+- **check_sound.gd** (267) — Checks of the sound: every placeholder renders, the music has its own volume (old settings without it still load), the right track plays in each place, and the signals of
 - **check_street.gd** (332) — Checks of the evening street. Headless: simulates several minutes of the crowd and the traffic and asserts that cars stay in their lanes and people leave the pavements on
 - **check_ui.gd** (349) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (158) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.

@@ -32,6 +32,7 @@ func _run() -> void:
 	_check_placeholders()
 	_check_music_volume()
 	_check_tracks()
+	_check_crossfade()
 	_check_deadline()
 	_check_lunch()
 	await _check_office()
@@ -143,6 +144,26 @@ func _check_tracks() -> void:
 	Sound._fade_music(Sound.MUSIC_OUT * 2.0)
 	check(Sound.music_track == "" and not Sound.music_player.playing, "the music goes on on the street")
 	Sound.ambience("")
+
+
+## Office to street: the hum dies away while the street rises, nothing is cut off at once.
+func _check_crossfade() -> void:
+	Sound.ambience("office")
+	Sound._fade_loops(Sound.LOOP_IN + 0.1)
+	var hum: AudioStreamPlayer = Sound._loops["hum"]
+	var crowd: AudioStreamPlayer = Sound._loops["crowd"]
+	check(hum.playing and Sound._loop_level["hum"] == 1.0, "the office hum does not rise")
+	Sound.ambience("street")
+	Sound._fade_loops(Sound.LOOP_OUT * 0.5)
+	check(hum.playing and Sound._loop_level["hum"] < 1.0 and Sound._loop_level["hum"] > 0.0,
+		"the office hum is cut off instead of dying away")
+	check(crowd.playing and Sound._loop_level["crowd"] > 0.0 and Sound._loop_level["crowd"] < 1.0,
+		"the street does not rise")
+	Sound._fade_loops(Sound.LOOP_IN)
+	check(not hum.playing and Sound._loop_level["crowd"] == 1.0, "the cross-over does not end")
+	Sound.ambience("")
+	Sound._fade_loops(Sound.LOOP_OUT + 0.1)
+	check(not crowd.playing, "the street goes on in silence")
 
 
 ## Once per task, when its deadline turns red; never for the assistant's work.

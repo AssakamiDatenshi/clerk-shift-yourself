@@ -26,6 +26,9 @@ const MUSIC_BUS := "Music"
 const MUSIC_SOUNDS := ["music"]   # loops of an ambience that are music too
 const MUSIC_IN := 2.5     # seconds from silence to full
 const MUSIC_OUT := 1.4    # and back
+## The loops of a place cross over when it changes: the new ones rise, the old die away, seconds.
+const LOOP_IN := 1.6
+const LOOP_OUT := 1.2
 const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 ## Mix levels in dB, applied to placeholders and to the player's files alike. The order is
 ## the order of preparation: what is heard first comes first.
@@ -68,6 +71,7 @@ var _cache: Dictionary = {}
 var _players: Array = []       # sounds of events and of the interface
 var _ambient: Array = []       # background one-shots, silenced with their ambience
 var _loops: Dictionary = {}    # loop name -> player
+var _loop_level: Dictionary = {}   # loop name -> 0 silent .. 1 full, on its way to what is wanted
 var music_player: AudioStreamPlayer
 var music_wanted := false      # a menu screen is up
 var music_track := ""          # the track in music_player
@@ -374,28 +378,45 @@ func _music_stream(track: String) -> AudioStream:
 	return _cache[track]
 
 
-## "office": hum, keys, paper and phones. "street": a Friday night. "": silence.
+## "office": hum, keys, paper and phones. "street": a Friday night. "": silence. The loops
+## of the old place die away while those of the new one rise (_fade_loops); the one-shots
+## of the old place ring out.
 func ambience(kind: String) -> void:
 	if kind == current or _quitting:
 		return
 	current = kind
 	_timers = {}
 	_bursts = {}
-	for player in _ambient:
-		player.stop()
-	var wanted: Array = AMBIENCE_LOOPS.get(kind, [])
+	for sound in AMBIENCE_LOOPS.get(kind, []):
+		var player: AudioStreamPlayer = _loops[sound]
+		if not player.playing:
+			player.stream = stream(sound)
+			_loop_level[sound] = 0.0
+			player.volume_db = -60.0
+			player.play()
+
+
+## Every loop on its way to full if its place is on, to silence (and stopped) if not.
+func _fade_loops(delta: float) -> void:
+	var wanted: Array = AMBIENCE_LOOPS.get(current, [])
 	for sound in LOOPS:
 		var player: AudioStreamPlayer = _loops[sound]
-		if wanted.has(sound):
-			player.stream = stream(sound)
-			player.volume_db = VOLUME[sound]
-			player.play()
-		else:
+		if not player.playing:
+			_loop_level[sound] = 0.0
+			continue
+		var on := wanted.has(sound)
+		var level := move_toward(float(_loop_level.get(sound, 0.0)), 1.0 if on else 0.0,
+			delta / (LOOP_IN if on else LOOP_OUT))
+		_loop_level[sound] = level
+		if level <= 0.0:
 			player.stop()
+		else:
+			player.volume_db = float(VOLUME[sound]) + linear_to_db(maxf(0.001, level * level))
 
 
 func _process(delta: float) -> void:
 	_fade_music(delta)
+	_fade_loops(delta)
 	if current == "office":
 		# the lower the floor, the busier it sounds
 		var level := clampi(GameState.level(), 0, TYPISTS.size() - 1)
