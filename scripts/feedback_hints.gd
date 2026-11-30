@@ -176,7 +176,7 @@ func _wanted() -> String:
 	if not learned.has("move"):
 		return "move"
 	# the mechanic of the game's name, as soon as there is work to hurry with
-	if not learned.has("shark") and learned.has("find_task"):
+	if not learned.has("shark") and learned.has("find_task") and not Mask.hungry:
 		return "shark"
 	if not learned.has("quota_met") and tasks.done >= office.quota():
 		return "quota_met"

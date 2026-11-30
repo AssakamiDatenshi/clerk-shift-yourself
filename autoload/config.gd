@@ -36,10 +36,18 @@ func get_value(key: String) -> Variant:
 		value = fallback
 	if key == "volume" or key == "music_volume":
 		return clampi(int(value), 0, 100)
+	if key == "language" and not _saved().has(key):
+		return system_language()
 	if key == "language" and not FileAccess.file_exists("res://data/texts_%s.json" % value):
 		return fallback
 	# a copy: changing a returned list must not change the default
 	return value.duplicate() if value is Array else value
+
+
+## The language of a first start, before the player has chosen one: Russian on a Russian
+## system, English everywhere else (data/settings.json holds the fallback, "en").
+static func system_language() -> String:
+	return "ru" if OS.get_locale_language() == "ru" else "en"
 
 
 ## Remembers a choice of the player.

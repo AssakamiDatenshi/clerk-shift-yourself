@@ -42,11 +42,11 @@
 ### autoload/
 - **art.gd** (241) — Art access point: every picture of the game is a PNG of assets/sprites, drawn in Aseprite (docs/ART_PIPELINE.md), filter Nearest. A PNG the game needs and cannot find is 
   `font, text_size, text_width, draw_text, texture, find, sprite, need, missing, error_texture, blit, patch, hero_look, person_look, …`
-- **config.gd** (60) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
-  `get_value, set_value`
+- **config.gd** (68) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
+  `get_value, system_language, set_value`
 - **effects.gd** (141) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, toggle_setting, shark_bright, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (527) — State of the current run and the rules that change it.
+- **game_state.gd** (530) — State of the current run and the rules that change it.
   `go, take_handover, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -150,7 +150,7 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
-- **mask.gd** (145) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades and slicked hair; the world round him slows down (people, thieves, 
+- **mask.gd** (144) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades and slicked hair; the world round him slows down (people, thieves, 
   `update, stop, worn, grow, reset, speed_mult, world_scale, hunger_mult, rep_mult`
 - **menu.gd** (85) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
 - **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
@@ -186,7 +186,7 @@
   `weights, chances, percents, pick`
 - **settings_menu.gd** (71) — The "Settings" window of the main menu and the pause menus.
   `open`
-- **shark_badge.gd** (45) — The Shark's badge in the top left corner of the floor (scripts/mask.gd): a shark's head in black shades (ui/shark_badge: frame 0 ready, 1 on, 2 hungry) with the Shift key
+- **shark_badge.gd** (50) — The Shark's badge in the top right corner of the floor (scripts/mask.gd; the top left belongs to the reputation that flies up to the star): a shark's head in black shades
 - **shark_trail.gd** (123) — What the Shark (scripts/mask.gd) leaves on the floor: neon afterimages of the hero, speed lines, dust from under his feet, papers blown off as he passes, and the shockwav
   `shockwave, update`
 - **shop_art.gd** (184) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.
@@ -289,5 +289,5 @@
 - **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
 - **playthrough.gd** (671) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1301) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1322) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1105) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

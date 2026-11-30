@@ -96,19 +96,37 @@ func _run() -> void:
 func _check_shark() -> void:
 	var mask: GDScript = load("res://scripts/mask.gd")
 	# Shift held must not stop the keys of walking and of the action from matching
+	# the right Shift is not the mask: Windows opens Filter Keys when it is held for 8 s
+	var right := InputEventKey.new()
+	right.physical_keycode = KEY_SHIFT
+	right.keycode = KEY_SHIFT
+	right.location = KEY_LOCATION_RIGHT
+	right.shift_pressed = true
+	right.pressed = true
+	Input.parse_input_event(right)
+	Input.flush_buffered_events()
+	check(not Input.is_action_pressed("shift"), "shark: the right Shift puts the mask on")
+	right = right.duplicate()
+	right.pressed = false
+	Input.parse_input_event(right)
+	Input.flush_buffered_events()
 	for pair: Array in [[KEY_SHIFT, "shift"], [KEY_W, "move_up"], [KEY_E, "action"]]:
 		var event := InputEventKey.new()
 		event.physical_keycode = pair[0]
 		event.keycode = pair[0]
+		if pair[0] == KEY_SHIFT:
+			event.location = KEY_LOCATION_LEFT
 		event.shift_pressed = true
 		event.pressed = true
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
-		check(Input.is_action_pressed(pair[1]), "shark: %s does not work with Shift held" % pair[1])
+		check(Input.is_action_pressed(pair[1]), "shark: %s does not work with the left Shift held" % pair[1])
 	for key in [KEY_E, KEY_W, KEY_SHIFT]:
 		var up := InputEventKey.new()
 		up.physical_keycode = key
 		up.keycode = key
+		if key == KEY_SHIFT:
+			up.location = KEY_LOCATION_LEFT
 		up.pressed = false
 		Input.parse_input_event(up)
 	Input.flush_buffered_events()
@@ -1107,7 +1125,10 @@ func _check_damaged_files() -> void:
 		for key in ["language", "volume", "music_volume", "muted", "quality", "debug_panel", "fullscreen", "hints_done"]:
 			check(typeof(Config.get_value(key)) == typeof(Config.defaults[key]) or key.ends_with("volume"),
 				"damaged settings: %s after %s" % [key, content])
-		check(Config.get_value("language") == Config.defaults["language"], "damaged settings: language")
+		# no choice saved: the language of the system; an unknown one: the fallback of the defaults
+		var language_wanted: String = Config.defaults["language"] if content.contains("language") \
+			else Config.system_language()
+		check(Config.get_value("language") == language_wanted, "damaged settings: language")
 	_store(Config.path, "{\"hints_done\": \"all\"}")
 	check(Config.get_value("hints_done") == [], "damaged settings: list of hints")
 	Config.get_value("hints_done").append("x")

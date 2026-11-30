@@ -15,7 +15,6 @@ const FADE_OUT := 2.6      # and back to the clerk: slower, so that nothing snap
 const DENY_GAP := 0.8      # a refused press says so at most this often, seconds
 const KICK_GAP := 0.7      # the big entrance at most this often: fast tapping stays calm
 const NOTE_SECONDS := 1.8  # how long "Too hungry" or "Shark ready" stays on the badge
-const HUNGRY_STAGE := 1    # from this stage of DayEffects.fatigue() on the mask is refused
 
 static var on := false        # the Shark this very frame
 static var shown := 0.0       # 0 the clerk .. 1 the Shark, eased, for every picture and sound
@@ -41,7 +40,7 @@ static func update(delta: float, allowed: bool) -> String:
 	_deny_left -= delta
 	_kick_left -= delta
 	note_left -= delta
-	var now_hungry := DayEffects.fatigue() >= HUNGRY_STAGE
+	var now_hungry := DayEffects.fatigue() >= Balance.SHARK_HUNGRY_STAGE
 	if hungry and not now_hungry:
 		event = "ready"
 		_say("ready")

@@ -32,7 +32,8 @@ func _setup_input() -> void:
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"action": [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER], "pause": [KEY_ESCAPE], "assistant": [KEY_Q],
-		# the Shark mask (scripts/mask.gd); K for a keyboard where Shift opens sticky keys
+		# the Shark mask (scripts/mask.gd): the left Shift only - Windows opens Filter Keys when the
+		# right one is held for 8 s; K for a keyboard where Shift opens sticky keys
 		"shift": [KEY_SHIFT, KEY_K],
 	}
 	for action in map:
@@ -40,6 +41,8 @@ func _setup_input() -> void:
 		for key in map[action]:
 			var event := InputEventKey.new()
 			event.physical_keycode = key
+			if action == "shift" and key == KEY_SHIFT:
+				event.location = KEY_LOCATION_LEFT
 			InputMap.action_add_event(action, event)
 
 
