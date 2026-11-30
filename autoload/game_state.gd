@@ -10,6 +10,7 @@ const DayEvents := preload("res://scripts/day_events.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
 const Grooming := preload("res://scripts/grooming.gd")
+const Mask := preload("res://scripts/mask.gd")
 const NAME_LENGTH := 14   # the longest hero name, as the name field: longer ones run into the HUD
 const TOP_CARS := ["rossetti", "castellan"]   # the made-up makes of the top tier
 
@@ -31,6 +32,8 @@ func _setup_input() -> void:
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"action": [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER], "pause": [KEY_ESCAPE], "assistant": [KEY_Q],
+		# the Shark mask (scripts/mask.gd); K for a keyboard where Shift opens sticky keys
+		"shift": [KEY_SHIFT, KEY_K],
 	}
 	for action in map:
 		InputMap.add_action(action)
@@ -252,7 +255,7 @@ func rep_multiplier() -> float:
 ## Returns the reputation really added.
 func add_rep(amount: int) -> int:
 	if amount > 0:
-		amount = roundi(amount * rep_multiplier() * DayEffects.rep_mult())
+		amount = roundi(amount * rep_multiplier() * DayEffects.rep_mult() * Mask.rep_mult())
 	var before: int = run["rep"]
 	var after := maxi(0, before + amount)
 	if amount > 0 and not Wardrobe.missing().is_empty():

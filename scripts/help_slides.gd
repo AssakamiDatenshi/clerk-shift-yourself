@@ -13,7 +13,7 @@ const DrawNode := preload("res://scripts/draw_node.gd")
 const ShopArt := preload("res://scripts/shop_art.gd")
 const ShopWindow := preload("res://scripts/shop_window.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
-const SLIDES := ["move", "tasks", "minigames", "quota", "reputation", "thieves", "lunch", "rush",
+const SLIDES := ["move", "shark", "tasks", "minigames", "quota", "reputation", "thieves", "lunch", "rush",
 	"assistant", "evening", "haircut", "suspicion", "alley", "save"]
 const WIDTH := 604.0
 const HEIGHT := 326.0
@@ -22,6 +22,7 @@ const FOOTER := 22.0
 const LIST_WIDTH := 150.0
 const DEMO := Vector2(300, 150)
 const ACCENT := Color("33e1ff")
+const NEON := Color("ff297a")   # the Shark's frame, as on the office floor
 
 var page := 0
 var back := Callable()
@@ -35,6 +36,7 @@ var _text: Label
 var _count: Label
 var _buttons: Array = []   # [label, step, plate]
 var _hero := {}
+var _shark := {}
 var _colleague := {}
 var _thief := {}
 
@@ -59,7 +61,8 @@ static func text_of(id: String) -> String:
 		"assistant_from": GameState.position_name(Balance.ASSISTANT_FROM_LEVEL),
 		"cars_from": GameState.position_name(int(Balance.UNLOCK_LEVEL["cars"])),
 		"snacks": Balance.SNACKS_PER_DAY, "days": Balance.HAIRCUT_EVERY, "decay": Balance.SUSPICION_DAILY_DECAY,
-		"wage": Difficulty.price(Balance.ASSISTANT_WAGE), "event_day": Balance.DAY_EVENT_FROM_DAY})
+		"wage": Difficulty.price(Balance.ASSISTANT_WAGE), "event_day": Balance.DAY_EVENT_FROM_DAY,
+		"rep": roundi((Balance.SHARK_REP - 1.0) * 100.0)})
 
 
 static func _clock(minutes: int) -> String:
@@ -124,7 +127,8 @@ func _looks() -> void:
 	var run: Dictionary = GameState.run
 	if run.is_empty() or not run.has("look"):
 		GameState.run = {}
-	_hero = Art.hero_look()
+	_hero = Art.hero_look({"shark": false})
+	_shark = Art.hero_look({"shark": true})
 	GameState.run = run
 	_colleague = Art.person_look({"id": "f0_2", "type": "workaholic"})
 	_thief = Art.person_look({"id": "f1_5", "type": "slacker"})
@@ -408,6 +412,26 @@ func _demo_evening(ci: CanvasItem, area: Rect2, t: float) -> void:
 		x += 112
 	var walk := _patrol(area.position.x + 20, area.end.x - 20, 3.0, t)
 	_person(ci, Vector2(walk[0], area.end.y - 4), _hero, "walk_right" if walk[1] else "walk_left", t)
+
+
+## The clerk walks his slow way, then Shift is held: the Shark in shades strides across a
+## brighter floor in a neon frame while the bar of suspicion creeps up.
+func _demo_shark(ci: CanvasItem, area: Rect2, t: float) -> void:
+	var loop := fmod(t, 5.0)
+	var shark := loop >= 2.5
+	_floor(ci, area, 4 if shark else 0)
+	var part := clampf((loop - 2.5) / 2.5, 0.0, 1.0) if shark else 0.0
+	var x := lerpf(area.position.x + 40, area.end.x - 40, part) if shark 		else lerpf(area.position.x + 40, area.position.x + 130, loop / 2.5)
+	_person(ci, Vector2(x, area.end.y - 22), _shark if shark else _hero, "walk_right", t, 9.0 if shark else 5.0)
+	var keys := area.position + Vector2(12, 10)
+	var width := UITheme.key_cap(ci, keys, "Shift")
+	if shark:
+		ci.draw_rect(Rect2(keys - Vector2(2, 2), Vector2(width + 4, 17)), NEON, false, 2.0)
+		for i in 3:   # the neon frame of the floor, in whole pixels
+			ci.draw_rect(area.grow(-1.0 - i * 2.0), Color(NEON, 0.55 - i * 0.15), false, 2.0)
+	var bar := Rect2(area.position + Vector2(area.size.x - 128, 14), Vector2(100, 8))
+	_icon(ci, "eye", bar.position + Vector2(-22, -5), 2.0, 0, UITheme.BAD)
+	UITheme.bar(ci, bar, 0.2 + part * 0.5, UITheme.BAD)
 
 
 func _demo_haircut(ci: CanvasItem, area: Rect2, t: float) -> void:

@@ -384,6 +384,15 @@ func _make_rush() -> void:
 	_muffle(4200.0)
 
 
+## The Shark mask goes on (Shift): a low sweep up and a short neon buzz on top.
+func _make_shark() -> void:
+	_length(0.32)
+	_tone(0.0, 0.3, 90.0, 220.0, 0.3, 1, 0.0, 0.01)
+	_tone(0.04, 0.24, 660.0, 1320.0, 0.06, 1, 0.0, 0.01)
+	_burst(0.0, 0.18, 1800.0, 5200.0, 0.18, 0.0, true)
+	_muffle(3600.0)
+
+
 ## A new morning: a slow, soft arpeggio going up.
 func _make_morning() -> void:
 	_length(1.6)

@@ -9,6 +9,10 @@
         "title": "Moving",
         "text": "Walk with WASD or the arrows. E, Space or Enter is the action: talk, take, use.\nEsc pauses the game, M switches the sound off and on."
       },
+      "shark": {
+        "title": "Shift: the Shark",
+        "text": "Hold Shift (or K) and you are the Shark: black shades, a quick step and {rep}% more reputation for everything done in the mask. But while you wear it, suspicion grows. Let go and you are the quiet clerk again."
+      },
       "tasks": {
         "title": "Tasks",
         "text": "Colleagues with \"!\" have tasks for you. Walk up and press E: the task goes into the notepad on the right with its pay and a deadline bar. The arrow leads to the next step."

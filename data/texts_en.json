@@ -16,7 +16,7 @@
     "stats": "Statistics",
     "quit": "Quit",
     "hint": "Move: WASD or arrows. Action: E or Space. Pause: Esc. Sound: M.",
-    "howto": "Take tasks from colleagues marked \"!\", finish them before the deadline\nand meet the daily quota. Reputation earns promotions.",
+    "howto": "Take tasks from colleagues marked \"!\", finish them in time, meet the quota.\nHold Shift to become the Shark: faster, more reputation, but suspicion grows.",
     "quality": "Graphics: {q}",
     "quality_high": "high",
     "quality_low": "low",
@@ -70,6 +70,8 @@
     "boss": "Rooftop office"
   },
   "hud": {
+    "shark_on": "SHARK: reputation +{n}%, suspicion rising",
+    "shark_off": "Hold Shift to become the Shark",
     "rep": "Reputation {n}",
     "money": "${n}",
     "to_next": "to {s}: {left} more",
@@ -551,6 +553,7 @@
     "close": "Close"
   },
   "hints": {
+    "shark": "Hold Shift: the Shark. Faster, more reputation, but suspicion grows",
     "move": "Move: WASD or arrows",
     "action": "Action: E or Space",
     "pause": "Esc: pause and end the day",

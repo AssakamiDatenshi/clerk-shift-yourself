@@ -46,7 +46,7 @@
   `get_value, set_value`
 - **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
-- **game_state.gd** (524) — State of the current run and the rules that change it.
+- **game_state.gd** (527) — State of the current run and the rules that change it.
   `go, take_handover, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
@@ -54,7 +54,7 @@
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, set_music_volume, cycle_music, music_text, mute_text, volume_text, play, hush, wanted_track, …`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
-- **texts.gd** (72) — All game texts come from data/texts_<language>.json.
+- **texts.gd** (75) — All game texts come from data/texts_<language>.json.
   `load_language, set_language, raw, balance_args, t`
 
 ### scripts/
@@ -112,7 +112,7 @@
 - **ending.gd** (83) — The only ending. After the day in the red chair the finale in the alley is played (scripts/finale_scene.gd), then the results of the run: difficulty, days, the position r
 - **feedback.gd** (177) — Reactions to what happens during a working day: coloured frames, shakes, sparks and floating numbers. It only watches the office and changes nothing there. A child of the
   `setup, react, burst, float_number`
-- **feedback_hints.gd** (276) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
+- **feedback_hints.gd** (282) — Short "what to do next" lines for a new player. They sit in the side panel, never over the floor. A hint goes away for good once the player has done what it says. A child
   `memory, remember, forget_all, setup, learn, text_of`
 - **finale_scene.gd** (76) — The finale: the scene in the alley turned round. The hero walks home the way he once waited for others, stops and breathes out, tired; out of the dark comes his assistant
   `play`
@@ -124,7 +124,7 @@
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
 - **grooming.gd** (37) — The hero's hair needs a barber every Balance.HAIRCUT_EVERY days (run["haircut_day"] is the day of the last cut). Past that he looks shaggy, later a mop; it shows on his s
   `days_since, overdue, stage, price, cut`
-- **help_slides.gd** (460) — "How to play" as slides: one mechanic of the game on each, a small living picture made of the game's own sprites and a few lines of text. The list on the left jumps to a 
+- **help_slides.gd** (484) — "How to play" as slides: one mechanic of the game on each, a small living picture made of the game's own sprites and a few lines of text. The list on the left jumps to a 
   `open, text_of`
 - **help_window.gd** (12) — The "How to play" window of the main menu and the pause menus: slides, one mechanic on each (scripts/help_slides.gd).
   `open`
@@ -139,7 +139,7 @@
   `light_texture, setup, add_light, add_occluder, apply, update`
 - **loading.gd** (87) — Loading screen: papers rain on a nerd sitting at a computer.
 - **logo.gd** (62) — The title in the manner of the eighties (assets/sprites/ui/logo_<language>): a neon halo behind it that hums and now and then stumbles (logo_<language>_glow), and a glint
-- **looks.gd** (216) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
+- **looks.gd** (222) — Who looks how: the hero by his purchases and position, every colleague by type, floor and place in the staff list. The dictionaries are read by scripts/character_art.gd (
   `hero, person`
 - **lunch.gd** (118) — The lunch break, the main event of the day: one clear window. Coming while it is open is coming on time and is rewarded; being late and missing it are the same and cost r
   `applies, is_open, update, miss, cost, worth, eat, bonus_rep, reward`
@@ -150,6 +150,8 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
+- **mask.gd** (49) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades, slicked hair, a faster walk and more reputation for everything he 
+  `update, grow, reset, speed_mult, rep_mult`
 - **menu.gd** (85) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
 - **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
@@ -161,7 +163,7 @@
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
-- **office.gd** (661) — One working day on an office floor.
+- **office.gd** (688) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -211,7 +213,7 @@
   `setup, apply, update`
 - **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
-- **synth.gd** (602) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
+- **synth.gd** (611) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
   `render, samples, to_wav`
 - **synth_file.gd** (139) — Reads the player's own sound files (.wav, .ogg, .mp3) straight from disk, without the editor import. The structure is checked first, so a broken file gives null instead o
   `read, checked_wav, valid_ogg, valid_mp3`
@@ -284,5 +286,5 @@
 - **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
 - **playthrough.gd** (671) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1181) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1233) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1105) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

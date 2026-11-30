@@ -35,7 +35,7 @@ const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -18.0,
 	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
 	"promotion": -10.0, "morning": -15.0, "hurry": -15.0, "thief": -13.0, "lunch": -15.0,
-	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "stamp": -8.0,
+	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "shark": -14.0, "stamp": -8.0,
 	"crowd": -14.0, "city": -17.0, "music": -16.0,
 	"laugh": -12.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
 	"steps": -10.0, "tension": -13.0, "axe": -4.0,
@@ -46,7 +46,7 @@ const AMBIENCE_LOOPS := {"office": ["hum"], "street": ["crowd", "city", "music"]
 const PITCH := {"type": 0.15, "paper": 0.12, "phone": 0.06, "laugh": 0.18, "cheer": 0.12,
 	"glass": 0.1, "car": 0.12, "horn": 0.1}
 ## The same sound is not started again sooner than this, seconds (no loud pile-ups).
-const MIN_GAP := {"paper": 0.09, "type": 0.025, "tick": 0.025, "click": 0.025}
+const MIN_GAP := {"shark": 0.3, "paper": 0.09, "type": 0.025, "tick": 0.025, "click": 0.025}
 ## Office: people typing at once on floors 1..5, and how much calmer each floor up is.
 const TYPISTS := [3, 3, 2, 2, 1]
 const CALM_PER_FLOOR := 0.45

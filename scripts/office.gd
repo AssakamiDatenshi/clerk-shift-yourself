@@ -32,6 +32,7 @@ const Snack := preload("res://scripts/snack.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const CabinetOffice := preload("res://scripts/cabinet_office.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
+const Mask := preload("res://scripts/mask.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
@@ -80,6 +81,7 @@ var chair_announced := false
 
 
 func _ready() -> void:
+	Mask.reset()
 	level = GameState.level()
 	map.load_floor(GameState.position_floor(level))
 	player.pos = map.center(map.spawn)
@@ -91,6 +93,7 @@ func _ready() -> void:
 		employee.setup(person, map)
 		people.append(employee)
 	_add_grade()
+	Art.frames(Art.hero_look({"shark": true}))   # built now, not on the first press of Shift
 	ui.layer = 2
 	add_child(ui)
 	markers = Markers.new()
@@ -139,7 +142,22 @@ func _add_grade() -> void:
 
 
 func _apply_effects() -> void:
-	grade.visible = Effects.on("color_grade")
+	_shade_grade()
+
+
+## The colours of the floor, and over them the Shark: the world brighter and a neon edge.
+func _shade_grade() -> void:
+	var colours := Effects.on("color_grade")
+	var shark := Mask.shown if Effects.on("shark_tint") else 0.0
+	grade.visible = colours or shark > 0.0
+	var material_grade: ShaderMaterial = grade.material
+	material_grade.set_shader_parameter("saturation", Art.palettes[level]["saturation"] if colours else 1.0)
+	material_grade.set_shader_parameter("brightness", Art.palettes[level]["brightness"] if colours else 1.0)
+	material_grade.set_shader_parameter("shark", shark)
+
+
+func _exit_tree() -> void:
+	Mask.reset()
 
 
 func _alive(node: Variant) -> bool:  # may be a freed object
@@ -174,6 +192,10 @@ func time_text() -> String:
 
 func status_text() -> String:
 	var lines: Array = []
+	if Mask.on:
+		lines.append(Texts.t("hud.shark_on", {"n": roundi((Balance.SHARK_REP - 1.0) * 100.0)}))
+	elif not day_over:
+		lines.append(Texts.t("hud.shark_off"))
 	if not DayEvents.status_line().is_empty():
 		lines.append(DayEvents.status_line())
 	if lunch.applies() and Wardrobe.has_watch():
@@ -196,11 +218,16 @@ func status_text() -> String:
 
 func _process(delta: float) -> void:
 	time += delta
+	if leaving or day_over:
+		Mask.update(delta, false)
+		_shade_grade()
 	if leaving:
 		_walk_out(delta)
 		return
 	if day_over:
 		return
+	Mask.update(delta, not _alive(modal))
+	_shade_grade()
 	if _alive(modal):
 		player.anim = 0.0  # the hero stands while a window is open
 	else:
@@ -208,7 +235,7 @@ func _process(delta: float) -> void:
 		if not _alive(minigame):
 			input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if not lunch_queue.has_hero():  # in the queue he is walked along it
-			player.update(delta * DayEffects.speed_mult(), input, map)
+			player.update(delta * DayEffects.speed_mult() * Mask.speed_mult(), input, map)
 		for employee in people:
 			if not thieves.controls(employee) and not lunch_queue.controls(employee):
 				employee.update(delta, map, player.pos, [], coffee_spots)

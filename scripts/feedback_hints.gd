@@ -8,6 +8,7 @@ const Wardrobe := preload("res://scripts/wardrobe.gd")
 const UI := preload("res://scripts/ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 const Icons := preload("res://scripts/icons.gd")
+const Mask := preload("res://scripts/mask.gd")
 const MEMORY := "hints_done"
 const BOX := Rect2(483, 253, 154, 44)
 const MIN_SHOWN := 1.2        # a hint stays at least this long, so that it does not flicker
@@ -15,7 +16,7 @@ const REMINDER := 8.0         # a hint with nothing to press goes away after thi
 const MOVE_PIXELS := 64.0     # walking this far means the keys are understood
 const URGENT := 0.35          # share of a deadline left when it presses (as on the task bars)
 const QUOTA_LEFT := 0.3       # share of the day left when a quota not met is worth a word
-const ADVICE := ["quota_met", "quota_short", "lock", "assistant"]   # may be ignored
+const ADVICE := ["quota_met", "quota_short", "lock", "assistant", "shark"]   # may be ignored
 const SHOPS := {"watch": "watch", "suit": "atelier", "card": "cards"}   # where each kind is sold
 
 const GAMES := ["sort", "report", "meeting", "file", "copier", "phone", "coffee", "paper", "jam", "stamp",
@@ -134,6 +135,8 @@ func _watch() -> void:
 			learn("follow_arrow")
 	if office.lunch.eaten:
 		learn("lunch")
+	if Mask.on:
+		learn("shark")
 	if office.assistant and office.assistant.is_busy():
 		learn("assistant")
 	# advice that may be ignored does not stay for ever
@@ -172,6 +175,9 @@ func _wanted() -> String:
 		return "lock"
 	if not learned.has("move"):
 		return "move"
+	# the mechanic of the game's name, as soon as there is work to hurry with
+	if not learned.has("shark") and learned.has("find_task"):
+		return "shark"
 	if not learned.has("quota_met") and tasks.done >= office.quota():
 		return "quota_met"
 	if not learned.has("action") and not target.is_empty():

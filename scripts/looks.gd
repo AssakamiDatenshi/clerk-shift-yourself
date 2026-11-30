@@ -6,6 +6,7 @@ extends RefCounted
 
 # hair styles (the numbers of cutscene/hair/s<n> and of tools/aseprite)
 const Grooming := preload("res://scripts/grooming.gd")
+const Mask := preload("res://scripts/mask.gd")
 const BOWL := 0
 const NEAT := 1
 const SLICK := 2
@@ -117,18 +118,23 @@ static func hero(preview: Dictionary = {}) -> Dictionary:
 		posture = "confident"
 	elif level <= 1 and care == 0:
 		posture = "tired"
+	# the Shark (Shift): the boss he will be - black shades, hair slicked back, a smug face
+	var shark: bool = preview.get("shark", Mask.on)
+	if shark:
+		hair = 2
+		posture = "confident"
 	return {
 		"skin": Color(SKINS[3] if care == 0 else SKINS[0]),
 		"hair": Color(HERO_HAIR[hair]), "style": HERO_STYLE[hair], "hw": 7,
 		"suit": suit, "shirt": Color(cloth[0]), "pants": Color(cloth[1]), "shoes": Color(cloth[2]),
 		"tie": Color(cloth[3]), "inner": Color(cloth[4]), "watch": watch,
 		# the boss always wears black shades
-		"glasses": 3 if level >= 4 else HERO_GLASSES[clampi(int(bought["glasses"]), 0, 2)],
-		"mood": "smile" if care >= 2 else "smug" if level >= 3 else "neutral",
+		"glasses": 3 if level >= 4 or shark else HERO_GLASSES[clampi(int(bought["glasses"]), 0, 2)],
+		"mood": "smug" if shark else "smile" if care >= 2 else "smug" if level >= 3 else "neutral",
 		"posture": posture, "face_always": true, "female": false, "car": int(run.get("car", 0)),
 		"sprites": ["hero_" + suit, "hero_suit%d" % group, "hero"],
 		# the layers of characters/hero (scripts/character_art.gd)
-		"face": "tired" if posture == "tired" else "smile" if care >= 2 else "smug" if level >= 3 else "neutral",
+		"face": "smug" if shark else "tired" if posture == "tired" else "smile" if care >= 2 			else "smug" if level >= 3 else "neutral",
 		"hair_kind": hair,
 		"messy": clampi(int(preview.get("messy", Grooming.stage(run))), 0, 2) if not run.is_empty() else 0,
 	}

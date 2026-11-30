@@ -88,6 +88,58 @@ func _run() -> void:
 	await _check_fates()
 	await _check_settings()
 	await _check_hints()
+	await _check_shark()
+
+
+## Shift Yourself: holding Shift keeps the hero walking and acting, puts the Shark mask on
+## (shades, speed, reputation, suspicion, colours of the floor) and letting go takes it off.
+func _check_shark() -> void:
+	var mask: GDScript = load("res://scripts/mask.gd")
+	# Shift held must not stop the keys of walking and of the action from matching
+	for pair: Array in [[KEY_SHIFT, "shift"], [KEY_W, "move_up"], [KEY_E, "action"]]:
+		var event := InputEventKey.new()
+		event.physical_keycode = pair[0]
+		event.keycode = pair[0]
+		event.shift_pressed = true
+		event.pressed = true
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		check(Input.is_action_pressed(pair[1]), "shark: %s does not work with Shift held" % pair[1])
+	for key in [KEY_E, KEY_W, KEY_SHIFT]:
+		var up := InputEventKey.new()
+		up.physical_keycode = key
+		up.keycode = key
+		up.pressed = false
+		Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	check(not Input.is_action_pressed("shift"), "shark: Shift stays pressed after release")
+	GameState.new_run("Test")
+	var office: Node = load("res://scenes/office.tscn").instantiate()
+	add_child(office)
+	await frames(3)
+	check(not mask.on and int(Art.hero_look()["glasses"]) != 3, "shark: the day starts in the mask")
+	var before := int(GameState.run["suspicion"])
+	Input.action_press("shift")
+	await frames(20)
+	check(mask.on, "shark: Shift does not put the mask on")
+	check(int(Art.hero_look()["glasses"]) == 3, "shark: no black shades on the Shark")
+	check(is_equal_approx(mask.speed_mult(), Balance.SHARK_SPEED), "shark: no speed")
+	check(is_equal_approx(mask.rep_mult(), Balance.SHARK_REP), "shark: no reputation bonus")
+	check(float(office.grade.material.get_shader_parameter("shark")) > 0.0, "shark: the floor keeps its colours")
+	check(office.status_text().contains(Texts.t("hud.shark_on", {"n": roundi((Balance.SHARK_REP - 1.0) * 100.0)})),
+		"shark: the side panel does not say so")
+	mask.grow(10.0)
+	check(int(GameState.run["suspicion"]) > before, "shark: suspicion does not grow")
+	# a window over the floor takes the mask off
+	mask.update(0.1, false)
+	check(not mask.on, "shark: the mask stays on under a window")
+	Input.action_release("shift")
+	await frames(3)
+	check(not mask.on, "shark: letting go keeps the mask on")
+	office.queue_free()
+	await frames(2)
+	check(not mask.on and mask.shown == 0.0, "shark: the mask outlives the office")
+	GameState.run = {}
 
 
 ## The lines for a new player: the thief, a short quota, the lock of the reputation and the
