@@ -36,6 +36,7 @@ $known = [ordered]@{
 	'check_characters' = @{ frames = 20000;   fps = 0;  ok = '^check_characters: OK' }
 	'check_cutscene'   = @{ frames = 40000;   fps = 0;  ok = '^check_cutscene: OK' }
 	'check_evening'    = @{ frames = 20000;   fps = 0;  ok = '^check_evening: OK' }
+	'check_events'     = @{ frames = 20000;   fps = 0;  ok = '^check_events: OK' }
 	'check_floorgen'   = @{ frames = 40000;   fps = 0;  ok = '^check_floorgen: OK' }
 	'check_lunch'      = @{ frames = 60000;   fps = 0;  ok = '^LUNCH CHECK: OK' }
 	'check_office'     = @{ frames = 20000;   fps = 0;  ok = '^check_office: OK' }

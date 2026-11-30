@@ -26,6 +26,7 @@ const Thieves := preload("res://scripts/thieves.gd")
 const Canteen := preload("res://scripts/canteen.gd")
 const LunchQueue := preload("res://scripts/lunch_queue.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
+const DayEvents := preload("res://scripts/day_events.gd")
 const Snack := preload("res://scripts/snack.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const CabinetOffice := preload("res://scripts/cabinet_office.gd")
@@ -167,6 +168,8 @@ func time_text() -> String:
 
 func status_text() -> String:
 	var lines: Array = []
+	if not DayEvents.status_line().is_empty():
+		lines.append(DayEvents.status_line())
 	if lunch.applies() and Wardrobe.has_watch():
 		if lunch.eaten:
 			lines.append(Texts.t("hud.lunch_done"))

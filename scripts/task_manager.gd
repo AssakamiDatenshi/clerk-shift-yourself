@@ -6,6 +6,7 @@ extends RefCounted
 signal notify(text: String, good: bool)
 
 const DayEffects := preload("res://scripts/day_effects.gd")
+const DayEvents := preload("res://scripts/day_events.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
@@ -44,9 +45,9 @@ func setup(at_level: int, present: Array) -> void:
 	offer_timer = offer_interval()
 
 
-## Seconds between two new offers on this floor.
+## Seconds between two new offers on this floor (a crunch day brings them more often).
 func offer_interval() -> float:
-	return float(Balance.OFFER_INTERVAL[level]) * Difficulty.value("offer_interval")
+	return float(Balance.OFFER_INTERVAL[level]) * Difficulty.value("offer_interval") / DayEvents.offer_mult()
 
 
 func person(id: String) -> Dictionary:
@@ -122,7 +123,7 @@ func add_offer(type: String = "", giver: String = "") -> Dictionary:
 	if giver.is_empty():
 		return {}
 	if type.is_empty():
-		var pool: Array = (Balance.LEVEL_TASKS[level] as Array).filter(possible)
+		var pool: Array = (Balance.LEVEL_TASKS[level] as Array).filter(possible).filter(func(type): return DayEvents.allows(type))
 		if pool.is_empty():
 			return {}
 		type = pool.pick_random()
@@ -210,9 +211,11 @@ func make_task(type: String, giver: String) -> Dictionary:
 	var seconds := roundf(float(rules["time"]) * float(Balance.LEVEL_TIME_MULT[level])
 		* Difficulty.value("task_time"))
 	_uid += 1
+	# the event of the day multiplies the usual reward (and so also that of a rush one)
 	return {"uid": _uid, "type": type, "giver": giver, "subject": subject, "steps": steps, "step": 0,
 		"time": seconds, "time_left": seconds, "carry": false, "scores": [],
-		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level] * Difficulty.value("pay")), "rep": roundi(rules["rep"] * Balance.LEVEL_REP_MULT[level])}
+		"pay": roundi(rules["pay"] * Balance.LEVEL_PAY_MULT[level] * Difficulty.value("pay") * DayEvents.pay_mult()),
+		"rep": roundi(rules["rep"] * Balance.LEVEL_REP_MULT[level] * DayEvents.rep_mult())}
 
 
 ## Coffee is often wanted by the bosses of the floor.
@@ -422,7 +425,7 @@ func _fail(task: Dictionary) -> void:
 	if task.get("rush", false):
 		rushes[2] += 1
 	GameState.count("late")
-	GameState.add_rep(Balance.LATE_REP)
+	GameState.add_rep(roundi(Balance.LATE_REP * DayEvents.late_mult()))
 	Sound.play("fail")
 	notify.emit(text, false)
 

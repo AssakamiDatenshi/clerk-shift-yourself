@@ -4,6 +4,7 @@ extends Node
 
 const ChoiceMenu := preload("res://scripts/choice_menu.gd")
 const SettingsMenu := preload("res://scripts/settings_menu.gd")
+const DayEvents := preload("res://scripts/day_events.gd")
 
 const HINTS := ["move", "action", "pause", "find_task", "follow_arrow", "deliver", "object", "sort", "report",
 	"meeting", "lunch", "assistant", "quota_met", "deadline", "full_hands", "file", "copier", "phone", "coffee",
@@ -256,6 +257,24 @@ func _shot(kind: String, level: int) -> Image:
 				GameState.run[item] = wardrobe.cheapest(item, wardrobe.required(item, level - 1))
 			scene = _open("promotion")
 			await _wait(2.6)
+		"event_morning":  # the announcement of the longest event among the usual news
+			GameState.run["event"] = "audit"
+			GameState.run["news_data"] = [["event.audit.news", DayEvents.args("audit")], ["morning.decay", {}],
+				["morning.untidy", {"n": 6}], ["morning.warnings", {"n": 1, "max": 3}],
+				["morning.need", {"kinds": ["suit", "watch"], "level": level}]]
+			GameState.run["car"] = 1
+			GameState.write_news()
+			scene = _open("morning")
+			await _wait(2.6)
+		"event_bonus_day", "event_audit", "event_copier_broken", "event_crunch", "event_quiet_day":
+			# the reminder of an event over the other lines of the side panel
+			GameState.run["event"] = kind.trim_prefix("event_")
+			GameState.run["watch"] = "watch_chrono"
+			GameState.run["warnings"] = 1
+			scene = await _office(level, 2)
+			await _wait(0.3)
+			scene.hud.toast_time = 0.0
+			await _wait(1.2)
 		"morning":
 			GameState.run["news_data"] = [["morning.decay", {}],
 				["morning.murder", {"person": load("res://scripts/staff.gd").alive(level)[0]["id"]}],

@@ -19,6 +19,7 @@ HEAD = '''# Карта кода
 | День в офисе, кнопка действия, камера | `scripts/office.gd` (`nearest`, `interact`, `use_object`, `end_day`) |
 | Стрелки, «!», рамки, полоски над людьми | `scripts/markers.gd` |
 | Поручения и цепочки шагов, срочные поручения | `scripts/task_manager.gd` (`add_offer`, `make_rush`, числа `RUSH_*`); мини-игры `scripts/activities/`, окно `scripts/minigame.gd` |
+| События дня (премии, проверка, ксерокс, аврал, тихий день) | `scripts/day_events.gd` (`choose`, `next_day`, эффекты), числа `DAY_EVENT_*`, `DAY_EVENTS`; проверка `tests/check_events.tscn` |
 | Сотрудники и их ходьба | `scripts/employee.gd`, `scripts/staff.gd`, `data/staff.json` |
 | Воры / обед и столовая / расправа и подозрения | `scripts/thieves.gd` / `lunch.gd`, `canteen.gd` / `suspicion.gd` |
 | Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json`; арт `tools/aseprite/make_cutscene.lua` |

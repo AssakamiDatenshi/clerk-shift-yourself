@@ -7,6 +7,7 @@ extends RefCounted
 
 const Difficulty := preload("res://scripts/difficulty.gd")
 const Staff := preload("res://scripts/staff.gd")
+const DayEvents := preload("res://scripts/day_events.gd")
 
 const LOITER := "loiter"      # strolling between other people's desks
 const APPROACH := "approach"  # on the way to the loot
@@ -64,7 +65,8 @@ func setup(owner_office: Node) -> void:
 		if not employee.walker:  # he does not sit still: his seat stays empty today
 			office.map.unblock(employee.info["cell"])
 			employee.walker = true
-		crew.append({"who": employee, "phase": LOITER, "due": due, "done": false, "kind": "",
+		# on a quiet day they only stroll about
+		crew.append({"who": employee, "phase": LOITER, "due": due, "done": not DayEvents.thieves_out(), "kind": "",
 			"goal": Vector2.ZERO, "face": Vector2.ZERO, "time": 0.0, "wait": randf() * 2.0})
 		due += Balance.THIEF_PAUSE[level] + randf() * Balance.THIEF_RANDOM_DELAY
 

@@ -1,0 +1,24 @@
+{
+  "event": {
+    "bonus_day": {
+      "news": "BONUS DAY. Assignments pay {n}% more today.",
+      "hud": "Bonus day: pay +{n}%"
+    },
+    "audit": {
+      "news": "INSPECTION FROM ABOVE. Assignments give {n}% more reputation, but being late costs {k} times as much.",
+      "hud": "Inspection: fines x{k}"
+    },
+    "copier_broken": {
+      "news": "THE COPIER IS BROKEN. No copying assignments today.",
+      "hud": "Copier broken"
+    },
+    "crunch": {
+      "news": "CRUNCH. Assignments come {n}% more often today.",
+      "hud": "Crunch: more assignments"
+    },
+    "quiet_day": {
+      "news": "QUIET DAY. The work thieves stay put today.",
+      "hud": "Quiet day: no thieves"
+    }
+  }
+}

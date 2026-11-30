@@ -6,6 +6,7 @@ const Suspicion := preload("res://scripts/suspicion.gd")
 const Wardrobe := preload("res://scripts/wardrobe.gd")
 const BossLetter := preload("res://scripts/boss_letter.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
+const DayEvents := preload("res://scripts/day_events.gd")
 const Cabinet := preload("res://scripts/cabinet.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
 const Grooming := preload("res://scripts/grooming.gd")
@@ -87,6 +88,7 @@ func fresh_run(hero_name: String) -> Dictionary:
 		"meds_bought": [], "meds": {}, "med_gap": 0, "dinner": false, "lunch_today": "",
 		"satiety": Balance.SATIETY_START, "snacks": 0, "water": false,
 		"haircut_day": 1,   # the day of the last haircut (scripts/grooming.gd)
+		"event": "",        # the event of today (scripts/day_events.gd), "" on an ordinary day
 		"cabinet": Cabinet.fresh(),            # the hero's office: see scripts/cabinet.gd
 		"counters": {"tasks": 0, "ontime": 0, "late": 0, "failed": 0, "lunches": 0,
 			"missed_lunch": 0, "bars": 0, "kills": 0},
@@ -139,6 +141,7 @@ func repaired(saved: Dictionary) -> Dictionary:
 	for key in ["dead", "talked", "news", "known_thieves"]:
 		result[key] = result[key].filter(func(item): return item is String)
 	DayEffects.repair(result)
+	DayEvents.repair(result)
 	Cabinet.repair(result)
 	if not result["warning_news"] in ["demoted", "reset"]:
 		result["warning_news"] = ""
@@ -341,6 +344,7 @@ func start_new_day() -> void:
 	BossLetter.deliver(run)  # kept in the morning save: quitting cannot reroll it
 	if not Wardrobe.missing().is_empty():
 		news.append(["morning.need", {"kinds": Wardrobe.missing(), "level": level()}])
+	DayEvents.next_day(run, news)   # kept in the morning save as well; told first
 	run["news_data"] = news
 	write_news()
 

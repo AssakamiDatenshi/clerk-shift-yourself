@@ -26,6 +26,7 @@ const Difficulty := preload("res://scripts/difficulty.gd")
 const Assistant := preload("res://scripts/assistant.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const Grooming := preload("res://scripts/grooming.gd")
+const DayEvents := preload("res://scripts/day_events.gd")
 const PLACE_OF := {"suit": "atelier", "watch": "watch", "card": "cards"}   # where each kind is sold
 const SEEDS := 8     # runs share this many sets of floors: building one takes a while
 const STEP := 0.25
@@ -240,6 +241,7 @@ func _careers(skill_name: String, style_name: String, careers: int, demotions: i
 	var demoted := [0, 0, 0, 0, 0]
 	var locked := 0
 	var all_runs_days := 0
+	var events := {}   # days of every event of the day (scripts/day_events.gd)
 	for _career in careers:
 		_new_run()
 		var days := 0
@@ -252,6 +254,9 @@ func _careers(skill_name: String, style_name: String, careers: int, demotions: i
 			per_level[at_level] += 1.0 / careers
 			if Wardrobe.capped():
 				capped[at_level] += 1.0 / careers
+			var today := DayEvents.current()
+			if today != "":
+				events[today] = int(events.get(today, 0)) + 1
 			var result := day(at_level)
 			lunches[0] += int(lunch.eaten)
 			lunches[1] += int(lunch.applies())
@@ -313,6 +318,8 @@ func _careers(skill_name: String, style_name: String, careers: int, demotions: i
 		roundi(100.0 * ends["wheel"] / careers), roundi(100.0 * ends["stalled"] / careers)])
 	print("    all runs: %.1f days, demotions for warnings %.2f a run (by floor %s), mornings with a shut office %.2f a run" % [
 		float(all_runs_days) / careers, float(_total(demoted)) / careers, demoted, float(locked) / careers])
+	print("    events of the day: %d%% of the days %s" % [
+		roundi(100.0 * _total(events.values()) / maxi(1, all_runs_days)), events])
 	if won == 0:
 		return
 	print("    finished: days median %d (10%% %d, 90%% %d); money left median %d, upper tenth %d; cars foot %d / old %d / German %d / super %d; worth median %d, most %d" % [
@@ -640,7 +647,8 @@ func _hire_thieves() -> void:
 	thieves = []
 	var due: float = Balance.THIEF_FIRST_TRY[level] + randf() * Balance.THIEF_RANDOM_DELAY
 	for _i in Thieves.count(level):
-		thieves.append({"due": due, "start": -1.0, "end": 0.0, "done": false, "seen": false, "kind": ""})
+		# a quiet day (scripts/day_events.gd) keeps them away from the hero's work
+		thieves.append({"due": due, "start": -1.0, "end": 0.0, "done": not DayEvents.thieves_out(), "seen": false, "kind": ""})
 		due += Balance.THIEF_PAUSE[level] + randf() * Balance.THIEF_RANDOM_DELAY
 
 
