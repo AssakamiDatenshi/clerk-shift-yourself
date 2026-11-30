@@ -86,6 +86,14 @@
   },
 
   "soft_flash": 0.5,
+  "style": {
+    "_comment": "Подача в духе манги (второй вид арта, art_src/cutscene/v2): tilt — наклон камеры плана в радианах (для лиц по who: hero, victim, pair); speed — прозрачность линий скорости (0 — без них); words — крупные надписи-звуки (false — без них); word_pop — за сколько секунд надпись выпрыгивает; beat — ударов сердца надписи BA-DUMP в секунду.",
+    "tilt": {"wide": 0.0, "pair": 0.0, "hero": -0.07, "victim": 0.08, "axe": -0.13, "impact": 0.05, "reaction": -0.06, "shadow": 0.0},
+    "speed": 0.4,
+    "words": true,
+    "word_pop": 0.12,
+    "beat": 1.6
+  },
   "particles": {
     "_comment": "Только при высоком качестве (эффект particles).",
     "rain": 110,

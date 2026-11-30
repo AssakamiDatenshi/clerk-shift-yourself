@@ -169,6 +169,21 @@ slice `tint` берут цвет у игры.
 (`generate.ps1 -Name cutscene`, затем `export_all.ps1 -Only cutscene`). Все длительности и силы —
 в `data/cutscene.json`. Файлы лежат в репозитории.
 
+**Второй вид (с 30.11.2026)** — `art_src/cutscene/v2/`, генератор `tools/aseprite/make_cutscene_v2.lua`
+(`generate.ps1 -Name cutscene_v2`, затем `export_all.ps1 -Only cutscene/v2`). Подача в духе манги:
+двойные жирные контуры, жёсткие тени штриховкой, реалистичные пропорции. Игра берёт картинку из `v2`,
+если она там есть, иначе из первого вида (`scripts/reprisal.gd`, `picture_name`;
+`scripts/cutscene_portrait.gd`, `FOLDER_V2`). Первый вид не тронут.
+- Лица: `head` (male, female), `eyes`, `brows`, `mouth` — те же 128×150, ключевые цвета и места глаз,
+  поэтому волосы, очки и одежда первого вида подходят.
+- Топор: `axe` (красная краска, голая сталь фаски со сколами, ясеневое топорище), `axe_blade` (маска
+  отблеска), `axe_hand` (кулак на топорище) — 180×180.
+- Тени: `shadow_raise`, `shadow_strike`, `shadow_stand`, `shadow_victim` — 150×180, взрослые пропорции,
+  срез `head` 34×29.
+- Линии скорости: `speed_radial`, `speed_side` — 320×180, по 2 кадра.
+- Надписи-звуки: `sfx_badump` (BA-DUMP), `sfx_shing` (SHING!), `sfx_whoosh` (WHOOSH), `sfx_krak` (KRAK!).
+Наклоны камеры, сила линий и надписи — раздел `style` в `data/cutscene.json`.
+
 | Файл (`.png`) | Размер | Что это |
 |---|---|---|
 | `alley` | 320×180 | переулок на общем плане |

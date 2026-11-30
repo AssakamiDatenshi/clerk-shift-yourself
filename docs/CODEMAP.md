@@ -15,7 +15,7 @@
 | События дня (премии, проверка, ксерокс, аврал, тихий день) | `scripts/day_events.gd` (`choose`, `next_day`, эффекты), числа `DAY_EVENT_*`, `DAY_EVENTS`; проверка `tests/check_events.tscn` |
 | Сотрудники и их ходьба | `scripts/employee.gd`, `scripts/staff.gd`, `data/staff.json` |
 | Воры / обед и столовая / расправа и подозрения | `scripts/thieves.gd` / `lunch.gd`, `canteen.gd` / `suspicion.gd` |
-| Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json`; арт `tools/aseprite/make_cutscene.lua` |
+| Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера, наклон, надписи-звуки), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json` (подача — `style`); арт `tools/aseprite/make_cutscene_v2.lua` поверх `make_cutscene.lua` |
 | Письмо босса и колесо | `scripts/boss_letter.gd`, `roulette_logic.gd`, экран `roulette.gd` |
 | Костюмы и часы | `scripts/wardrobe.gd`, `watch_face.gd`; витрины `shop_window.gd`, `shop_wardrobe.gd` |
 | Начало забега: резюме и печать HIRED | `scripts/hired.gd`, арт `tools/aseprite/make_screens_hired.lua`, звук `stamp` |
@@ -89,7 +89,7 @@
   `row_height, setup, choose`
 - **commute.gd** (144) — From the office door to the evening block: on foot along the pavement, or behind the wheel of the hero's current car along the road. Short, and one key skips it.
   `is_open, finish`
-- **cutscene_portrait.gd** (226) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
+- **cutscene_portrait.gd** (231) — Close-up portraits of the scene in the alley. The layers are drawn in Aseprite (art_src/cutscene, exported to assets/sprites/cutscene) in key colours; here they are put t
   `layers, compose, hand, part, shadow`
 - **day_effects.gd** (221) — Food, medicine and hunger. Everything is kept in the run: "satiety" falls during a working day and food brings it back; the lower it is the harder the tiredness. "snacks"
   `satiety, fatigue_at, fatigue, speed_mult, time_mult, work_mult, deadline_mult, rep_mult, day_drain, drain, eat, lunch_eaten, lunch_missed, snack_price, …`
@@ -176,8 +176,8 @@
 - **player.gd** (45) — The hero: four-direction movement with simple tile collisions.
   `frame, update`
 - **promotion.gd** (147) — "Welcome, you are now ... We have heard about you." plus the instruction for the new position: the work, what opened, the daily quota and what has to be bought before the
-- **reprisal.gd** (747) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
-  `open, finish`
+- **reprisal.gd** (837) — The reprisal in the alley as a short scene of five shots over the street: the wide shot of the two on the wet asphalt, their faces, the red axe, the blow (a flash, a free
+  `open, finish, picture_name`
 - **roulette.gd** (268) — A letter from the boss, then the wheel of fate: it shows every sector, how likely each is and what made it so, and spins.
   `show_wheel, spin`
 - **roulette_logic.gd** (85) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.

@@ -22,7 +22,7 @@ HEAD = '''# Карта кода
 | События дня (премии, проверка, ксерокс, аврал, тихий день) | `scripts/day_events.gd` (`choose`, `next_day`, эффекты), числа `DAY_EVENT_*`, `DAY_EVENTS`; проверка `tests/check_events.tscn` |
 | Сотрудники и их ходьба | `scripts/employee.gd`, `scripts/staff.gd`, `data/staff.json` |
 | Воры / обед и столовая / расправа и подозрения | `scripts/thieves.gd` / `lunch.gd`, `canteen.gd` / `suspicion.gd` |
-| Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json`; арт `tools/aseprite/make_cutscene.lua` |
+| Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера, наклон, надписи-звуки), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json` (подача — `style`); арт `tools/aseprite/make_cutscene_v2.lua` поверх `make_cutscene.lua` |
 | Письмо босса и колесо | `scripts/boss_letter.gd`, `roulette_logic.gd`, экран `roulette.gd` |
 | Костюмы и часы | `scripts/wardrobe.gd`, `watch_face.gd`; витрины `shop_window.gd`, `shop_wardrobe.gd` |
 | Начало забега: резюме и печать HIRED | `scripts/hired.gd`, арт `tools/aseprite/make_screens_hired.lua`, звук `stamp` |

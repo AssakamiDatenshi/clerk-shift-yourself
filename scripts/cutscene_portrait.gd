@@ -6,6 +6,9 @@ extends RefCounted
 
 const WHITE := Color("f4f4f8")   # the shirt under a jacket
 const FOLDER := "cutscene/"
+## The second look (tools/aseprite/make_cutscene_v2.lua): a layer drawn again there is taken
+## from here, every other one from FOLDER.
+const FOLDER_V2 := "cutscene/v2/"
 const SIZE := Vector2i(128, 150)
 const HEAD_ROWS := 108   # the part of a portrait a shadow takes its head from
 ## The shades of a key colour: the same ones the generator draws the layers with.
@@ -138,7 +141,9 @@ func _packed(color: Color) -> int:
 func part(name: String) -> PackedByteArray:
 	if not _parts.has(name):
 		var data := PackedByteArray()
-		var picture := Art.texture(FOLDER + name)
+		var picture := Art.texture(FOLDER_V2 + name)
+		if not picture:
+			picture = Art.texture(FOLDER + name)
 		if picture:
 			var image := picture.get_image()
 			if image.is_compressed():

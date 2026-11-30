@@ -68,6 +68,9 @@ var _shake_left := 0.0
 var _glint: ShaderMaterial
 var _flickering: Array = []     # [node, own alpha]
 var _rng := RandomNumberGenerator.new()
+var _tilt := 0.0                # the slant of the camera in this shot, radians
+var _words: Node2D              # sound words over the picture, in screen pixels
+var _beat: Sprite2D             # the word that beats like a heart while the faces look
 
 
 ## Plays the scene over parent; after() is called when it ends or is skipped. The victim is
@@ -139,6 +142,8 @@ func _make_layers() -> void:
 	add_child(_world)
 	_lens = Node2D.new()
 	add_child(_lens)
+	_words = Node2D.new()
+	add_child(_words)
 	var vignette := _sprite(self, "vignette", Vector2.ZERO, 2.0)
 	vignette.modulate.a = float(settings["frame"]["vignette"])
 	_flash = _rect(self, Rect2(Vector2.ZERO, SCREEN), Color.WHITE)
@@ -336,6 +341,7 @@ func _face_cut(cut: Dictionary) -> void:
 		else Color.WHITE
 	if Effects.on("particles"):
 		_rain(_stage)
+	_speed_lines("speed_radial")
 	var times := float(own["pair_scale"] if who == "pair" else own["close_scale"])
 	var focus := Vector2(160, 90)
 	if who == "pair":
@@ -360,6 +366,10 @@ func _face_cut(cut: Dictionary) -> void:
 				tween.tween_property(face, "position", face.position + Vector2(3, 0), 0.2)
 		focus = Vector2(150 if who == "hero" else 170, 78)
 	_camera(own["zoom"], [[160, 90], [focus.x, focus.y]], float(cut["seconds"]))
+	if who == "victim":
+		_beat = _word("sfx_badump", Vector2(160, 290), 0.12)
+	else:
+		_beat = _word("sfx_badump", Vector2(480, 76), -0.18)
 	if first:
 		Sound.play("breath")
 
@@ -405,11 +415,16 @@ func _axe() -> void:
 	_camera(own["zoom"], [[160, 90], [172, 82]], float(own["seconds"]))
 	_sweep()
 	Sound.play("tension")
+	var shing := create_tween()
+	shing.tween_interval(float(own["glint_at"]))
+	shing.tween_callback(func():
+		if shot == "axe":
+			_word("sfx_shing", Vector2(470, 96), -0.22))
 
 
 ## The hand on the handle, in the sleeve and the skin of the hero.
 func _hand() -> ImageTexture:
-	var picture := Art.need("cutscene/axe_hand")
+	var picture := Art.need(picture_name("axe_hand"))
 	return ImageTexture.create_from_image(_portraits.hand(_looks["hero"], picture.get_image()))
 
 
@@ -462,7 +477,7 @@ func _shadow(body: String, at: Vector2) -> Sprite2D:
 
 
 func _shadow_texture(who: String, body: String) -> Texture2D:
-	var art = Art.sprite("cutscene/" + body)
+	var art = Art.sprite(picture_name(body))
 	if not art:
 		return Art.error_texture()
 	var image: Image = art.texture.get_image()
@@ -478,6 +493,8 @@ func _swing() -> void:
 		var tween := hero.create_tween()
 		tween.tween_property(hero, "position", Vector2(56, 22), float(settings["impact"]["swing"])) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_speed_lines("speed_side")
+		_word("sfx_whoosh", Vector2(190, 84), -0.12)
 	Sound.play("swing")
 
 
@@ -492,6 +509,9 @@ func _strike() -> void:
 		_shake_left = float(own["shake_seconds"])
 	if shot != "impact":
 		return
+	for word in _words.get_children():
+		word.queue_free()
+	_word("sfx_krak", Vector2(330, 150), 0.1, 1.0)
 	if not blood:
 		(_stage.get_node("White") as ColorRect).show()
 		for who in ["Hero", "Victim"]:
@@ -608,6 +628,10 @@ func _new_stage(name_of_shot: String) -> void:
 	_flickering = []
 	_stage = Node2D.new()
 	_world.add_child(_stage)
+	_tilt = float((_style("tilt") as Dictionary).get(name_of_shot, 0.0))
+	_beat = null
+	for word in _words.get_children():
+		word.queue_free()
 	_aim(1.0, FIELD / 2.0)
 
 
@@ -627,13 +651,67 @@ func _camera(zooms: Array, focuses: Array, seconds: float) -> void:
 	_stage.set_meta("camera", tween)
 
 
-## Shows the field closer; the view never leaves the picture.
+## Shows the field closer; the view never leaves the picture, even slanted.
 func _aim(zoom: float, focus: Vector2) -> void:
-	zoom = maxf(1.0, zoom)
+	zoom = maxf(maxf(1.0, zoom), cos(_tilt) + SCREEN.x / SCREEN.y * sin(absf(_tilt)) * 0.62)
 	var half := FIELD / 2.0 / zoom
 	focus = focus.clamp(half, FIELD - half)
 	_stage.scale = Vector2(2, 2) * zoom
 	_stage.position = (SCREEN / 2.0 - focus * zoom * 2.0).round()
+
+
+func _style(key: String) -> Variant:
+	var style: Dictionary = settings.get("style", {})
+	return style.get(key, {} if key == "tilt" else null)
+
+
+## Lines that rush out of the middle or across the shot, flickering between two frames.
+func _speed_lines(picture: String) -> void:
+	var strength: Variant = _style("speed")
+	var art: RefCounted = Art.sprite("cutscene/v2/" + picture)
+	if strength == null or float(strength) <= 0.0 or not art:
+		return
+	var frames := SpriteFrames.new()
+	for i in int(art.frames):
+		frames.add_frame("default", art.frame_texture(i))
+	frames.set_animation_speed("default", 14.0)
+	var lines := AnimatedSprite2D.new()
+	lines.sprite_frames = frames
+	lines.centered = false
+	lines.modulate.a = float(strength)
+	_additive(lines)
+	_stage.add_child(lines)
+	lines.play()
+
+
+## A sound word that jumps out over the picture at a screen point, slanted by "turn".
+func _word(picture: String, at: Vector2, turn: float, times: float = 0.8) -> Sprite2D:
+	var art: RefCounted = Art.sprite("cutscene/v2/" + picture)
+	if not _style("words") or not art:
+		return null
+	var word := Sprite2D.new()
+	word.texture = art.frame_texture()
+	word.position = at
+	word.rotation = turn
+	word.set_meta("size", times)
+	word.set_meta("born", time)
+	_words.add_child(word)
+	var pop := float(_style("word_pop"))
+	word.scale = Vector2.ONE * times * 2.2
+	word.modulate.a = 0.0
+	var tween := word.create_tween()
+	tween.tween_property(word, "scale", Vector2.ONE * times, pop).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(word, "modulate:a", 1.0, pop * 0.5)
+	return word
+
+
+## The heartbeat of BA-DUMP: two quick swells every beat.
+func _beating() -> void:
+	if not is_instance_valid(_beat) or time - float(_beat.get_meta("born")) < float(_style("word_pop")) + 0.02:
+		return
+	var phase := fmod((time - _shot_start) * float(_style("beat")), 1.0)
+	var swell := 0.12 if phase < 0.12 else 0.07 if phase > 0.22 and phase < 0.32 else 0.0
+	_beat.scale = Vector2.ONE * float(_beat.get_meta("size")) * (1.0 + swell)
 
 
 func _flash_now(frames: int) -> void:
@@ -643,13 +721,20 @@ func _flash_now(frames: int) -> void:
 
 
 func _shaking(step: float) -> void:
+	# the slant turns the picture round the middle of the screen
+	var middle := SCREEN / 2.0
+	_world.rotation = _tilt
+	var still := middle - middle.rotated(_tilt)
+	_beating()
 	if _shake_left <= 0.0:
-		_world.position = Vector2.ZERO
+		_world.position = still
+		_words.position = Vector2.ZERO
 		return
 	_shake_left -= step
 	var own: Dictionary = settings["impact"]
 	var power := float(own["shake"]) * clampf(_shake_left / maxf(0.01, float(own["shake_seconds"])), 0.0, 1.0)
-	_world.position = (Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * power).round()
+	_world.position = still + (Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * power).round()
+	_words.position = (Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * power * 0.5).round()
 
 
 ## Neon and lamps that cannot make up their minds ("flicker" effect).
@@ -673,9 +758,14 @@ func _rect(parent: Node, area: Rect2, color: Color) -> ColorRect:
 	return rect
 
 
+## The picture of the second look if there is one (art_src/cutscene/v2), else of the first.
+static func picture_name(picture: String) -> String:
+	return "cutscene/v2/" + picture if Art.texture("cutscene/v2/" + picture) else "cutscene/" + picture
+
+
 func _sprite(parent: Node, picture: String, at: Vector2 = Vector2.ZERO, times: float = 1.0) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = Art.need("cutscene/" + picture)
+	sprite.texture = Art.need(picture_name(picture))
 	sprite.centered = false
 	sprite.position = at
 	sprite.scale = Vector2(times, times)
