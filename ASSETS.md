@@ -259,6 +259,7 @@ slice `tint` берут цвет у игры.
 | `lunch` | колокольчик «динь-дон» | открылась столовая (с часами) или заурчал живот (без часов), `lunch.gd` |
 | `buy` | монеты и звонок кассы | покупки на улице и в кабинете (`shops.gd`, `shop_wardrobe.gd`, `cabinet_menu.gd`) |
 | `day_end` | три ноты вниз, офисный сигнал | конец рабочего дня (`office.end_day`) |
+| `rush` | три быстрые мягкие ноты вверх | пришло срочное поручение (`task_manager.gd` `add_offer`) |
 | `steps` | шаги, около 3.4 с | финал |
 | `tension` | нарастание, около 2 с | финал |
 | `axe` | удар за кадром | финал |
@@ -653,6 +654,7 @@ slice `tint` берут цвет у игры.
 | `markers/corners.aseprite` | `markers/corners.png` | 9×9 | 4 | метки над этажом (`markers.gd`) |
 | `markers/offer.aseprite` | `markers/offer.png` | 12×22, origin (4,2) | 1 | «!», полоски над людьми, уголки рамки, стрелка-указатель |
 | `markers/ring.aseprite` | `markers/ring.png` | 15×16 | 2 | метки над этажом (`markers.gd`) |
+| `markers/rush.aseprite` | `markers/rush.png` | 20×22, origin (8,2) | 1 | «!!» над коллегой со срочным поручением (`markers.gd`) |
 | `markers/thief.aseprite` | `markers/thief.png` | 24×42, origin (12,4) | 2 | метки над этажом (`markers.gd`) |
 
 ### Интерфейс
@@ -681,6 +683,7 @@ slice `tint` берут цвет у игры.
 | `ui/hud_panel.aseprite` | `ui/hud_panel_<вариант> (6).png` | 160×336 | 1 | интерфейс |
 | `ui/hud_top.aseprite` | `ui/hud_top_<вариант> (6).png` | 640×24 | 1 | верхняя панель и правая панель |
 | `ui/icon_arrow.aseprite` | `ui/icon_arrow.png` | 9×9 | 3 | интерфейс |
+| `ui/icon_bolt.aseprite` | `ui/icon_bolt.png` | 9×9 | 3 | молния срочного поручения в блокноте (`notepad.gd`) |
 | `ui/icon_case.aseprite` | `ui/icon_case.png` | 9×9 | 3 | интерфейс |
 | `ui/icon_check.aseprite` | `ui/icon_check.png` | 9×9 | 3 | интерфейс |
 | `ui/icon_clock.aseprite` | `ui/icon_clock.png` | 9×9 | 3 | интерфейс |

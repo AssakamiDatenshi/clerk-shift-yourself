@@ -27,6 +27,8 @@
 			"contract": "Sign the contract in the meeting room and bring it to me.",
 			"decision": "Decide what to do about: {target}."
 		},
+		"rush_offer": "RUSH! Shorter deadline, {n}x the money and reputation.",
+		"rush_new": "Rush job from {name}: less time, bigger reward.",
 		"terms_graded": "Deadline {time} s. Pay ${pay} — more or less for quality.",
 		"step": {
 			"deliver": "Take papers to {target}",

@@ -7,6 +7,7 @@ const UI := preload("res://scripts/ui.gd")
 const Layout := preload("res://scripts/layout.gd")
 const VIEW := Layout.VIEW
 const OFFER := Color("ff9f1c")
+const RUSH := Color("ff3d8b")        # a rush assignment: "!!" and the frame round its giver
 const ARROW := Color("ffe11f")       # the pointer to a task target
 const THREAT := Color("ff1f2e")      # the "!" over a thief
 
@@ -38,11 +39,17 @@ func _draw() -> void:
 			continue
 		if employee.info["key"]:
 			_name(at, str(employee.info["name"]), UI.ACCENT)
-		if not office.tasks.offer_from(employee.info["id"]).is_empty():
-			var bob := roundf(sin(office.time * 5.0) * 2.0)
+		var offer: Dictionary = office.tasks.offer_from(employee.info["id"])
+		if not offer.is_empty():
+			var rush: bool = offer.get("rush", false)
+			# a rush one bobs faster and glows
+			var bob := roundf(sin(office.time * (9.0 if rush else 5.0)) * 2.0)
 			# above the name of a key person, otherwise beside the head
 			var top: Vector2 = at + (Vector2(-2, -74 + bob) if employee.info["key"] else Vector2(20, -44 + bob))
-			Art.blit(self, "markers/offer", top.round())
+			if rush:
+				var glow := 0.5 + 0.5 * sin(office.time * 6.0) if Effects.on("ui_animations") else 0.5
+				draw_circle(top.round() + Vector2(2, 9), 15.0 + 3.0 * glow, Color(RUSH, 0.16 + 0.14 * glow))
+			Art.blit(self, "markers/rush" if rush else "markers/offer", top.round())
 	if office.assistant:
 		var at: Vector2 = _on_screen(office.assistant.pos)
 		if VIEW.grow(-6).has_point(at):
@@ -192,7 +199,7 @@ func _draw_target() -> void:
 			if not office.tasks.task_for_person(person.info["id"]).is_empty():
 				color = UI.ACCENT
 			elif not office.tasks.offer_from(person.info["id"]).is_empty():
-				color = OFFER
+				color = RUSH if office.tasks.offer_from(person.info["id"]).get("rush", false) else OFFER
 		"assistant":
 			rect = Rect2(office.assistant.pos + Vector2(-13, -23), Vector2(26, 33))
 		"object":

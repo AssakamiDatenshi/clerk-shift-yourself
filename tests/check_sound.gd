@@ -11,7 +11,7 @@ const Lunch := preload("res://scripts/lunch.gd")
 const Shops := preload("res://scripts/shops.gd")
 const Thieves := preload("res://scripts/thieves.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
-const NEW_SOUNDS := ["morning", "hurry", "thief", "lunch", "buy", "day_end"]
+const NEW_SOUNDS := ["morning", "hurry", "thief", "lunch", "buy", "day_end", "rush"]
 
 var failures: Array = []
 var heard: Array = []

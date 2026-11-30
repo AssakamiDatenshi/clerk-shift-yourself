@@ -1,7 +1,7 @@
 extends Node
 ## Checks of the work activities: every kind of assignment is taken, played and finished in
 ## the real office with key events, as badly and as well as possible; Esc, expiry, theft,
-## the copier left running, the assistant, offers on bare floors, texts.
+## the copier left running, the assistant, offers on bare floors, rush assignments, texts.
 ## godot --headless --path . res://tests/check_work.tscn --quit-after 60000
 ## godot --path . res://tests/check_work.tscn --quit-after 60000 -- shots <folder>
 
@@ -47,7 +47,8 @@ func _run() -> void:
 		await _check_types()
 		await _check_interruptions()
 		_check_offers()
-		check(_sections == 3, "only %d of 3 sections ran to the end (script error above?)" % _sections)
+		_check_rush()
+		check(_sections == 4, "only %d of 4 sections ran to the end (script error above?)" % _sections)
 		check(_finished >= Balance.TASKS.size() * 2, "only %d assignments were finished" % _finished)
 	_remove_files()
 	for failure in failures:
@@ -461,6 +462,89 @@ func _check_offers() -> void:
 				var missing := wanted.keys().filter(func(type): return not seen.has(type))
 				print("floor %d offers %d kinds, not offered for lack of objects: %s" % [level + 1, seen.size(), missing])
 		GameState.positions[level]["floor"] = _floors[level]
+	_sections += 1
+
+
+## Rush assignments: never below RUSH_FROM_LEVEL, never with a chance of 0, always with 1;
+## a shorter deadline and a bigger reward; one at a time; heard and written in the offer;
+## left alone it costs nothing, late it costs the usual LATE_REP.
+func _check_rush() -> void:
+	GameState.new_run("Проверка")
+	var heard: Array = []
+	var listen := func(sound: String): heard.append(sound)
+	Sound.played.connect(listen)
+	var below := Balance.RUSH_FROM_LEVEL - 1
+	if below >= 0:
+		var low := TaskManager.new()
+		low.rush_chance = 1.0
+		low.setup(below, Staff.alive(below))
+		for _i in 50:
+			check(not low.add_offer().get("rush", false), "rush: offered below level %d" % Balance.RUSH_FROM_LEVEL)
+			low.offers.clear()
+	var level := Balance.RUSH_FROM_LEVEL
+	var never := TaskManager.new()
+	never.rush_chance = 0.0
+	never.setup(level, Staff.alive(level))
+	for _i in 200:
+		check(not never.add_offer().get("rush", false), "rush: offered with a chance of 0")
+		never.offers.clear()
+	var manager := TaskManager.new()
+	manager.rush_chance = 1.0
+	manager.setup(level, Staff.alive(level))
+	check(heard.count("rush") == 0, "rush: the offers waiting in the morning make a sound")
+	var rushes := manager.offers.filter(func(offer): return offer.get("rush", false))
+	check(rushes.size() == 1, "rush: %d rush offers in the morning instead of 1" % rushes.size())
+	manager.offers.clear()
+	check(not manager.add_offer("deliver").get("rush", false), "rush: an offer of a given type is a rush")
+	manager.offers.clear()
+	var rush := manager.add_offer()
+	if not check(rush.get("rush", false), "rush: not offered with a chance of 1"):
+		Sound.played.disconnect(listen)
+		return
+	check(heard.count("rush") == 1, "rush: no sound when it comes")
+	var plain := manager.make_task(rush["type"], rush["giver"])
+	check(rush["time"] == roundf(plain["time"] * Balance.RUSH_TIME_MULT) and rush["time_left"] == rush["time"],
+		"rush: deadline %s, plain %s" % [rush["time"], plain["time"]])
+	check(rush["pay"] == roundi(plain["pay"] * Balance.RUSH_REWARD_MULT)
+		and rush["rep"] == roundi(plain["rep"] * Balance.RUSH_REWARD_MULT),
+		"rush: reward %s/%s, plain %s/%s" % [rush["pay"], rush["rep"], plain["pay"], plain["rep"]])
+	check(manager.offer_text(rush).begins_with(Texts.t("work.rush_offer", {"n": Balance.RUSH_REWARD_MULT})),
+		"rush: the offer does not say so")
+	check(not manager.offer_text(plain).contains(Texts.t("work.rush_offer", {"n": Balance.RUSH_REWARD_MULT})),
+		"rush: a plain offer says it is a rush")
+	# one at a time: while it waits and while it is in work
+	for _i in 5:
+		check(not manager.add_offer().get("rush", false), "rush: a second one while one waits")
+	manager.take(rush)
+	for _i in 5:
+		check(not manager.add_offer().get("rush", false), "rush: a second one while one is in work")
+	# late: the usual penalty
+	GameState.run["rep"] = 100
+	rush["time_left"] = 0.01
+	manager.update(0.1)
+	check(not manager.active.has(rush), "rush: not failed when late")
+	check(int(GameState.run["rep"]) == 100 + Balance.LATE_REP, "rush: late costs %d" % (int(GameState.run["rep"]) - 100))
+	check(manager.rushes == [2, 0, 1], "rush: counted %s" % [manager.rushes])
+	GameState.run["money"] = 0
+	# done: the bigger reward is paid
+	manager.offers.clear()
+	var next := manager.add_offer()
+	check(next.get("rush", false), "rush: no new one after the last was late")
+	manager.take(next)
+	var money := int(GameState.run["money"])
+	var promised := roundi(manager.make_task(next["type"], next["giver"])["pay"] * Balance.RUSH_REWARD_MULT)
+	for _i in 6:   # no mini-game is played, so nothing changes the pay
+		manager.advance(next)
+	check(not manager.active.has(next) and manager.rushes[1] == 1, "rush: not finished")
+	check(int(GameState.run["money"]) - money == promised,
+		"rush: paid %d of %d" % [int(GameState.run["money"]) - money, promised])
+	# never taken: no penalty at the end of the day
+	manager.offers.clear()
+	check(manager.add_offer().get("rush", false), "rush: no new one after the last was done")
+	var rep := int(GameState.run["rep"])
+	manager.finish_day()
+	check(int(GameState.run["rep"]) == rep, "rush: a rush offer left alone costs reputation")
+	Sound.played.disconnect(listen)
 	_sections += 1
 
 

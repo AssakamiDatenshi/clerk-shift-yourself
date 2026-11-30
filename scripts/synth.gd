@@ -372,6 +372,18 @@ func _make_day_end() -> void:
 	_muffle(4000.0)
 
 
+## A rush assignment has come in: three quick soft plucks going up, ti-ti-ding.
+func _make_rush() -> void:
+	_length(0.6)
+	var notes := [880.0, 1108.73, 1318.51]
+	for i in 3:
+		var at := i * 0.075
+		var ring := 0.06 if i < 2 else 0.2
+		_tone(at, 0.6 - at, notes[i], notes[i], 0.28, 0, ring, 0.002)
+		_tone(at, 0.3, notes[i] * 2.0, notes[i] * 2.0, 0.05, 0, ring * 0.6, 0.002)
+	_muffle(4200.0)
+
+
 ## A new morning: a slow, soft arpeggio going up.
 func _make_morning() -> void:
 	_length(1.6)

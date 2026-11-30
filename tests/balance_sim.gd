@@ -173,6 +173,7 @@ func _report(at_level: int) -> void:
 	robbed = 0
 	style = STYLES["sensible"]
 	var counts: Array = []
+	var rush := [0, 0, 0]   # rush assignments offered, finished, late
 	for _day in DAYS_PER_LEVEL:
 		_new_run()
 		GameState.run["level"] = at_level
@@ -191,6 +192,8 @@ func _report(at_level: int) -> void:
 		counts.append(int(result["done"]))
 		for key in ["appeared", "done", "late", "pay", "quota"]:
 			sum[key] += result[key]
+		for i in 3:
+			rush[i] += int(result["rush"][i])
 		sum["rep"] += int(GameState.run["rep"]) - start
 	for key in sum:
 		sum[key] /= DAYS_PER_LEVEL
@@ -205,6 +208,8 @@ func _report(at_level: int) -> void:
 	for n in range(2, 10):
 		spread.append("%d:%d" % [n, roundi(100.0 * counts.filter(func(count): return count >= n).size() / counts.size())])
 	print("      days with at least n done, %%: %s" % " ".join(spread))
+	print("      rush a day: offered %.2f, done %.2f, late %.2f" % [float(rush[0]) / DAYS_PER_LEVEL,
+		float(rush[1]) / DAYS_PER_LEVEL, float(rush[2]) / DAYS_PER_LEVEL])
 
 
 # ---------------------------------------------------------------- careers
@@ -568,7 +573,7 @@ func day(at_level: int) -> Dictionary:
 	var summary := manager.finish_day()
 	# the day's earnings: the intern is paid only here
 	var pay: int = summary["pay"]
-	return {"appeared": appeared, "done": done, "late": late, "pay": pay,
+	return {"appeared": appeared, "done": done, "late": late, "pay": pay, "rush": manager.rushes.duplicate(),
 		"spent": money_before + pay - int(GameState.run["money"]), "quota": 1.0 if summary["quota_met"] else 0.0}
 
 
@@ -835,6 +840,8 @@ func _choose() -> Dictionary:
 			if not urgent.is_empty() and walk > urgent_slack * 0.7:
 				continue
 			var score := walk + need * 0.5
+			if offer.get("rush", false):   # the same work pays more: worth a longer walk
+				score /= Balance.RUSH_REWARD_MULT
 			if score < best_score:
 				best_score = score
 				best = offer

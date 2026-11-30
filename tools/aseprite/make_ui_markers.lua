@@ -89,6 +89,31 @@ A.sprite("markers/offer", { w = 12, h = 22 }, function(s)
 	c:vline(7, 16, 3, H("#d9660c"))
 end)
 
+-- ---------------------------------------------------------------- the "!!" of a rush assignment
+
+-- 20x22, a doubled "!" in hot pink; origin keeps its middle where the middle of the plain "!" is
+A.sprite("markers/rush", { w = 20, h = 22 }, function(s)
+	s:origin(8, 2)
+	local c = s:canvas(1)
+	local pink, light, hi, dark = H("#ff3d8b"), H("#ffd0e4"), H("#ff8cbc"), H("#b8155a")
+	U.chamfer(c, 0, 0, 20, 22, INK, 2)
+	for _, x in ipairs({ 0, 8 }) do
+		c:rect(x + 3, 2, 6, 6, pink)
+		c:rect(x + 4, 8, 4, 5, pink)
+		c:hline(x + 4, 2, 3, light)
+		c:vline(x + 3, 3, 5, hi)
+		c:vline(x + 4, 8, 4, hi)
+		c:vline(x + 8, 3, 5, dark)
+		c:vline(x + 7, 8, 5, dark)
+		c:hline(x + 4, 12, 3, dark)
+		c:rect(x + 4, 15, 4, 5, pink)
+		c:hline(x + 4, 15, 3, light)
+		c:vline(x + 4, 16, 3, hi)
+		c:hline(x + 5, 19, 3, dark)
+		c:vline(x + 7, 16, 3, dark)
+	end
+end)
+
 -- ---------------------------------------------------------------- the "!" over a thief
 
 -- frame 1 lit, frame 2 dim; origin at the top middle of the bar

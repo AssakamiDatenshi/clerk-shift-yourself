@@ -18,7 +18,7 @@ HEAD = '''# Карта кода
 | Состояние забега, сохранение, понижение, повышение | `autoload/game_state.gd`, `autoload/save_manager.gd` |
 | День в офисе, кнопка действия, камера | `scripts/office.gd` (`nearest`, `interact`, `use_object`, `end_day`) |
 | Стрелки, «!», рамки, полоски над людьми | `scripts/markers.gd` |
-| Поручения и цепочки шагов | `scripts/task_manager.gd`; мини-игры `scripts/activities/`, окно `scripts/minigame.gd` |
+| Поручения и цепочки шагов, срочные поручения | `scripts/task_manager.gd` (`add_offer`, `make_rush`, числа `RUSH_*`); мини-игры `scripts/activities/`, окно `scripts/minigame.gd` |
 | Сотрудники и их ходьба | `scripts/employee.gd`, `scripts/staff.gd`, `data/staff.json` |
 | Воры / обед и столовая / расправа и подозрения | `scripts/thieves.gd` / `lunch.gd`, `canteen.gd` / `suspicion.gd` |
 | Сцена расправы в переулке | `scripts/reprisal.gd` (планы, камера), `cutscene_portrait.gd` (лица); все значения `data/cutscene.json`; арт `tools/aseprite/make_cutscene.lua` |

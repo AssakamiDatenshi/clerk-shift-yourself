@@ -125,7 +125,7 @@ func _run() -> void:
 		await _full_day()
 		return
 	alone = true
-	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0, "lunches": 0}
+	var total := {"done": 0, "appeared": 0, "pay": 0, "rep": 0, "quota": 0, "lunches": 0, "rush": [0, 0, 0]}
 	for day in days:
 		GameState.new_run("Bot")
 		# the same floors on every run of the bot, a different one each day
@@ -158,11 +158,13 @@ func _run() -> void:
 		total["rep"] += gained
 		total["quota"] += int(met)
 		total["lunches"] += int(GameState.run["counters"]["lunches"])
-		print("day %d: appeared %d, done %d, late or unfinished %d, share %d%%, salary %d, reputation %+d, quota %d %s" % [
+		for i in 3:
+			total["rush"][i] += int(tasks.rushes[i])
+		print("day %d: appeared %d, done %d, late or unfinished %d, share %d%%, salary %d, reputation %+d, quota %d %s, rush offered %d done %d late %d" % [
 			day + 1, tasks.appeared, tasks.done,
 			GameState.run["counters"]["late"] + GameState.run["counters"]["failed"],
 			roundi(100.0 * tasks.done / maxi(1, tasks.appeared)), pay, gained, office.quota(),
-			"met" if met else "MISSED"])
+			"met" if met else "MISSED", tasks.rushes[0], tasks.rushes[1], tasks.rushes[2]])
 		office.queue_free()
 		plan = {}
 		await _wait(0.2)
@@ -173,6 +175,8 @@ func _run() -> void:
 	var parts: Array = spent.keys().map(func(what): return "%s %.1f" % [what, spent[what] / days])
 	print("TIME floor %d, seconds a day: %s; lunches %d of %d days" % [level + 1, ", ".join(parts),
 		total["lunches"], days])
+	print("RUSH floor %d: offered %d, done %d, late %d" % [level + 1, total["rush"][0], total["rush"][1],
+		total["rush"][2]])
 	remove_files()
 	Sound.quit_game(1 if fatal else 0)
 
@@ -627,6 +631,8 @@ func _goal() -> Dictionary:
 			if not urgent.is_empty() and walk > urgent_slack * 0.7:
 				continue
 			var score := walk + need * 0.5
+			if offer.get("rush", false):   # the same work pays more: worth a longer walk
+				score /= Balance.RUSH_REWARD_MULT
 			if score < best_score:
 				best_score = score
 				offer_goal = {"cell": cell, "person": offer["giver"], "offer": offer}

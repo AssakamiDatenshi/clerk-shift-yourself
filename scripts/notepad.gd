@@ -1,7 +1,7 @@
 extends Control
 ## The list of assignments as a clipboard: title, reward and a bar of the deadline for every
-## task. Urgent ones are lit red; a finished or failed one gets its stamp and slides away,
-## the others move up. The header counts the daily quota.
+## task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed one gets its
+## stamp and slides away, the others move up. The header counts the daily quota.
 
 const UITheme := preload("res://scripts/ui_theme.gd")
 const Icons := preload("res://scripts/icons.gd")
@@ -17,6 +17,7 @@ const LIGHT_SECONDS := 0.7
 const INK := Color("2b2238")
 const PENCIL := Color("6a5f7a")
 const HELP := Color("2b6ab0")   # everything of the assistant
+const RUSH := Color("e0206e")   # the bolt of a rush assignment (no light: red is for a deadline)
 const SLOT := 11.0              # height of a line of his part of the board
 
 var office: Node
@@ -109,9 +110,14 @@ func _card_of(task: Dictionary) -> Dictionary:
 
 
 func _title_lines(card: Dictionary) -> int:
-	var measured := Art.font().get_multiline_string_size(card["title"], HORIZONTAL_ALIGNMENT_LEFT, TEXT_WIDTH,
+	var measured := Art.font().get_multiline_string_size(card["title"], HORIZONTAL_ALIGNMENT_LEFT, _text_width(card),
 		Art.FONT_SIZE)
 	return clampi(roundi(measured.y / LINE), 1, _lines)
+
+
+## A rush card keeps the top right corner free for its bolt.
+func _text_width(card: Dictionary) -> float:
+	return TEXT_WIDTH - 11.0 if card["task"].get("rush", false) else TEXT_WIDTH
 
 
 func _height(card: Dictionary) -> float:
@@ -200,6 +206,7 @@ func _draw_card(card: Dictionary) -> void:
 	var carried: bool = task.get("with_assistant", false)
 	var part: float = card["part"]
 	var urgent := state == "live" and part <= URGENT and not carried
+	var rush: bool = task.get("rush", false)
 	var box := Rect2(4 + x, top, size.x - 8, height)
 	if state == "done":
 		_light(box, Color(0.45, 0.85, 0.5, 0.75 * alpha))
@@ -211,8 +218,10 @@ func _draw_card(card: Dictionary) -> void:
 		Art.patch(self, "ui/card_urgent", tab)
 	elif animated and card["light"] > 0.0:
 		_light(box, Color(1.0, 0.83, 0.2, 0.55 * card["light"] / LIGHT_SECONDS))
+	if rush:
+		Icons.draw(self, "bolt", Vector2(size.x - 16.0 + x, top + 2), Color(RUSH, alpha), 1, false)
 	draw_multiline_string(Art.font(), Vector2(9 + x, top + 10), card["title"], HORIZONTAL_ALIGNMENT_LEFT,
-		TEXT_WIDTH, Art.FONT_SIZE, _title_lines(card), Color(INK, alpha))
+		_text_width(card), Art.FONT_SIZE, _title_lines(card), Color(INK, alpha))
 	var foot := top + _title_lines(card) * LINE + 2.0
 	var line_x := 9.0 + x
 	if carried and state == "live":

@@ -150,6 +150,27 @@ func _shot(kind: String, level: int) -> Image:
 			scene.hud.toast_time = 0.0
 			scene.hud._note_due = false
 			await _wait(1.2)
+		"rush", "rush_work", "rush_talk":  # a rush offer from the nearest colleague, taken, talked about
+			scene = await _office(level, 2)
+			var near: RefCounted = scene.people[0]
+			for person in scene.people:
+				if person.pos.distance_to(scene.player.pos) < near.pos.distance_to(scene.player.pos):
+					near = person
+			var id: String = near.info["id"]
+			scene.tasks.offers = scene.tasks.offers.filter(func(offer): return offer["giver"] != id)
+			var rush: Dictionary = scene.tasks.add_offer("deliver", id)
+			scene.tasks.make_rush(rush)
+			await _wait(0.3)
+			scene.hud.toast_time = 0.0
+			scene.hud._note_due = false
+			if kind == "rush":
+				scene.hud.toast(Texts.t("work.rush_new", {"name": near.info["name"]}), true)
+			elif kind == "rush_work":
+				scene.tasks.take(rush)
+				rush["time_left"] = rush["time"] * 0.8
+			else:
+				scene.modal = load("res://scripts/talk.gd").open(scene, near.info)
+			await _wait(1.0)
 		"alarm":  # a theft starts: the message names the key
 			scene = await _office(level, 1)
 			await _wait(0.3)

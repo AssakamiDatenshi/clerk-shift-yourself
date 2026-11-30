@@ -19,13 +19,16 @@ var offers: Array = []     # waiting to be taken, one per giver
 var active: Array = []
 var done := 0
 var appeared := 0           # assignments that showed up today (for the balance simulator)
+var rushes := [0, 0, 0]     # rush assignments today: offered, finished, late (for the bots)
 var late := 0
 var earned := 0            # money already paid today
 var ledger := 0            # intern money, paid only if the quota is met
 var offer_timer := 0.0
 var objects: Dictionary = {}   # names of the things this floor has
 var last_done: Dictionary = {}   # the task whose credit a thief may claim
+var rush_chance := Balance.RUSH_CHANCE   # checks set it to 0 or 1
 var _uid := 0
+var _quiet := false   # the offers waiting at the start of the day come without a signal
 
 
 func setup(at_level: int, present: Array) -> void:
@@ -34,8 +37,10 @@ func setup(at_level: int, present: Array) -> void:
 	var map := FloorMap.new()
 	map.load_floor(GameState.position_floor(level))
 	objects = Cabinet.usable_objects(map)  # nothing behind the door of an unpaid office
+	_quiet = true
 	for _i in Balance.FIRST_OFFERS[level]:
 		add_offer()
+	_quiet = false
 	offer_timer = offer_interval()
 
 
@@ -107,8 +112,10 @@ func possible(type: String) -> bool:
 	return not people.is_empty()
 
 
-## Builds a new offer from a random person (or the given one).
+## Builds a new offer from a random person (or the given one). Only an offer of a random type
+## may turn out a rush one: one of a given type (checks, bots) is always plain.
 func add_offer(type: String = "", giver: String = "") -> Dictionary:
+	var natural := type.is_empty()
 	if giver.is_empty():
 		var taken: Array = offers.map(func(offer): return offer["giver"])
 		giver = _random_person(taken)
@@ -120,9 +127,30 @@ func add_offer(type: String = "", giver: String = "") -> Dictionary:
 			return {}
 		type = pool.pick_random()
 	var task := make_task(type, giver)
+	if natural and rush_possible() and randf() < rush_chance:
+		make_rush(task)
+		rushes[0] += 1
 	offers.append(task)
 	appeared += 1
+	if task.get("rush", false) and not _quiet:
+		Sound.play("rush")
+		notify.emit(Texts.t("work.rush_new", {"name": person(giver).get("name", "")}), true)
 	return task
+
+
+## May the next offer be a rush one: high enough on the ladder and none other going on.
+func rush_possible() -> bool:
+	return level >= Balance.RUSH_FROM_LEVEL and not (offers + active).any(
+		func(task): return task.get("rush", false))
+
+
+## A rush assignment: a shorter deadline for more money and reputation.
+func make_rush(task: Dictionary) -> void:
+	task["rush"] = true
+	task["time"] = roundf(float(task["time"]) * Balance.RUSH_TIME_MULT)
+	task["time_left"] = task["time"]
+	task["pay"] = roundi(task["pay"] * Balance.RUSH_REWARD_MULT)
+	task["rep"] = roundi(task["rep"] * Balance.RUSH_REWARD_MULT)
 
 
 ## One step: to a colleague or to a thing (then game names the mini-game, if any).
@@ -304,7 +332,8 @@ func offer_text(task: Dictionary) -> String:
 	var args := {"target": person(task["subject"]).get("name", ""), "time": int(task["time"]), "pay": task["pay"]}
 	# work with a mini-game pays by its quality
 	var graded: bool = task["steps"].any(func(step): return not step.get("game", "") in ["", "decision"])
-	return Texts.t("work.offer." + str(task["type"]), args) + "\n" \
+	var rush := Texts.t("work.rush_offer", {"n": Balance.RUSH_REWARD_MULT}) + "\n" if task.get("rush", false) else ""
+	return rush + Texts.t("work.offer." + str(task["type"]), args) + "\n" \
 		+ Texts.t("work.terms_graded" if graded else "tasks.offer_terms", args)
 
 
@@ -358,6 +387,8 @@ func _complete(task: Dictionary) -> void:
 	task["carry"] = false
 	GameState.count("tasks")
 	GameState.count("ontime")
+	if task.get("rush", false):
+		rushes[1] += 1
 	var result := grade(task)
 	if not result.is_empty():
 		task["pay"] = roundi(task["pay"] * result["mult"])
@@ -388,6 +419,8 @@ func _fail(task: Dictionary) -> void:
 	active.erase(task)
 	task["carry"] = false
 	late += 1
+	if task.get("rush", false):
+		rushes[2] += 1
 	GameState.count("late")
 	GameState.add_rep(Balance.LATE_REP)
 	Sound.play("fail")
