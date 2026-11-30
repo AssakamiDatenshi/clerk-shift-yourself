@@ -44,13 +44,13 @@
   `font, text_size, text_width, draw_text, texture, find, sprite, need, missing, error_texture, blit, patch, hero_look, person_look, …`
 - **config.gd** (60) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
   `get_value, set_value`
-- **effects.gd** (121) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
-  `load_choice, on, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
+- **effects.gd** (141) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
+  `load_choice, on, toggle_setting, shark_bright, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
 - **game_state.gd** (527) — State of the current run and the rules that change it.
   `go, take_handover, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (518) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+- **sound.gd** (548) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, set_music_volume, cycle_music, music_text, mute_text, volume_text, play, hush, wanted_track, …`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
@@ -124,7 +124,7 @@
   `load_floor, hand_made, is_wall_letter, block, unblock, is_solid, rect_free, center, cell_of, pixel_size, is_wall, cells_of, free_neighbours, path_to, …`
 - **grooming.gd** (37) — The hero's hair needs a barber every Balance.HAIRCUT_EVERY days (run["haircut_day"] is the day of the last cut). Past that he looks shaggy, later a mop; it shows on his s
   `days_since, overdue, stage, price, cut`
-- **help_slides.gd** (484) — "How to play" as slides: one mechanic of the game on each, a small living picture made of the game's own sprites and a few lines of text. The list on the left jumps to a 
+- **help_slides.gd** (493) — "How to play" as slides: one mechanic of the game on each, a small living picture made of the game's own sprites and a few lines of text. The list on the left jumps to a 
   `open, text_of`
 - **help_window.gd** (12) — The "How to play" window of the main menu and the pause menus: slides, one mechanic on each (scripts/help_slides.gd).
   `open`
@@ -150,8 +150,8 @@
 - **lunch_window.gd** (27) — The canteen counter: the window of the work mini-games around the game of catching the dishes (scripts/lunch_game.gd). Esc skips it; the lunch is already eaten.
   `setup_lunch`
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
-- **mask.gd** (49) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades, slicked hair, a faster walk and more reputation for everything he 
-  `update, grow, reset, speed_mult, rep_mult`
+- **mask.gd** (132) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades, slicked hair, a faster walk and more reputation for everything he 
+  `update, stop, worn, grow, reset, speed_mult, rep_mult`
 - **menu.gd** (85) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
 - **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
@@ -163,13 +163,13 @@
   `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
-- **office.gd** (688) — One working day on an office floor.
+- **office.gd** (747) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
 - **office_life.gd** (44) — What colleagues are seen doing: typing, drinking coffee, chatting, resting. Pure show: it never changes tasks, relations or any number of the game.
   `update`
-- **office_view.gd** (370) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
+- **office_view.gd** (377) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
   `setup, update`
 - **papers.gd** (48) — Sheets of paper that take off from desks and sail across the room ("particles" effect).
   `update, burst`
@@ -184,8 +184,11 @@
   `show_wheel, spin`
 - **roulette_logic.gd** (85) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
-- **settings_menu.gd** (67) — The "Settings" window of the main menu and the pause menus.
+- **settings_menu.gd** (71) — The "Settings" window of the main menu and the pause menus.
   `open`
+- **shark_badge.gd** (43) — The Shark's badge in the top left corner of the floor (scripts/mask.gd): the fin icon with the Shift key while the mask is ready, pink with "SHARK" while it is on, grey a
+- **shark_trail.gd** (145) — What the Shark (scripts/mask.gd) leaves on the floor: neon afterimages of the hero, speed lines, dust from under his feet, papers blown off as he passes, a fin cutting th
+  `shockwave, update`
 - **shop_art.gd** (184) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.
   `person, bar, pharmacy, diner, business_card, glint, mirror, showroom, alley, home`
 - **shop_wardrobe.gd** (325) — The watch shop, the atelier and the print shop of business cards: what the position asks for, the model in the shop window and on the hero (a card: in his hand), its name
@@ -213,7 +216,7 @@
   `setup, apply, update`
 - **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
-- **synth.gd** (611) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
+- **synth.gd** (675) — Code-made placeholder sounds: 16-bit mono, 22050 Hz. One instance renders one sound and touches nothing outside of itself, so it may run on a worker thread. Loops are bui
   `render, samples, to_wav`
 - **synth_file.gd** (139) — Reads the player's own sound files (.wav, .ogg, .mp3) straight from disk, without the editor import. The structure is checked first, so a broken file gives null instead o
   `read, checked_wav, valid_ogg, valid_mp3`
@@ -286,5 +289,5 @@
 - **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
 - **playthrough.gd** (671) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1233) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1293) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1105) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

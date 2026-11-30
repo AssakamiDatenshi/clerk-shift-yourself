@@ -25,7 +25,7 @@ func _draw() -> void:
 	var text_at := AT + Vector2(23, 13)
 	if Mask.hungry:
 		Icons.draw(self, "shark", icon_at, Color(UITheme.DIM, 0.8), 2)
-		Icons.draw(self, "cross", icon_at + Vector2(4, 4), UITheme.BAD)
+		Icons.draw(self, "cross", icon_at, Color(UITheme.BAD, 0.9), 2)
 		if Mask.note == "hungry":
 			Art.draw_text(self, text_at, Texts.t("hud.shark_badge_hungry"), 0, UITheme.WARN, 11)
 		return
