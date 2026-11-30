@@ -46,13 +46,20 @@ func _ready() -> void:
 	menu.position = Vector2(LEFT, TOP + 8)
 	menu.size = Vector2(WIDTH, 0)
 	# the largest letters that let every option fit into the window
+	# (a row is its letters plus "pad", one pixel between rows; tighter rows before smaller letters)
 	var letters := 15
-	while letters > 11 and options.size() * (Art.text_size(letters) + 6) > BOTTOM - TOP - 16:
-		letters -= 1
+	var pad := 5
+	while options.size() * (Art.text_size(letters) + pad + 1) > BOTTOM - TOP - 16:
+		if pad > 2:
+			pad -= 1
+		elif letters > 11:
+			letters -= 1
+		else:
+			break
 	var window := UI.window(self, Vector2(LEFT - 9, TOP),
-		Vector2(WIDTH + 18, options.size() * (Art.text_size(letters) + 6) + 14))
+		Vector2(WIDTH + 18, options.size() * (Art.text_size(letters) + pad + 1) + 14))
 	add_child(menu)
-	menu.setup(options, letters, 5, 1)
+	menu.setup(options, letters, pad, 1)
 	if saved:  # going on with the run is the likeliest wish
 		menu.index = 1
 		menu._refresh()
