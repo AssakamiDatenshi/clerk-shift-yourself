@@ -1,6 +1,7 @@
 extends Control
-## The title screen: the neon lettering over the living night city and the main menu, in the
-## middle of the picture, every option on a plate of the same size.
+## The title screen: the neon lettering over the living night city, the main menu in a window
+## on the left (the layout of the first title screen), the hero's window on the right and how
+## to play in a line at the bottom.
 
 const UI := preload("res://scripts/ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
@@ -9,11 +10,10 @@ const SettingsMenu := preload("res://scripts/settings_menu.gd")
 const HelpWindow := preload("res://scripts/help_window.gd")
 const Backdrop := preload("res://scripts/menu_backdrop.gd")
 const Logo := preload("res://scripts/logo.gd")
-const WIDTH := 208.0        # every option is this wide,
-const ROW := 22.0           # this high
-const GAP := 5              # and this far from the next one
-const TOP := 134.0
-const LETTERS := 13
+const LEFT := 52.0
+const WIDTH := 248.0        # width of the list of options
+const TOP := 126.0
+const BOTTOM := 304.0       # the window ends above the line of how to play
 
 
 func _ready() -> void:
@@ -23,9 +23,9 @@ func _ready() -> void:
 	add_child(Backdrop.new())
 	var logo: Control = Logo.new()
 	add_child(logo)
-	logo.position = Vector2(floorf((640.0 - logo.size.x) / 2.0), 12)
+	logo.position = Vector2(floorf((640.0 - logo.size.x) / 2.0), 8)
 	UI.slide_in(logo, 0.05, Vector2(0, -110))
-	var subtitle := UI.label(self, Texts.t("menu.subtitle"), Vector2(0, 108), Vector2(640, 12), 11,
+	var subtitle := UI.label(self, Texts.t("menu.subtitle"), Vector2(0, 106), Vector2(640, 12), 11,
 		Color("a8f0ff"), HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(subtitle)
 	UI.slide_in(subtitle, 0.35)
@@ -40,15 +40,30 @@ func _ready() -> void:
 	options.append({"text": Texts.t("menu.quit"), "call": Sound.quit_game})
 	var menu := ChoiceMenu.new()
 	menu.centered = true
-	menu.even = true
-	add_child(menu)
-	menu.position = Vector2(floorf((640.0 - WIDTH) / 2.0), TOP)
+	menu.position = Vector2(LEFT, TOP + 8)
 	menu.size = Vector2(WIDTH, 0)
-	menu.setup(options, LETTERS, int(ROW) - Art.text_size(LETTERS), GAP)
+	# the largest letters that let every option fit into the window
+	var letters := 15
+	while letters > 11 and options.size() * (Art.text_size(letters) + 6) > BOTTOM - TOP - 16:
+		letters -= 1
+	var window := UI.window(self, Vector2(LEFT - 9, TOP),
+		Vector2(WIDTH + 18, options.size() * (Art.text_size(letters) + 6) + 14))
+	add_child(menu)
+	menu.setup(options, letters, 5, 1)
 	if saved:  # going on with the run is the likeliest wish
 		menu.index = 1
 		menu._refresh()
-	UI.slide_in(menu, 0.2, Vector2(0, 40))
+	for part in [window, menu]:
+		if Effects.on("transitions"):
+			var home: Vector2 = part.position
+			part.position = home + Vector2(-320, 0)
+			var tween := create_tween()
+			tween.tween_interval(0.12)
+			tween.tween_property(part, "position", home, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# how to play, as short as it gets, and the keys
+	UI.plate(self, Vector2(40, 309), Vector2(560, 30))
+	UI.label(self, Texts.t("menu.howto"), Vector2(48, 312), Vector2(544, 26), 11, UITheme.TEXT,
+		HORIZONTAL_ALIGNMENT_CENTER)
 	UI.keys(self, Vector2(0, 343), 640, [[Texts.t("keys.updown"), Texts.t("keys.select")],
 		[Texts.t("keys.action"), Texts.t("keys.choose")], [Texts.t("keys.move"), Texts.t("keys.walk")],
 		[Texts.t("keys.esc"), Texts.t("keys.pause")], [Texts.t("keys.sound"), Texts.t("keys.mute")]])

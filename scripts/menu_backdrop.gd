@@ -3,7 +3,8 @@ extends "res://scripts/title_backdrop.gd"
 ## sky with twinkling stars, drifting clouds, the far city, slow cars on the road, two near
 ## buildings - the hero typing at the lit window of one, flickering neon signs on the other -
 ## falling papers and the desk in front with its lamp, a steaming mug and stacks of paper,
-## all inside a soft dark edge. The middle stays quiet: the title and the menu stand there.
+## all inside a soft dark edge. The left stays quiet: the menu window stands there, the hero's
+## window is on the right, as on the first title screen.
 ## Pictures: assets/sprites/ui/menu_* (tools/aseprite/make_ui_menu.lua). Visual only.
 
 const DrawNode := preload("res://scripts/draw_node.gd")
@@ -11,14 +12,14 @@ const CarArt := preload("res://scripts/car_art.gd")
 const CLOUD_SPEED := 4.0     # pixels a second
 const FAR_SPEED := 1.4
 const CARS := [["taxi", 13.0, 1, 0.0], ["van", 9.0, -1, 330.0], ["blue", 19.0, 1, 470.0]]  # name, speed, way, start
-const LEFT := Vector2(6, 118)         # the building with the window of the hero
-const RIGHT := Vector2(476, 126)      # the building with the signs
-const SIGNS := [["glass", Vector2(490, 154), 0.0], ["star", Vector2(524, 154), 1.7],
-	["number", Vector2(561, 157), 3.1], ["bolt", Vector2(606, 155), 4.4]]   # name, place, offset of its flicker
+const LEFT := Vector2(478, 118)       # the building with the window of the hero
+const RIGHT := Vector2(4, 126)        # the building with the signs, mostly behind the menu
+const SIGNS := [["glass", Vector2(18, 154), 0.0], ["star", Vector2(52, 154), 1.7],
+	["number", Vector2(89, 157), 3.1], ["bolt", Vector2(134, 155), 4.4]]   # name, place, offset of its flicker
 const DESK := Vector2(0, 296)
-const LAMP := Vector2(12, 236)
-const MUG := Vector2(120, 277)
-const STACKS := Vector2(490, 255)
+const LAMP := Vector2(318, 236)
+const MUG := Vector2(424, 277)
+const STACKS := Vector2(500, 255)
 
 
 var _redrawn: Array = []    # the layers in front, drawn anew every frame
