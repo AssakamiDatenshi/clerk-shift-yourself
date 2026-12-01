@@ -67,6 +67,7 @@ func _run() -> void:
 	_check_palettes()
 	await _check_font()
 	_check_floors()
+	_check_walls()
 	_check_sound()
 	_check_tasks()
 	_check_suspicion()
@@ -341,6 +342,39 @@ func _check_scenes() -> void:
 		await frames(5)
 		scene.queue_free()
 		await frames(1)
+
+
+## The walls one sees are the walls one bumps into: every wall cell is solid, and a hero
+## walking about at the usual speed and at the speed of the Shark (also on long, slow frames)
+## never has his feet inside a solid cell.
+func _check_walls() -> void:
+	const Player := preload("res://scripts/player.gd")
+	var ways := [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
+	for level in GameState.positions.size():
+		var map := FloorMap.new()
+		map.load_floor(GameState.position_floor(level))
+		var tag := "floor %d walls: " % (level + 1)
+		var hollow := 0
+		for y in map.height:
+			for x in map.width:
+				if map.is_wall(Vector2i(x, y)) and not map.is_solid(Vector2i(x, y)):
+					hollow += 1
+		check(hollow == 0, tag + "%d wall cells can be walked through" % hollow)
+		for speed in [1.0, Balance.SHARK_SPEED]:
+			for delta in [1.0 / 60.0, 1.0 / 20.0, 0.1]:
+				seed(level * 31 + int(delta * 100))
+				var hero := Player.new()
+				hero.pos = map.center(map.spawn)
+				var way: Vector2 = ways[0]
+				var inside := 0
+				for i in 1500:
+					if i % 12 == 0:
+						way = ways[randi() % 4]
+					hero.update(delta * speed, way, map)
+					if not map.rect_free(Rect2(hero.pos + Player.BOX.position, Player.BOX.size)):
+						inside += 1
+				check(inside == 0, tag + "the hero stood in a wall %d times (speed %.2f, frame %.3f s)" % [
+					inside, speed, delta])
 
 
 ## Every floor: its size, the things it must have, and the hero can walk up to everybody and

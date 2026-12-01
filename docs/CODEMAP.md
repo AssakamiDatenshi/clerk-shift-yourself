@@ -169,7 +169,7 @@
   `wants, setup, update`
 - **office_life.gd** (44) — What colleagues are seen doing: typing, drinking coffee, chatting, resting. Pure show: it never changes tasks, relations or any number of the game.
   `update`
-- **office_view.gd** (381) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
+- **office_view.gd** (390) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
   `setup, update`
 - **papers.gd** (48) — Sheets of paper that take off from desks and sail across the room ("particles" effect).
   `update, burst`
@@ -212,7 +212,7 @@
   `doors, place, on_road, crossing_at`
 - **street_traffic.gd** (324) — The evening traffic: a fixed pool of cars on two lanes and the traffic lights of the zebras. Cars follow each other, stop at red lights and for people on a zebra, honk an
   `setup, light, walk_left, clear, active_count, fill, step, honk`
-- **street_view.gd** (359) — The evening street of the eighties: sky, one unbroken line of houses with neon shop fronts, pavements full of people, two lanes of traffic, lights and glow. Visual only: 
+- **street_view.gd** (366) — The evening street of the eighties: sky, one unbroken line of houses with neon shop fronts, pavements full of people, two lanes of traffic, lights and glow. Visual only: 
   `setup, apply, update`
 - **suspicion.gd** (90) — Eliminating rivals and thieves: who may be chosen, the suspicion it brings and the reputation it frees. What is seen of it in the evening is the scene of scripts/reprisal
   `can_eliminate, targets, known_thief, gain, reward, note, plan, resolve`
@@ -235,6 +235,8 @@
   `label, slide_in, outline, panel, window, plate, icon, keys, text_height, rect`
 - **ui_theme.gd** (106) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
   `theme_name, colors, accent, chamfer, window, plate, stripes, bar, key_width, key_cap`
+- **wall_edges.gd** (141) — Makes the walls of an office floor read against the floor, in colour and in grey: the floor pattern is calmed (calm_floor.gdshader), the floor next to a wall gets a dark 
+  `floor_material, wall_modulate, edge_node, setup`
 - **wardrobe.gd** (127) — Suits, watches and business cards: the models, what the hero owns and wears, and what his position asks for. kind is "suit", "watch" or "card"; a model is {"id", "tier"} 
   `models, prices, tier_price, tier_of, equipped, tier, has_watch, owns, price_of, wear, required, missing, cheapest, capped, …`
 - **watch_face.gd** (112) — The clock of the top bar: the face of the watch the hero wears, or a plain gauge of the working day while he has none. Every model shows the time, how much of the day is 
@@ -289,5 +291,5 @@
 - **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
 - **playthrough.gd** (677) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1322) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1356) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1132) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

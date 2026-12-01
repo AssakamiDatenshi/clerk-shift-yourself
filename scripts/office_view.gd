@@ -12,6 +12,7 @@ const DrawNode := preload("res://scripts/draw_node.gd")
 const Alive := preload("res://scripts/office_alive.gd")
 const Daylight := preload("res://scripts/daylight.gd")
 const SharkTrail := preload("res://scripts/shark_trail.gd")
+const WallEdges := preload("res://scripts/wall_edges.gd")
 const DIRS := ["down", "left", "right", "up"]
 const WAYS := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]  # same order as DIRS
 const PICKUP_SECONDS := 0.45
@@ -90,6 +91,9 @@ func setup(owner_office: Node) -> void:
 					if grounds.get(cell + side[1], covering) != covering:
 						_tile(trims, side[0], level, cell, 0)
 	decals.add_child(clutter)
+	var edges := WallEdges.new()   # contact lines and shadows where walls meet the floor
+	edges.setup(map)
+	add_child(edges)
 	var sunlit := Node2D.new()  # patches of daylight on the floor, under the furniture
 	add_child(sunlit)
 	trail.office = office
@@ -102,7 +106,8 @@ func setup(owner_office: Node) -> void:
 	for y in map.height:
 		for x in map.width:
 			var cell := Vector2i(x, y)
-			_tile(ground, grounds[cell], level, cell, (x * 7 + y * 3) % 8)
+			var floor_tile := _tile(ground, grounds[cell], level, cell, (x * 7 + y * 3) % 8)
+			floor_tile.material = WallEdges.floor_material(grounds[cell], level)
 			if map.objects.has(cell):
 				var tile: String = map.objects[cell]
 				var look: int = (x * 5 + y * 3) % 8
@@ -117,7 +122,10 @@ func setup(owner_office: Node) -> void:
 				if tile == "desk":  # no two desks of a floor carry the same things
 					look = (desks * 7 + level * 3) % 16
 					desks += 1
-				_tile(sorted, tile, level, cell, look + extra * 16)
+				var piece := _tile(sorted, tile, level, cell, look + extra * 16)
+				if map.is_wall(cell):
+					piece.modulate = WallEdges.wall_modulate(map, cell)
+					sorted.add_child(WallEdges.edge_node(map, cell))
 				if Alive.wants(tile, level):
 					var moving := Alive.new()
 					moving.setup(tile, level, cell)
@@ -154,10 +162,11 @@ func setup(owner_office: Node) -> void:
 	update(0.0)
 
 
-func _tile(parent: Node, tile: String, level: int, cell: Vector2i, variant: int, sort_offset: int = 0) -> void:
+func _tile(parent: Node, tile: String, level: int, cell: Vector2i, variant: int, sort_offset: int = 0) -> Node2D:
 	var node := TileNode.new()
 	node.setup(tile, level, cell, variant, sort_offset)
 	parent.add_child(node)
+	return node
 
 
 func _apply_effects() -> void:

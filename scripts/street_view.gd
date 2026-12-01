@@ -284,6 +284,13 @@ func _draw_ground(ci: CanvasItem, from: float) -> void:
 	var picture: RefCounted = Art.sprite("street/ground")
 	if picture:
 		picture.draw(ci, Vector2(from, Map.GROUND), posmod(int(from / GROUND_CHUNK), picture.frames))
+	if Effects.on("wall_edges"):
+		# where the houses stand on the pavement: a dark edge and a short shadow, so that the
+		# fronts read against the ground in grey as well as in colour
+		for i in 9:
+			var share := 1.0 - i / 9.0
+			ci.draw_rect(Rect2(from, Map.GROUND + i, GROUND_CHUNK, 1), Color(0, 0, 0.05, 0.5 * share * share))
+		ci.draw_rect(Rect2(from, Map.GROUND, GROUND_CHUNK, 2), Color(0.02, 0.01, 0.06, 0.75))
 	for i in int(GROUND_CHUNK / 32):
 		var x := from + i * 32.0 + 6.0
 		if Map.crossing_at(x) < 0 and Map.crossing_at(x + 16.0) < 0:
