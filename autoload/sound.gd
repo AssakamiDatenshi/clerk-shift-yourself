@@ -128,8 +128,17 @@ func _ready() -> void:
 	shark_music = _new_player()
 	shark_music.bus = MUSIC_BUS
 	get_tree().root.child_entered_tree.connect(_on_root_child)
+	_first_screen.call_deferred()
 	get_tree().auto_accept_quit = false  # closing the window goes through quit_game
 	prepare()
+
+
+## The first screen (the main menu at start) entered the tree before this autoload began to
+## listen for screens, so _on_root_child never saw it: without this the menu stayed silent.
+func _first_screen() -> void:
+	var scene := get_tree().current_scene
+	if scene and not scene.scene_file_path.is_empty():
+		music_wanted = scene.scene_file_path.get_file().get_basename() in MENU_SCREENS
 
 
 func _exit_tree() -> void:
@@ -157,7 +166,7 @@ func quit_game(exit_code: int = 0) -> void:
 
 
 func _release_players() -> void:
-	for player in _players + _ambient + _loops.values() + [music_player]:
+	for player in _players + _ambient + _loops.values() + [music_player, shark_music]:
 		player.stop()
 		player.stream = null
 

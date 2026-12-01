@@ -41,7 +41,8 @@ func _ready() -> void:
 	options.append({"text": Texts.t("menu.stats"), "call": func(): GameState.go("stats")})
 	options.append({"text": Texts.t("menu.settings"), "call": func():
 		SettingsMenu.open(self, func(): GameState.go("menu"), true)})
-	options.append({"text": Texts.t("menu.quit"), "call": Sound.quit_game})
+	if not OS.has_feature("web"):   # a browser tab cannot be closed by the game: it would freeze
+		options.append({"text": Texts.t("menu.quit"), "call": Sound.quit_game})
 	var menu := ChoiceMenu.new()
 	menu.centered = true
 	menu.position = Vector2(LEFT, TOP + 8)
