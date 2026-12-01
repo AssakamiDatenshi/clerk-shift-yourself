@@ -42,15 +42,15 @@
 ### autoload/
 - **art.gd** (241) — Art access point: every picture of the game is a PNG of assets/sprites, drawn in Aseprite (docs/ART_PIPELINE.md), filter Nearest. A PNG the game needs and cannot find is 
   `font, text_size, text_width, draw_text, texture, find, sprite, need, missing, error_texture, blit, patch, hero_look, person_look, …`
-- **config.gd** (71) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
-  `get_value, system_language, set_value`
+- **config.gd** (69) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
+  `get_value, first_language, set_value`
 - **effects.gd** (141) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, toggle_setting, shark_bright, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
 - **game_state.gd** (530) — State of the current run and the rules that change it.
   `go, take_handover, new_run, fresh_run, clean_name, repaired, level, position_id, position_floor, position_name, card_points, rep_multiplier, add_rep, add_money, …`
 - **save_manager.gd** (93) — The run is saved every morning, together with the letter from the boss if one came, so quitting cannot make a letter come or go. A failed run is deleted.
   `has_save, save_run, load_run, record_warnings, record_penalty, delete_run`
-- **sound.gd** (564) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
+- **sound.gd** (586) — Sound. A file assets/sounds/<name>.ogg, .wav or .mp3 replaces the synthesized placeholder (scripts/synth.gd). The placeholders are prepared on a worker thread at the star
   `quit_game, prepare, reload, set_volume, cycle_volume, toggle_mute, set_music_volume, cycle_music, music_text, mute_text, volume_text, play, hush, wanted_track, …`
 - **stats.gd** (158) — Run statistics. They survive failures and new games.
   `defaults, record_defaults, load_stats, save_stats, record, run_started, reached_level, demoted, run_ended`
@@ -85,7 +85,7 @@
   `open, list, price, owned, blocker, can_buy, conditions`
 - **character_art.gd** (148) — Builds the animations of a character from assets/sprites/characters: 1. a whole strip characters/<name>/<animation>.png (look "sprites", first name that has one), or the 
   `frames, strip, layers, hero_strip`
-- **choice_menu.gd** (174) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional)} "centered" and "mouse
+- **choice_menu.gd** (182) — Vertical list of options: arrows/WASD to move, action key or mouse to choose. Option: {"text": String, "call": Callable, "enabled": bool (optional), "adjust": Callable (o
   `row_height, setup, choose`
 - **commute.gd** (147) — From the office door to the evening block: on foot along the pavement, or behind the wheel of the hero's current car along the road. Short, and one key skips it. No longe
   `is_open, finish`
@@ -184,7 +184,7 @@
   `show_wheel, spin`
 - **roulette_logic.gd** (85) — Odds of the wheel of fate that follows a letter from the boss: computed from suspicion, reputation, the letter itself and everything the player did in this run.
   `weights, chances, percents, pick`
-- **settings_menu.gd** (71) — The "Settings" window of the main menu and the pause menus.
+- **settings_menu.gd** (78) — The "Settings" window of the main menu and the pause menus.
   `open`
 - **shark_glow.gd** (51) — The Shark's sign on the floor instead of a badge over it: a soft oval of light at the hero's feet. Cyan and breathing while the mask is ready (fed, Shift not held), a sho
   `update`
@@ -292,7 +292,7 @@
 - **debug_run.gd** (464) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
 - **export_sounds.gd** (64) — Writes every sound of the game to build/sounds_preview/<name>.wav, so that each can be listened to on its own: the code-made placeholders of autoload/sound.gd (a loop twi
 - **fps_probe.gd** (64) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
-- **playthrough.gd** (679) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
+- **playthrough.gd** (710) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1357) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **test_runner.gd** (1367) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
 - **walkthrough.gd** (1157) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree
