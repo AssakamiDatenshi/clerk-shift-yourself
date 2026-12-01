@@ -18,6 +18,10 @@ const STORY := {
 	"morning:3": [19, 1200, 940, 8], "suspect:3": [20, 1200, 975, 0], "wheel:3": [22, 1200, 975, 65],
 	"chair": [28, 2600, 1340, 40],
 	"shark:1": [7, 160, 205, 5],
+	# the fourth trailer (make_trailer_v4.py)
+	"game:0:archive": [4, 0, 80, 0], "game:1:phone": [8, 190, 240, 0], "game:2:sign": [12, 380, 500, 0],
+	"rush:2": [14, 450, 560, 5], "walk:3": [19, 1200, 940, 5], "walk:4": [26, 2400, 1300, 30],
+	"wheel:3:nothing": [22, 1200, 975, 65],
 }
 
 var take := ""
@@ -98,10 +102,12 @@ func _run() -> void:
 		"shops": await _shops(level)
 		"alley": await _alley(level)
 		"morning": await _morning(level)
-		"wheel": await _wheel(level)
+		"wheel": await _wheel(level, parts[2] if parts.size() > 2 else "")
 		"chair": await _chair()
 		"suspect": await _suspect(level)
 		"shark": await _shark(level)
+		"rush": await _rush(level)
+		"walk": await _walk(level)
 		"amb": await _ambience(parts[1])
 		_: give_up("unknown take " + take)
 	mark("end")
@@ -248,6 +254,124 @@ func _shark(level: int) -> void:
 	Input.parse_input_event(release)
 	mark("shark_off")
 	await _wait(2.5)
+
+
+## The Shark in the lunch rush: the colleagues hurry to the counter while the hero walks a
+## fixed way through the floor (nobody is talked to, no window opens); the left Shift goes
+## down halfway and the rush sinks into slow motion round him. The notepad on the right is
+## hidden, so that nothing of the screen is cut in the edit.
+func _rush(level: int) -> void:
+	await _open_office(level)
+	office.hud.notepad.hide()
+	office.tasks.offers.clear()
+	office.tasks.offer_timer = 1000.0
+	GameState.run["satiety"] = Balance.SATIETY_MAX
+	office.elapsed = (Balance.LUNCH_START - Balance.DAY_START) * Balance.DAY_SECONDS 		/ float(Balance.DAY_END - Balance.DAY_START) - 0.3
+	# the hero starts far from the counter, so that the colleagues and he go the same way
+	var counter: Dictionary = _step_goal({"step": 0, "steps": [{"object": "cafeteria"}]},
+		office.map.cell_of(office.player.pos))
+	var start: Vector2i = office.map.cell_of(office.player.pos)
+	var miss := 1000
+	for y in range(1, 14):
+		for x in range(1, 20):
+			var cell := Vector2i(x, y)
+			if office.map.is_solid(cell):
+				continue
+			var length: int = office.map.path_to(cell, counter["cell"]).size()
+			if length > 0 and absi(length - 24) < miss:
+				miss = absi(length - 24)
+				start = cell
+	office.player.pos = office.map.center(start) - Vector2(0, 4)
+	var way := _long_way(["cafeteria", "elevator", "copier"], 44)
+	if way.size() < 2:
+		give_up("floor %d: no way for the rush" % [office.level + 1])
+		return
+	office.player.pos = way[0]
+	await _wait(0.6)
+	mark("rush")
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_SHIFT
+	press.keycode = KEY_SHIFT
+	press.location = KEY_LOCATION_LEFT
+	press.pressed = true
+	var began := clock
+	var down := false
+	var i := 1
+	while clock - began < 9.0 and not fatal:
+		if not down and clock - began >= 2.8:
+			Input.parse_input_event(press)
+			mark("shark")
+			down = true
+		if i < way.size():
+			var offset: Vector2 = way[i] - office.player.pos
+			if offset.length() < 5.0:
+				i += 1
+				continue
+			if absf(offset.x) > absf(offset.y):
+				_hold(KEY_RIGHT if offset.x > 0 else KEY_LEFT)
+			else:
+				_hold(KEY_DOWN if offset.y > 0 else KEY_UP)
+		else:
+			_hold(KEY_NONE)
+		await get_tree().process_frame
+	_hold(KEY_NONE)
+	var release: InputEventKey = press.duplicate()
+	release.pressed = false
+	Input.parse_input_event(release)
+	mark("shark_off")
+	await _wait(1.5)
+
+
+## The points of a walk from the hero to the given objects in turn (next to each, never into
+## it), at least "cells" long if the floor allows.
+func _long_way(objects: Array, cells: int) -> PackedVector2Array:
+	var way := PackedVector2Array([office.player.pos])
+	var here: Vector2i = office.map.cell_of(office.player.pos)
+	for object in objects:
+		if way.size() > cells:
+			break
+		if office.map.cells_of(object).is_empty():
+			continue
+		var goal: Dictionary = _step_goal({"step": 0, "steps": [{"object": object}]}, here)
+		var path: PackedVector2Array = office.map.path_to(here, goal["cell"])
+		if path.size() < 3:
+			continue
+		path.remove_at(path.size() - 1)     # the object itself
+		for i in range(1, path.size()):
+			way.append(path[i] - Vector2(0, 4))
+		here = office.map.cell_of(path[path.size() - 1])
+	return way
+
+
+## A walk across a higher floor in the clothes of its position: the way to its meeting table
+## (or its copier), without anything being used on the way.
+func _walk(level: int) -> void:
+	await _open_office(level)
+	office.tasks.offers.clear()
+	office.tasks.offer_timer = 1000.0
+	var here: Vector2i = office.map.cell_of(office.player.pos)
+	var target: Dictionary = {}
+	for object in ["meeting_table", "copier", "cafeteria"]:
+		if not office.map.cells_of(object).is_empty():
+			target = _step_goal({"step": 0, "steps": [{"object": object}]}, here)
+			break
+	var path: PackedVector2Array = office.map.path_to(here, _beside(here, target["cell"]))
+	mark("walk")
+	var began := clock
+	var i := 1
+	while i < path.size() and clock - began < 8.0 and not fatal:
+		var offset: Vector2 = path[i] - Vector2(0, 4) - office.player.pos
+		if offset.length() < 5.0:
+			i += 1
+			continue
+		if absf(offset.x) > absf(offset.y):
+			_hold(KEY_RIGHT if offset.x > 0 else KEY_LEFT)
+		else:
+			_hold(KEY_DOWN if offset.y > 0 else KEY_UP)
+		await get_tree().process_frame
+	_hold(KEY_NONE)
+	mark("there")
+	await _wait(1.0)
 
 
 func _game(level: int, type: String) -> void:
@@ -432,7 +556,9 @@ func _morning(level: int) -> void:
 	await _wait(5.0)
 
 
-func _wheel(level: int) -> void:
+## The wheel of fate. With an outcome named (wheel:3:nothing) it comes to rest on that sector
+## and stays there; without one it heads for the dismissal and the edit cuts away earlier.
+func _wheel(level: int, outcome: String = "") -> void:
 	_stage_run(level)
 	GameState.run["letter"] = {"reason": "rumors"}
 	var screen := await _goto("roulette")
@@ -443,9 +569,20 @@ func _wheel(level: int) -> void:
 	mark("wheel")
 	await _wait(1.4)
 	mark("spin")
-	# the wheel will come to rest on the dismissal; the trailer cuts away before it does
-	screen.spin(screen.share["nothing"] + screen.share["demote"] + screen.share["fire"] * 0.5)
-	await _wait(5.5)
+	if outcome.is_empty():
+		# the wheel will come to rest on the dismissal; the trailer cuts away before it does
+		screen.spin(screen.share["nothing"] + screen.share["demote"] + screen.share["fire"] * 0.5)
+		await _wait(5.5)
+		return
+	var roll := 0.0
+	for sector in screen.Logic.SECTORS:
+		if sector == outcome:
+			break
+		roll += screen.share[sector]
+	screen.spin(roll + screen.share[outcome] * 0.5)
+	await _wait(screen.SPIN_SECONDS)
+	mark("stop")
+	await _wait(2.0)
 
 
 ## On the top floor, towards the red chair. The button is never pressed.

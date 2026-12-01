@@ -18,7 +18,11 @@
     "slow": "ОФИС ЗАМЕДЛЯЕТСЯ",
     "subtitle": "SHIFT YOURSELF",
     "play": "ИГРАЙ БЕСПЛАТНО НА ITCH.IO",
-    "jam": "GITHUB GAME OFF 2026"
+    "jam": "GITHUB GAME OFF 2026",
+    "hired": "НАНЯТ",
+    "status_short": "КОСТЮМ. ЧАСЫ. МАШИНА.",
+    "climb": "ВСЁ ВЫШЕ",
+    "red_chair": "КРАСНОЕ КРЕСЛО"
   },
   "en": {
     "hero": "Arthur",
@@ -40,6 +44,10 @@
     "slow": "THE OFFICE SLOWS DOWN",
     "subtitle": "SHIFT YOURSELF",
     "play": "PLAY FREE ON ITCH.IO",
-    "jam": "GITHUB GAME OFF 2026"
+    "jam": "GITHUB GAME OFF 2026",
+    "hired": "HIRED",
+    "status_short": "SUIT. WATCH. CAR.",
+    "climb": "CLIMB HIGHER",
+    "red_chair": "THE RED CHAIR"
   }
 }

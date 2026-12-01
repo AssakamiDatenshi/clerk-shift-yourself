@@ -192,7 +192,15 @@ python tools/trailer/make_trailer.py edit --music 4_cinematic
 - Переснять часть дублей: `record alley:1 shops:3`.
 
 Второй трейлер (31 с, на английском, по раскадровке) собирает `make_trailer_v2.py` командами
-`record`, `edit` и `check`; результат — `build\trailer\clerk_trailer_v2.mp4`.
+`record`, `edit` и `check`; результат — `build\trailer\clerk_trailer_v2.mp4`. Третий (для джема, с Акулой) —
+`make_trailer_v3.py`, `build\trailer\clerk_trailer_v3.mp4`.
+
+Четвёртый (30 с, для страницы джема) — `make_trailer_v4.py`: анкета и печать HIRED, работа в подвале,
+нарезка мини-игр, Shift в обеденной суматохе (до и после нажатия), карьера и вечер, тёмный поворот,
+финальная карточка. Кадры игры — только в целом масштабе (×3, ×4, ×6), окна магазинов и колесо — на
+чистом фоне. Дубли пишутся на диск D (`D:\clerk_trailer_v4_takes`, другая папка задаётся переменной
+`CLERK_TAKES_V4`). Команды: `record`, `preview`, `frames <секунды>`, `edit`, `check` (листы по 2 кадра в
+секунду в `build\trailer\check_v4` и громкость). Результат — `build\trailer\clerk_trailer_v4.mp4`.
 
 ## Проверки
 Все проверки без окна одной командой, из PowerShell в папке проекта:

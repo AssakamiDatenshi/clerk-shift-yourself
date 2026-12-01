@@ -30,7 +30,7 @@
 | Звуки, музыка, громкость; прослушать все звуки | `autoload/sound.gd` (`VOLUME`, `wanted_track`), `scripts/synth.gd` (`_make_<имя>`), `tools/make_music.py`, `make_work_music.py`; `tests/export_sounds.tscn` |
 | Все проверки одной командой; план этапов, чек-лист и замечания | `tools/check_all.ps1`; `docs/PLAN.md`, `docs/PLAYTEST.md` |
 | Графика: Aseprite, экспорт в PNG, загрузка | `docs/ART_PIPELINE.md`, `tools/aseprite/`, `tools/export_all.ps1`; `scripts/sprite_art.gd`, `tile_loader.gd`, `character_art.gd`, `car_art.gd` |
-| Трейлер: дубли из игры, монтаж, музыка, надписи | `tools/trailer/director.gd`, `make_trailer.py`, `make_trailer_v2.py`, `music.py`, `texts.json` |
+| Трейлер: дубли из игры, монтаж, музыка, надписи | `tools/trailer/director.gd`, `make_trailer.py`, `make_trailer_v2.py`…`make_trailer_v4.py`, `music.py`, `texts.json` |
 
 ## Правила, о которые легко споткнуться
 - Экран 640×360; вид этажа и улицы увеличен вдвое (`scripts/layout.gd`, `office.to_screen`).
@@ -42,7 +42,7 @@
 ### autoload/
 - **art.gd** (241) — Art access point: every picture of the game is a PNG of assets/sprites, drawn in Aseprite (docs/ART_PIPELINE.md), filter Nearest. A PNG the game needs and cannot find is 
   `font, text_size, text_width, draw_text, texture, find, sprite, need, missing, error_texture, blit, patch, hero_look, person_look, …`
-- **config.gd** (68) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
+- **config.gd** (71) — Game settings: defaults from data/settings.json, the player's choices on top of them in user://settings.json. Keys: language, quality, volume, music_volume, muted, fullsc
   `get_value, system_language, set_value`
 - **effects.gd** (141) — Visual effects settings and the two effects of the whole screen: the fade between screens and the shake of the world. Presets live in data/effects.json, the chosen qualit
   `load_choice, on, toggle_setting, shark_bright, set_quality, toggle, fade_in, shake, shaking, stop_shake, menu_text`
