@@ -266,9 +266,6 @@ func _shark(level: int) -> void:
 func _rush(level: int) -> void:
 	await _open_office(level)
 	office.hud.notepad.hide()
-	for node in office.ui.get_children():   # the Shark badge would be cut by the edge of the shot
-		if node.get_script() == office.SharkBadge:
-			node.hide()
 	office.tasks.offers.clear()
 	office.tasks.offer_timer = 1000.0
 	GameState.run["satiety"] = Balance.SATIETY_MAX

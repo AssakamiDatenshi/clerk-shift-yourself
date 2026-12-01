@@ -13,6 +13,7 @@ const Alive := preload("res://scripts/office_alive.gd")
 const Daylight := preload("res://scripts/daylight.gd")
 const SharkTrail := preload("res://scripts/shark_trail.gd")
 const WallEdges := preload("res://scripts/wall_edges.gd")
+const SharkGlow := preload("res://scripts/shark_glow.gd")
 const DIRS := ["down", "left", "right", "up"]
 const WAYS := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]  # same order as DIRS
 const PICKUP_SECONDS := 0.45
@@ -63,6 +64,7 @@ var ceiling := Node2D.new()    # lamps hanging above everything ("office_detail"
 var clutter := Node2D.new()    # litter and cables on the floor ("office_detail" effect)
 var _cup := false              # the hero holds a cup rather than papers
 var alive: Array = []          # small moving things on the furniture ("office_detail" effect)
+var shark_glow := SharkGlow.new()
 
 
 func setup(owner_office: Node) -> void:
@@ -94,6 +96,8 @@ func setup(owner_office: Node) -> void:
 	var edges := WallEdges.new()   # contact lines and shadows where walls meet the floor
 	edges.setup(map)
 	add_child(edges)
+	shark_glow.office = office   # the Shark ready or on: light at the hero's feet, under everybody
+	add_child(shark_glow)
 	var sunlit := Node2D.new()  # patches of daylight on the floor, under the furniture
 	add_child(sunlit)
 	trail.office = office
@@ -251,6 +255,7 @@ func update(delta: float) -> void:
 	lighting.update(office.time, office.day_part())
 	daylight.update(office.day_part(), office.time)
 	papers.update(delta * office.world)   # slow motion of the Shark
+	shark_glow.update(delta)
 	bubbles.queue_redraw()
 	var player = office.player
 	var papers := _papers()

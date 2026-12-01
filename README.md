@@ -239,6 +239,15 @@ powershell -ExecutionPolicy Bypass -File tools\check_all.ps1
 отладочную панель и увольнение. Остальные проверки по частям игры — `tests/check_*.tscn`, баланс —
 `tests/balance_sim.tscn` и `tests/walkthrough.tscn` (подробности — в [CLAUDE.md](CLAUDE.md)).
 
+Боты обучения не видят. Чтобы бот прошёл игру с обучением (соглашается на него и листает выноски):
+
+```powershell
+$env:CLERK_BOT_TUTORIAL = "1"; & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn -- 7 60 tut; Remove-Item Env:CLERK_BOT_TUTORIAL
+```
+
+Посмотреть обучение и стены картинками (окно игры должно быть развёрнуто): дубли `tutorial:<этаж>` и
+`tutorialstreet:1` режиссёра трейлера, снимки стен до/после — `tools/wall_shots.py`.
+
 ## Документы
 - [PROGRESS.md](PROGRESS.md) — что сделано и что проверить.
 - [docs/PLAN.md](docs/PLAN.md) — план улучшения по этапам и раздел «Передача».

@@ -34,7 +34,6 @@ const Cabinet := preload("res://scripts/cabinet.gd")
 const CabinetOffice := preload("res://scripts/cabinet_office.gd")
 const Difficulty := preload("res://scripts/difficulty.gd")
 const Mask := preload("res://scripts/mask.gd")
-const SharkBadge := preload("res://scripts/shark_badge.gd")
 const VIEW := Layout.VIEW  # part of the window that shows the floor
 const OBJECT_PROMPTS := {"shelf": "prompt_shelf", "sort_table": "prompt_sort", "my_desk": "prompt_desk",
 	"meeting_table": "prompt_meeting", "elevator": "prompt_exit", "cafeteria": "prompt_lunch", "red_chair": "prompt_chair",
@@ -112,7 +111,6 @@ func _ready() -> void:
 	markers = Markers.new()
 	markers.office = self
 	ui.add_child(markers)
-	ui.add_child(SharkBadge.new())
 	prompt = UI.label(ui, "", Vector2(0, 342), Vector2(480, 16), 10, UI.ACCENT, HORIZONTAL_ALIGNMENT_CENTER)
 	UI.outline(prompt)
 	tasks.setup(level, present)

@@ -163,13 +163,13 @@
   `busy, hero_on_screen, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
-- **office.gd** (758) — One working day on an office floor.
+- **office.gd** (756) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
 - **office_life.gd** (44) — What colleagues are seen doing: typing, drinking coffee, chatting, resting. Pure show: it never changes tasks, relations or any number of the game.
   `update`
-- **office_view.gd** (390) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
+- **office_view.gd** (395) — Everything visible on the floor: ground, decorations, furniture, people. The office holds the rules, this node only shows them.
   `setup, update`
 - **papers.gd** (48) — Sheets of paper that take off from desks and sail across the room ("particles" effect).
   `update, burst`
@@ -186,7 +186,8 @@
   `weights, chances, percents, pick`
 - **settings_menu.gd** (71) — The "Settings" window of the main menu and the pause menus.
   `open`
-- **shark_badge.gd** (50) — The Shark's badge in the top right corner of the floor (scripts/mask.gd; the top left belongs to the reputation that flies up to the star): a shark's head in black shades
+- **shark_glow.gd** (51) — The Shark's sign on the floor instead of a badge over it: a soft oval of light at the hero's feet. Cyan and breathing while the mask is ready (fed, Shift not held), a sho
+  `update`
 - **shark_trail.gd** (123) — What the Shark (scripts/mask.gd) leaves on the floor: neon afterimages of the hero, speed lines, dust from under his feet, papers blown off as he passes, and the shockwav
   `shockwave, update`
 - **shop_art.gd** (184) — The pictures in the windows of the night street: PNG pieces of assets/sprites/shops and the people, put together into the given area.

@@ -224,8 +224,8 @@ func _target(id: String) -> Rect2:
 			return Rect2(300, 0, 180, 23)
 		"hunger":
 			return Rect2(228, 10, 72, 13)
-		"shark":
-			return Rect2(Layout.VIEW.end.x - 110, Layout.VIEW.position.y + 1, 108, 34)
+		"shark":   # the light at the hero's feet
+			return Rect2(office.to_screen(office.player.pos) - Vector2(34, 52), Vector2(68, 74))
 		"suspicion":
 			return Rect2(480, 0, 159, 23)
 	return Rect2(Vector2(320, 180), Vector2.ZERO)
