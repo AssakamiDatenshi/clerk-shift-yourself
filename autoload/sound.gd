@@ -29,8 +29,9 @@ const WORK_THEME := "work_theme"
 ## Shift is held and keeps its own tempo, so the world sounds slow and the hero does not.
 const SHARK_THEME := "shark_theme"
 const MENU_SCREENS := ["menu", "difficulty", "name_input", "stats"]   # where it is heard
-## Level of each track at full, dB: the theme of the day stays far under the office.
-const MUSIC_DB := {MENU_THEME: -9.0, WORK_THEME: -21.0, SHARK_THEME: -14.0}
+## Level of each track at full, dB: the theme of the day stays under the office. The whole mix
+## is set for the default volumes (80% and 70%): quieter, and laptop speakers lose it.
+const MUSIC_DB := {MENU_THEME: 2.0, WORK_THEME: -6.0, SHARK_THEME: 0.0}
 const MUSIC_BUS := "Music"
 const MUSIC_SOUNDS := ["music"]   # loops of an ambience that are music too
 const MUSIC_IN := 2.5     # seconds from silence to full
@@ -41,16 +42,16 @@ const LOOP_OUT := 1.2
 const EXTENSIONS := [".ogg", ".wav", ".mp3"]
 ## Mix levels in dB, applied to placeholders and to the player's files alike. The order is
 ## the order of preparation: what is heard first comes first.
-const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -18.0,
-	"type": -16.0, "paper": -16.0, "phone": -15.0, "hum": -25.0,
-	"promotion": -10.0, "morning": -15.0, "hurry": -15.0, "thief": -13.0, "lunch": -15.0,
-	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "stamp": -8.0,
-	"shark": -11.0, "shark_off": -15.0, "shark_denied": -13.0, "stomach": -12.0, "shark_ready": -16.0,
-	"shark_step": -19.0, "shark_pulse": -19.0, "shark_wind": -21.0,
-	"crowd": -14.0, "city": -17.0, "music": -16.0,
-	"laugh": -12.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
-	"steps": -10.0, "tension": -13.0, "axe": -4.0,
-	"alley_steps": -9.0, "breath": -12.0, "swing": -7.0, "hit": -2.0}
+const VOLUME := {"click": -7.0, "tick": -5.0, "done": -2.0, "fail": -8.0,
+	"type": -6.0, "paper": -6.0, "phone": -5.0, "hum": -15.0,
+	"promotion": 0.0, "morning": -5.0, "hurry": -5.0, "thief": -3.0, "lunch": -5.0,
+	"buy": -5.0, "day_end": -4.0, "rush": -5.0, "stamp": 0.0,
+	"shark": -1.0, "shark_off": -5.0, "shark_denied": -3.0, "stomach": -2.0, "shark_ready": -6.0,
+	"shark_step": -9.0, "shark_pulse": -9.0, "shark_wind": -11.0,
+	"crowd": -4.0, "city": -7.0, "music": -6.0,
+	"laugh": -2.0, "cheer": -3.0, "glass": -8.0, "car": -5.0, "horn": -12.0,
+	"steps": 0.0, "tension": -3.0, "axe": 0.0,
+	"alley_steps": 0.0, "breath": -2.0, "swing": 0.0, "hit": 0.0}
 const LOOPS := ["hum", "crowd", "city", "music", "shark_pulse", "shark_wind"]
 ## The Shark (scripts/mask.gd): its own loops come up fast and go slowly; the office sinks under them.
 const SHARK_LOOPS := ["shark_pulse", "shark_wind"]
@@ -254,7 +255,16 @@ func _apply_master() -> void:
 func _make_music_bus() -> void:
 	if AudioServer.get_bus_index(MUSIC_BUS) >= 0:
 		return
-	AudioServer.add_bus()
+	# the mix is loud: sounds that meet must not crackle (a browser build plays samples past
+	# the bus effects, so there it would do nothing)
+	if not OS.has_feature("web"):
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, limiter)
+	# Not add_bus(): in a browser build it puts the new bus in front of the master one, the
+	# master then sends into it, nothing reaches the speakers and the whole game is silent.
+	# A larger count appends the bus behind the master on every platform.
+	AudioServer.bus_count += 1
 	var index := AudioServer.bus_count - 1
 	AudioServer.set_bus_name(index, MUSIC_BUS)
 	AudioServer.set_bus_send(index, "Master")
