@@ -4,6 +4,8 @@
     "choose": "accept",
     "updown": "↑ ↓",
     "select": "select",
+    "leftright": "← →",
+    "adjust": "volume",
     "esc": "Esc",
     "back": "back",
     "enter": "Enter",

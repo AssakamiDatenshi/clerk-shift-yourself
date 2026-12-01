@@ -83,6 +83,8 @@ func _build(title: String, body: String, options: Array) -> void:
 	var hints: Array = [[Texts.t("keys.action"), Texts.t("keys.choose")]]
 	if options.size() > 1:
 		hints.push_front([Texts.t("keys.updown"), Texts.t("keys.select")])
+	if options.any(func(option): return option.has("adjust")):
+		hints.append([Texts.t("keys.leftright"), Texts.t("keys.adjust")])
 	UI.keys(self, origin + Vector2(0, height - FOOTER + 7), width, hints)
 	if fresh and Effects.on("transitions"):
 		_appear()
