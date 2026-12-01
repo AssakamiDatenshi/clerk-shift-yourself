@@ -17,6 +17,7 @@ const Difficulty := preload("res://scripts/difficulty.gd")
 const DayEffects := preload("res://scripts/day_effects.gd")
 const Grooming := preload("res://scripts/grooming.gd")
 const Lunch := preload("res://scripts/lunch.gd")
+const Mask := preload("res://scripts/mask.gd")
 
 # an attentive person, not a machine: looks around before going, hesitates before pressing,
 # goes to lunch when the queue is short and plans the round of assignments
@@ -46,6 +47,13 @@ var fatal := false         # a day or a screen hangs: the bot gives up
 var wants_kill := false    # one elimination in the alley, as soon as it opens
 var alone := false         # measuring one floor: the red chair is only noted
 var chair_reached := false
+# CLERK_BOT_SHARK=1: the bot holds Shift (the Shark) while a task of its own is short of time
+# and it is not too hungry - for measuring what the Shark does to the balance
+var shark_bot := OS.get_environment("CLERK_BOT_SHARK") == "1"
+var shark_frames := 0      # frames of the working days spent in the mask, and all of them
+var day_frames := 0
+const SHARK_URGENT := 0.6  # share of a deadline left when the bot puts the mask on
+const SHARK_SATIETY := 40.0  # and not below this satiety
 var spent: Dictionary = {}   # seconds of the working days by what the bot was doing
 var avoided: Dictionary = {}  # colleague id -> until when the bot does not go to him for work
 # what the bot did, for the reports
@@ -280,6 +288,24 @@ func give_up(what: String) -> void:
 
 # ---------------------------------------------------------------- the working day
 
+## The Shark bot: Shift down while a task of its own runs short of time, up otherwise.
+func _shark_decide() -> void:
+	if not shark_bot:
+		return
+	var urgent := false
+	for task in office.tasks.active:
+		if not task.get("with_assistant", false) and task["time_left"] / task["time"] <= SHARK_URGENT:
+			urgent = true
+	var want: bool = urgent and DayEffects.satiety() > SHARK_SATIETY and not office.day_over
+	if want and not Input.is_action_pressed("shift"):
+		Input.action_press("shift")
+	elif not want and Input.is_action_pressed("shift"):
+		Input.action_release("shift")
+	day_frames += 1
+	if Mask.on:
+		shark_frames += 1
+
+
 func _play_day() -> void:
 	var began := clock
 	var report := 25.0
@@ -289,6 +315,7 @@ func _play_day() -> void:
 	_asked = -10.0
 	_snacked = -10.0
 	while is_instance_valid(office) and not office.day_over and not _enough() and not fatal:
+		_shark_decide()
 		if shots != "" and office.elapsed >= report:
 			await _shot("day_%d" % int(report))
 			report += 25.0

@@ -13,7 +13,12 @@
     "how_far": "КАК ДАЛЕКО ТЫ ЗАЙДЁШЬ?",
     "boss_letter": "ПИСЬМО ОТ БОССА",
     "chair": "ДОЙДИ ДО КРАСНОГО КРЕСЛА",
-    "soon": "СКОРО"
+    "soon": "СКОРО",
+    "hold_shift": "ДЕРЖИ SHIFT",
+    "slow": "ОФИС ЗАМЕДЛЯЕТСЯ",
+    "subtitle": "SHIFT YOURSELF",
+    "play": "ИГРАЙ БЕСПЛАТНО НА ITCH.IO",
+    "jam": "GITHUB GAME OFF 2026"
   },
   "en": {
     "hero": "Arthur",
@@ -30,6 +35,11 @@
     "chair": "REACH THE RED CHAIR",
     "soon": "COMING SOON",
     "position": "CLERK",
-    "floor_name": "OPEN SPACE"
+    "floor_name": "OPEN SPACE",
+    "hold_shift": "HOLD SHIFT",
+    "slow": "THE OFFICE SLOWS DOWN",
+    "subtitle": "SHIFT YOURSELF",
+    "play": "PLAY FREE ON ITCH.IO",
+    "jam": "GITHUB GAME OFF 2026"
   }
 }

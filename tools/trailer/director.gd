@@ -17,6 +17,7 @@ const STORY := {
 	"street:3": [19, 1200, 940, 5], "shops:3": [19, 1200, 940, 5], "alley:3": [19, 1200, 940, 5],
 	"morning:3": [19, 1200, 940, 8], "suspect:3": [20, 1200, 975, 0], "wheel:3": [22, 1200, 975, 65],
 	"chair": [28, 2600, 1340, 40],
+	"shark:1": [7, 160, 205, 5],
 }
 
 var take := ""
@@ -100,6 +101,7 @@ func _run() -> void:
 		"wheel": await _wheel(level)
 		"chair": await _chair()
 		"suspect": await _suspect(level)
+		"shark": await _shark(level)
 		"amb": await _ambience(parts[1])
 		_: give_up("unknown take " + take)
 	mark("end")
@@ -225,6 +227,27 @@ func _floor(level: int) -> void:
 	await _open_office(level)
 	_play_day()
 	await _wait(30.0)
+
+
+## The Shark: the bot works the floor, the left Shift goes down and the office sinks into slow
+## motion round him; then he lets go.
+func _shark(level: int) -> void:
+	await _open_office(level)
+	_play_day()
+	await _wait(4.0)
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_SHIFT
+	press.keycode = KEY_SHIFT
+	press.location = KEY_LOCATION_LEFT
+	press.pressed = true
+	Input.parse_input_event(press)
+	mark("shark")
+	await _wait(7.0)
+	var release: InputEventKey = press.duplicate()
+	release.pressed = false
+	Input.parse_input_event(release)
+	mark("shark_off")
+	await _wait(2.5)
 
 
 func _game(level: int, type: String) -> void:

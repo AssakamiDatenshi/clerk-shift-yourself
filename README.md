@@ -139,6 +139,29 @@ New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\
 Compress-Archive -Path build\Clerk.exe -DestinationPath build\Clerk.zip -Force
 ```
 
+## Сборка для браузера (itch.io)
+Настройка экспорта **Web** — однопоточная (itch.io не нужны особые заголовки сервера). Нужны
+веб-шаблоны Godot 4.7.2 (`web_*.zip` в `%APPDATA%\Godot\export_templates\4.7.2.stable\`). В браузере
+нет потоков, поэтому звуки там не синтезируются при старте, а берутся готовыми из
+`assets/sounds_web/` (в сборку для Windows эта папка не попадает). Если звук в `scripts/synth.gd`
+поменялся, сначала перепиши их:
+
+```powershell
+& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tools/web_sounds.tscn
+```
+
+```powershell
+New-Item -ItemType Directory -Force build\web | Out-Null; & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --export-release "Web" build/web/index.html
+```
+
+```powershell
+Compress-Archive -Path build\web\* -DestinationPath build\Clerk_web.zip -Force
+```
+
+На itch.io архив `Clerk_web.zip` загружается с отметкой «This file will be played in the browser»,
+размер окна — 1280×720. Проверить у себя: `python -m http.server 8060 --directory build/web`, затем
+открыть http://127.0.0.1:8060 в браузере.
+
 ## Трейлер
 Ролик к выходу игры записывается из самой игры: `tools/trailer/director.gd` ставит сцены, бот
 играет их настоящими клавишами, Movie Maker пишет кадры и звук, а `make_trailer.py` монтирует их

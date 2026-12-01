@@ -18,6 +18,10 @@ extends Node
 const Synth := preload("res://scripts/synth.gd")
 const SoundFile := preload("res://scripts/synth_file.gd")
 const SOUNDS := "res://assets/sounds/"
+## The placeholders rendered ahead of time for the browser build (tools/web_sounds.tscn): a
+## web build has no threads, and synthesizing them at the start would freeze it for seconds.
+## Left out of the Windows export; the player's own files in SOUNDS still come first.
+const WEB_SOUNDS := "res://assets/sounds_web/"
 const MUSIC := "res://assets/audio/music/"
 const MENU_THEME := "menu_theme"
 const WORK_THEME := "work_theme"
@@ -521,18 +525,22 @@ func _placeholder(sound: String) -> AudioStream:
 
 
 func _from_file(sound: String) -> AudioStream:
-	for extension in EXTENSIONS:
-		var path: String = folder + sound + extension
-		var result: AudioStream = null
-		if FileAccess.file_exists(path):
-			# read directly: works for a freshly dropped file the editor has not imported
-			result = SoundFile.read(path)
-		elif not OS.has_feature("editor") and ResourceLoader.exists(path):
-			# an exported game keeps only the imported copy
-			result = load(path) as AudioStream
-		if result and result.get_length() > 0.0:
-			_set_loop(result, LOOPS.has(sound))
-			return result
+	var places: Array = [folder]
+	if OS.has_feature("web") and folder == SOUNDS:
+		places.append(WEB_SOUNDS)
+	for place in places:
+		for extension in EXTENSIONS:
+			var path: String = place + sound + extension
+			var result: AudioStream = null
+			if FileAccess.file_exists(path):
+				# read directly: works for a freshly dropped file the editor has not imported
+				result = SoundFile.read(path)
+			elif not OS.has_feature("editor") and ResourceLoader.exists(path):
+				# an exported game keeps only the imported copy
+				result = load(path) as AudioStream
+			if result and result.get_length() > 0.0:
+				_set_loop(result, LOOPS.has(sound))
+				return result
 	return null
 
 

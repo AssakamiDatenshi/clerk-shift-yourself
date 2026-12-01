@@ -63,6 +63,8 @@ func _start() -> void:
 		printerr("FAIL: " + failure)
 	var good := failures.is_empty() and not fatal
 	print(career_note)
+	if shark_bot:
+		print("SHARK: in the mask %d%% of the working time" % roundi(100.0 * shark_frames / maxi(1, day_frames)))
 	print("PLAYTHROUGH: %s, days per level %s" % ["OK" if good else "FAILED", days_per_level])
 	Sound.quit_game(0 if good else 1)
 
@@ -390,7 +392,11 @@ func _check_walk(office_scene: Node, keys: Array, what: String) -> void:
 
 func _check_morning_save() -> void:
 	var saved: Dictionary = GameState.run.duplicate(true)
-	check(SaveManager.load_run() and GameState.run["day"] == saved["day"] and GameState.run["money"] == saved["money"] \
+	var loaded := SaveManager.load_run()
+	for key in ["day", "money", "level", "counters", "suit", "watch", "letter"]:
+		if GameState.run.get(key) != saved.get(key):   # tells which one if the check below fails
+			print("MORNING SAVE: %s was %s, loaded %s" % [key, saved.get(key), GameState.run.get(key)])
+	check(loaded and GameState.run["day"] == saved["day"] and GameState.run["money"] == saved["money"] \
 		and GameState.run["level"] == saved["level"] and GameState.run["counters"] == saved["counters"] \
 		and GameState.run["suit"] == saved["suit"] and GameState.run["watch"] == saved["watch"] \
 		and GameState.run["letter"] == saved["letter"], "the morning save differs from the run")

@@ -97,3 +97,16 @@ The game was made with Claude Code (AI). AI wrote the code, the scripts that dra
 https://itch.io/jam/game-off-2026 → **Submit your project** → выбрать `Clerk (Shift Yourself)`.
 Если форма спросит репозиторий — https://github.com/AssakamiDatenshi/clerk-shift-yourself
 После подачи страница появится в списке работ джема; её можно обновлять до конца приёма.
+
+## 6. Версия для браузера (добавить к уже поданной странице)
+Архив — `build/Clerk_web.zip` (в корне `index.html`, 13,6 МБ). Подача в джем при этом не меняется.
+1. **Edit game** → **Kind of project**: `HTML — You have a ZIP or HTML file that will be played in the browser`.
+2. **Uploads** → **Upload files** → `build\Clerk_web.zip` → у файла отметить
+   **This file will be played in the browser**. Архив для Windows оставить как есть (галочка Windows).
+3. Ниже появится **Embed options**: `Viewport dimensions` — **1280 × 720**; отметить
+   **Mobile friendly** — нет; **Automatically start on page load** — нет;
+   **Fullscreen button** — да; **Enable scrollbars** — нет. `SharedArrayBuffer support` — не нужен.
+4. В описании строку «Windows only (64-bit). Unzip and run Clerk.exe.» заменить на:
+   `Play in the browser right on this page, or download the Windows build (64-bit): unzip and run Clerk.exe.`
+5. **Save** и открыть страницу: игра должна запуститься по кнопке **Run game**; звук включается после
+   первого щелчка или нажатия клавиши (так устроены браузеры).
