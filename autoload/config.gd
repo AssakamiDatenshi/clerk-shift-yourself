@@ -37,20 +37,18 @@ func get_value(key: String) -> Variant:
 	if key == "volume" or key == "music_volume":
 		return clampi(int(value), 0, 100)
 	if key == "language" and not _saved().has(key):
-		return system_language()
+		return first_language()
 	if key == "language" and not FileAccess.file_exists("res://data/texts_%s.json" % value):
 		return fallback
 	# a copy: changing a returned list must not change the default
 	return value.duplicate() if value is Array else value
 
 
-## The language of a first start, before the player has chosen one: Russian on a Russian
-## system, English everywhere else (data/settings.json holds the fallback, "en"). The browser
-## build always starts in English: it is played on the jam page.
-static func system_language() -> String:
-	if OS.has_feature("web"):
-		return "en"
-	return "ru" if OS.get_locale_language() == "ru" else "en"
+## The language of a first start, before the player has chosen one: English on every system
+## and in the browser (the game is played by the jam's international judges); Russian is one
+## switch away in Settings of the main menu.
+static func first_language() -> String:
+	return "en"
 
 
 ## Remembers a choice of the player.

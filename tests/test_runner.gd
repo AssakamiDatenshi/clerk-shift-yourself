@@ -1170,9 +1170,9 @@ func _check_damaged_files() -> void:
 		for key in ["language", "volume", "music_volume", "muted", "quality", "debug_panel", "fullscreen", "hints_done"]:
 			check(typeof(Config.get_value(key)) == typeof(Config.defaults[key]) or key.ends_with("volume"),
 				"damaged settings: %s after %s" % [key, content])
-		# no choice saved: the language of the system; an unknown one: the fallback of the defaults
+		# no choice saved: the language of a first start; an unknown one: the fallback of the defaults
 		var language_wanted: String = Config.defaults["language"] if content.contains("language") \
-			else Config.system_language()
+			else Config.first_language()
 		check(Config.get_value("language") == language_wanted, "damaged settings: language")
 	_store(Config.path, "{\"hints_done\": \"all\"}")
 	check(Config.get_value("hints_done") == [], "damaged settings: list of hints")
