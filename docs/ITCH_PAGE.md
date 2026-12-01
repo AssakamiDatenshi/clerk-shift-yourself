@@ -17,10 +17,10 @@ itch.io → аватар → **Upload new project**.
 | Project URL | `clerk-shift-yourself` |
 | Short description or tagline | `Hold Shift and the office slows down. Climb from the basement archive to the boss's red chair — and don't get caught.` |
 | Classification | Games |
-| Kind of project | Downloadable |
+| Kind of project | HTML (игра в браузере; архив для Windows скачивается) |
 | Release status | Released |
 | Pricing | No payments (или «$0 or donate») |
-| Uploads | `build/Clerk.zip` → отметить **Windows** |
+| Uploads | `build/Clerk.zip` → **Windows**; `build/Clerk_web.zip` → **played in the browser** (раздел 6) |
 | Description | текст из раздела 2 |
 | Genre | Simulation |
 | Tags | `pixel-art`, `retro`, `80s`, `synthwave`, `office`, `roguelite`, `singleplayer`, `time-manipulation` |
@@ -30,7 +30,7 @@ itch.io → аватар → **Upload new project**.
 | Visibility | **Draft** для проверки, потом **Public** |
 | Cover image | `build/itch/cover_630x500.png` |
 | Screenshots | `build/itch/01…08` (по порядку) |
-| Gameplay video or trailer | пока пусто: нынешний трейлер снят до Акулы и по-русски |
+| Gameplay video or trailer | ссылка на YouTube с `build/trailer/clerk_trailer_v3.mp4` |
 
 ## 2. Описание (вставить в Description)
 
@@ -65,7 +65,8 @@ FIRST TEN MINUTES
 The first floor teaches the basics. Try the Shark as soon as you have a task with a short deadline. Eat dinner on the evening street, or tomorrow you start hungry.
 
 GOOD TO KNOW
-- Windows only (64-bit). Unzip and run Clerk.exe. Windows SmartScreen may warn about an unknown publisher: More info -> Run anyway.
+- Play in the browser right on this page, or download the Windows build (64-bit): unzip and run Clerk.exe. Windows SmartScreen may warn about an unknown publisher: More info -> Run anyway.
+- In the browser, click the game once to turn the sound on.
 - The Shark listens to the LEFT Shift only: holding the right Shift for 8 seconds opens Windows Filter Keys. If tapping Shift five times opens Sticky Keys, use K instead.
 - English and Russian. The browser version starts in English, the Windows build follows your system language; switch it in Settings in the main menu.
 - Settings: screen shake and bright effects can be switched off; graphics quality; blood in the alley scene.
@@ -106,7 +107,6 @@ https://itch.io/jam/game-off-2026 → **Submit your project** → выбрать
 3. Ниже появится **Embed options**: `Viewport dimensions` — **1280 × 720**; отметить
    **Mobile friendly** — нет; **Automatically start on page load** — нет;
    **Fullscreen button** — да; **Enable scrollbars** — нет. `SharedArrayBuffer support` — не нужен.
-4. В описании строку «Windows only (64-bit). Unzip and run Clerk.exe.» заменить на:
-   `Play in the browser right on this page, or download the Windows build (64-bit): unzip and run Clerk.exe.`
+4. Описание — текст из раздела 2 (в нём уже строки про браузер и звук после первого щелчка).
 5. **Save** и открыть страницу: игра должна запуститься по кнопке **Run game**; звук включается после
    первого щелчка или нажатия клавиши (так устроены браузеры).
