@@ -201,6 +201,8 @@ python tools/trailer/make_trailer.py edit --music 4_cinematic
 чистом фоне. Дубли пишутся на диск D (`D:\clerk_trailer_v4_takes`, другая папка задаётся переменной
 `CLERK_TAKES_V4`). Команды: `record`, `preview`, `frames <секунды>`, `edit`, `check` (листы по 2 кадра в
 секунду в `build\trailer\check_v4` и громкость). Результат — `build\trailer\clerk_trailer_v4.mp4`.
+Пятый (25 с, правки по разбору четвёртого) — `make_trailer_v5.py`, те же команды, те же дубли плюс
+`rush:1` и `wheel:3:fire`; результат — `build\trailer\clerk_trailer_v5.mp4`.
 
 ## Проверки
 Все проверки без окна одной командой, из PowerShell в папке проекта:

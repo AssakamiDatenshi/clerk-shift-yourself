@@ -22,7 +22,8 @@
     "hired": "НАНЯТ",
     "status_short": "КОСТЮМ. ЧАСЫ. МАШИНА.",
     "climb": "ВСЁ ВЫШЕ",
-    "red_chair": "КРАСНОЕ КРЕСЛО"
+    "red_chair": "КРАСНОЕ КРЕСЛО",
+    "suspect": "ТЕБЯ ПОДОЗРЕВАЮТ"
   },
   "en": {
     "hero": "Arthur",
@@ -48,6 +49,7 @@
     "hired": "HIRED",
     "status_short": "SUIT. WATCH. CAR.",
     "climb": "CLIMB HIGHER",
-    "red_chair": "THE RED CHAIR"
+    "red_chair": "THE RED CHAIR",
+    "suspect": "THEY SUSPECT YOU"
   }
 }

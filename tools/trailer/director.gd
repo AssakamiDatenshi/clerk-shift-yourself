@@ -21,7 +21,7 @@ const STORY := {
 	# the fourth trailer (make_trailer_v4.py)
 	"game:0:archive": [4, 0, 80, 0], "game:1:phone": [8, 190, 240, 0], "game:2:sign": [12, 380, 500, 0],
 	"rush:2": [14, 450, 560, 5], "walk:3": [19, 1200, 940, 5], "walk:4": [26, 2400, 1300, 30],
-	"wheel:3:nothing": [22, 1200, 975, 65],
+	"wheel:3:nothing": [22, 1200, 975, 65], "wheel:3:fire": [22, 1200, 975, 65], "rush:1": [8, 205, 260, 5],
 }
 
 var take := ""
@@ -263,6 +263,9 @@ func _shark(level: int) -> void:
 func _rush(level: int) -> void:
 	await _open_office(level)
 	office.hud.notepad.hide()
+	for node in office.ui.get_children():   # the Shark badge would be cut by the edge of the shot
+		if node.get_script() == office.SharkBadge:
+			node.hide()
 	office.tasks.offers.clear()
 	office.tasks.offer_timer = 1000.0
 	GameState.run["satiety"] = Balance.SATIETY_MAX
