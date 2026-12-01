@@ -10,6 +10,7 @@ const HelpWindow := preload("res://scripts/help_window.gd")
 const StreetView := preload("res://scripts/street_view.gd")
 const Map := preload("res://scripts/street_map.gd")
 const Hints := preload("res://scripts/feedback_hints.gd")
+const Tutorial := preload("res://scripts/tutorial.gd")
 
 const WIDTH := Map.WIDTH
 const REACH := Map.REACH
@@ -30,6 +31,7 @@ var toast_plate: ColorRect
 var toast_time := 0.0
 var guide: Label            # the rule of the evening, until the hero has been home once
 var _guide_due := false
+var tutorial: Control         # tutorial.gd: the step of the evening street
 var view := StreetView.new()
 var ui := CanvasLayer.new()
 var shade: ColorRect     # the screen goes dark
@@ -70,6 +72,9 @@ func _ready() -> void:
 	guide = UI.label(ui, Texts.t("hints.street"), toast.position, toast.size, 11, UI.ACCENT,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	_guide_due = not Hints.memory().has("street")
+	tutorial = Tutorial.new()
+	ui.add_child(tutorial)
+	tutorial.setup(self, false)
 	Config.changed.connect(_on_setting)
 	Sound.ambience("street")
 	var given := GameState.take_handover()
@@ -80,6 +85,11 @@ func _ready() -> void:
 
 func busy() -> bool:
 	return is_instance_valid(modal) and not modal.is_queued_for_deletion()
+
+
+## Where the hero's feet are on the screen (for the tutorial's window of light).
+func hero_on_screen() -> Vector2:
+	return view.world.position + pos * Map.ZOOM
 
 
 func is_open(place: String) -> bool:

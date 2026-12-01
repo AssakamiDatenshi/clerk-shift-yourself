@@ -34,6 +34,7 @@ var _steps := 0
 
 
 func _ready() -> void:
+	Engine.set_meta("bot", true)   # a bot is never offered the tutorial
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 3:
 		printerr("FAIL: expected -- <take> <folder> <language>")
@@ -107,6 +108,8 @@ func _run() -> void:
 		"suspect": await _suspect(level)
 		"shark": await _shark(level)
 		"rush": await _rush(level)
+		"tutorial": await _tutorial(level)
+		"tutorialstreet": await _tutorial_street(level)
 		"walk": await _walk(level)
 		"amb": await _ambience(parts[1])
 		_: give_up("unknown take " + take)
@@ -323,6 +326,48 @@ func _rush(level: int) -> void:
 	Input.parse_input_event(release)
 	mark("shark_off")
 	await _wait(1.5)
+
+
+## The tutorial on a floor, played by the bot: every callout is left on the screen for a
+## moment (marked "tut_<step>"), then Enter goes on. For checking the tutorial, not the trailer.
+func _tutorial(level: int) -> void:
+	_stage_run(level)
+	GameState.run["tutorial"] = {"on": true, "done": []}
+	office = await _goto("office")
+	var seen := {}
+	var began := clock
+	_watch_tutorial(seen)
+	_play_day()
+	while clock - began < 70.0 and not fatal and seen.size() < 9:
+		await get_tree().process_frame
+	mark("tut_end")
+
+
+## The step of the evening street, shown on arrival.
+func _tutorial_street(level: int) -> void:
+	_stage_run(level)
+	GameState.run["tutorial"] = {"on": true, "done": []}
+	var street := await _goto("night_street")
+	await _wait(1.6)
+	mark("tut_evening")
+	await _wait(1.6)
+	if is_instance_valid(street.tutorial) and street.tutorial.step != "":
+		street.tutorial._next()
+	await _wait(1.0)
+
+
+func _watch_tutorial(seen: Dictionary) -> void:
+	while is_instance_valid(office) and not fatal:
+		var guide: Control = office.tutorial
+		if is_instance_valid(guide) and guide.step != "" and not guide.trying and is_instance_valid(guide.callout):
+			var id: String = guide.step
+			if not seen.has(id):
+				seen[id] = true
+				mark("tut_" + id)
+			await _wait(1.5)
+			if is_instance_valid(guide) and guide.step == id and not guide.trying:
+				guide._next()
+		await get_tree().process_frame
 
 
 ## The points of a walk from the hero to the given objects in turn (next to each, never into

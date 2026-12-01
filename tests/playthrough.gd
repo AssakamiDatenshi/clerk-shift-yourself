@@ -21,6 +21,8 @@ var career_note := ""
 
 
 func _ready() -> void:
+	if OS.get_environment("CLERK_BOT_TUTORIAL") != "1":
+		Engine.set_meta("bot", true)   # a bot is never offered the tutorial
 	var own := OS.get_cmdline_user_args()   # runs of different difficulties may go side by side
 	var tag: String = "" if own.size() < 3 else "_" + own[2]
 	Stats.path = "user://play%s_stats.json" % tag

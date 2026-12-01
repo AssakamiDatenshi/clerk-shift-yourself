@@ -1,6 +1,7 @@
 extends Node2D
 ## One working day on an office floor.
 
+const Tutorial := preload("res://scripts/tutorial.gd")
 const UI := preload("res://scripts/ui.gd")
 const Dialog := preload("res://scripts/dialog.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
@@ -67,6 +68,7 @@ var assistant: Assistant
 var hud: Control
 var view: OfficeView          # the floor itself
 var ui := CanvasLayer.new()   # panels and windows, above the floor and its effects
+var tutorial: Control         # tutorial.gd: steps for a new player
 var markers: Node2D
 var grade: ColorRect
 var camera := Vector2.ZERO
@@ -133,6 +135,9 @@ func _ready() -> void:
 	move_child(view, 0)
 	view.setup(self)
 	cabinet.setup(self)   # an unpaid office: its door is shut
+	tutorial = Tutorial.new()
+	ui.add_child(tutorial)
+	tutorial.setup(self, true)
 
 
 func _add_grade() -> void:
@@ -694,6 +699,7 @@ func _pause_menu() -> void:
 		{"text": Texts.t("office.pause_resume")},
 		{"text": Texts.t("office.pause_end_day"), "call": confirm_end_day},
 		{"text": Texts.t("menu.help"), "call": func(): HelpWindow.open(self, _pause_menu)},
+		{"text": Texts.t("tutorial.menu"), "call": Tutorial.start},
 		{"text": Texts.t("catalog.open"), "call": func(): Catalog.open(self, "cars", _pause_menu)},
 		{"text": Texts.t("menu.settings"), "call": func(): SettingsMenu.open(self, _pause_menu)},
 		{"text": Texts.t("office.pause_quit"), "call": func(): GameState.go("menu")},

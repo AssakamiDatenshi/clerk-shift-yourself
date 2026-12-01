@@ -17,6 +17,7 @@ var failures: Array = []
 
 func _ready() -> void:
 	# never touch the player's real save and statistics
+	Engine.set_meta("bot", true)   # no tutorial questions
 	Stats.path = "user://test_stats.json"
 	SaveManager.path = "user://test_run.json"
 	Config.path = "user://test_settings.json"
@@ -955,7 +956,7 @@ func _check_firing() -> void:
 		check(GameState.run["rep"] == rep, "firing: a cheat key still works")
 		office._pause_menu()
 		var menu := choice_menu(office.modal)
-		check(menu.options.size() == 6, "firing: the pause menu changed")
+		check(menu.options.size() == 7, "firing: the pause menu changed")
 		menu.index = 1
 		menu.choose()
 		await frames(2)

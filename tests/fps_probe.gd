@@ -14,6 +14,7 @@ var label := ""
 
 
 func _ready() -> void:
+	Engine.set_meta("bot", true)   # a bot is never offered the tutorial
 	Stats.path = files[0]
 	SaveManager.path = files[1]
 	Config.path = files[2]

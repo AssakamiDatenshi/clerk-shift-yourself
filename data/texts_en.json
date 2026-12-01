@@ -573,5 +573,68 @@
     "quota_met": "Quota met. Esc lets you end the day",
     "deadline": "A deadline is running out!",
     "full_hands": "Hands full: finish a task first"
+  },
+  "tutorial": {
+    "menu": "Tutorial",
+    "ask_title": "Would you like a tutorial?",
+    "ask_text": "Short tips will show each part of the job the first time you meet it. The clock stops while you read. You can take it later from the main menu or the pause menu.",
+    "yes": "Yes",
+    "skip": "Skip",
+    "next": "Next  [Enter]",
+    "back": "Back",
+    "skip_all": "Skip tutorial  [Esc]",
+    "try_later": "(Enter: later)",
+    "steps": {
+      "move": {
+        "title": "Walking",
+        "text": "Walk with WASD or the arrows. E or Space acts: talk, take, use.",
+        "try": "Try it: walk a few steps."
+      },
+      "tasks": {
+        "title": "Tasks",
+        "text": "A colleague with a \"!\" has work for you. Walk up to them and press E to take it.",
+        "try": "Walk up to the colleague with the \"!\" and press E."
+      },
+      "deadline": {
+        "title": "Deadlines",
+        "text": "Your tasks are in the notepad. The bar under a task is its deadline: finish before it runs out, or the task is late.",
+        "try": ""
+      },
+      "minigames": {
+        "title": "Mini-games",
+        "text": "The next step of the task is done at the marked place. Press E there: each step is a short game, its keys are shown under it.",
+        "try": ""
+      },
+      "money": {
+        "title": "Money and reputation",
+        "text": "Finished tasks pay money and reputation. When the bar reaches the next position you are promoted, if your clothes are good enough.",
+        "try": ""
+      },
+      "clock": {
+        "title": "The working day",
+        "text": "The day runs from 9:00 to 18:00. Finish today's quota of tasks before it ends: missing it brings a warning.",
+        "try": ""
+      },
+      "hunger": {
+        "title": "Hunger",
+        "text": "You get hungry as the day goes on, and a hungry clerk is slower. From the open space on there is lunch at the canteen; dinner is on the evening street.",
+        "try": ""
+      },
+      "shark": {
+        "title": "The Shark",
+        "text": "Hold left Shift (or K): the office slows down and work pays more reputation. Suspicion grows and hunger drains faster; a hungry Shark has no mask.",
+        "try": "Try it: hold left Shift for a moment."
+      },
+      "suspicion": {
+        "title": "Suspicion",
+        "text": "This scale fills while you are the Shark and after dark deeds. High suspicion brings a letter from the boss and the wheel of fate.",
+        "try": ""
+      },
+      "evening": {
+        "title": "The evening street",
+        "text": "After work the street is yours: eat, buy the clothes the next promotion needs, rest. Walk with the arrows, press E at a door.",
+        "try": ""
+      }
+    }
   }
 }

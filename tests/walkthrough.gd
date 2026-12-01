@@ -65,6 +65,9 @@ func _ready() -> void:
 	# one set of files per floor: several floors can be measured at the same time
 	var args := OS.get_cmdline_user_args()
 	var suffix := args[0] if args.size() > 0 else "0"
+	# a bot is never offered the tutorial, unless CLERK_BOT_TUTORIAL=1 asks it to take it
+	if OS.get_environment("CLERK_BOT_TUTORIAL") != "1":
+		Engine.set_meta("bot", true)
 	Stats.path = "user://agent_bot_walk%s_stats.json" % suffix
 	SaveManager.path = "user://agent_bot_walk%s_run.json" % suffix
 	Config.path = "user://agent_bot_walk%s_settings.json" % suffix
@@ -77,6 +80,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	_read_tutorial(delta)
 	# "trace" among the user arguments: where the bot is, every twenty game seconds
 	if int(clock / 20.0) != int((clock - delta) / 20.0) and OS.get_cmdline_user_args().has("trace"):
 		var state := ""
@@ -554,6 +558,8 @@ func _answer_window() -> void:
 	elif first == Texts.t("decision.bonus"):
 		line = 1
 	elif first == Texts.t("talk.take"):
+		line = 0
+	elif first == Texts.t("tutorial.yes"):
 		line = 0
 	await choose_line(office.modal, line)
 
@@ -1129,3 +1135,22 @@ func _full_day(level: int) -> void:
 		GameState.run["day"], current_file(), tally["bought"], SaveManager.has_save()])
 	remove_files()
 	Sound.quit_game(1 if fatal else 0)
+
+
+var _tutorial_read := 0.0
+
+
+## With the tutorial on, a callout is read for a moment and then Next is pressed.
+func _read_tutorial(delta: float) -> void:
+	var scene: Node = get_tree().current_scene
+	if scene == null or not ("tutorial" in scene):
+		return
+	var guide: Variant = scene.get("tutorial")
+	if not is_instance_valid(guide) or guide.step == "" or guide.trying or not is_instance_valid(guide.callout):
+		_tutorial_read = 0.0
+		return
+	_tutorial_read += delta
+	if _tutorial_read > 0.6:
+		_tutorial_read = 0.0
+		tally["tutorial_steps"] = tally.get("tutorial_steps", 0) + 1
+		guide._next()

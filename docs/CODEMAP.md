@@ -152,18 +152,18 @@
 - **markers.gd** (262) — Names of key people, "!" over people with assignments, arrows to task targets, frames round the furniture a task is waiting at and round whatever the action button would 
 - **mask.gd** (144) — Shift Yourself: while the player holds Shift during a working day the hero is the Shark - black shades and slicked hair; the world round him slows down (people, thieves, 
   `update, stop, worn, grow, reset, speed_mult, world_scale, hunger_mult, rep_mult`
-- **menu.gd** (85) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
+- **menu.gd** (96) — The title screen: the neon lettering over the living night city, the main menu in a window on the left (the layout of the first title screen), the hero's window on the ri
 - **menu_backdrop.gd** (116) — The title screen behind the menu, layer by layer, each moving at its own pace: the neon sky with twinkling stars, drifting clouds, the far city, slow cars on the road, tw
 - **minigame.gd** (214) — The window of a work mini-game: frame, deadline of the task, progress strip, keys and the reaction to every answer (tick or cross, sparks, a shaking mistake). The rules a
   `setup, press, hint, quality, close, good, bad, answer_part, tremble`
 - **morning.gd** (143) — Morning: the hero arrives at work and hears the news on the notice board. News slides in line by line; the announcement of a disappearance comes as a red banner. What has
   `proceed`
-- **name_input.gd** (155) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
-- **night_street.gd** (340) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
-  `busy, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
+- **name_input.gd** (158) — Taking the job: the hero's name goes into an employee form, and the pass beside it shows the name while it is typed.
+- **night_street.gd** (350) — The evening: a walk along a crowded neon block. Pick an entrance and press the action key.
+  `busy, hero_on_screen, is_open, mark_visited, show_toast, fade, go_home, nearby, enter`
 - **notepad.gd** (264) — The list of assignments as a clipboard: title, reward and a bar of the deadline for every task. Urgent ones are lit red, a rush one carries a bolt; a finished or failed o
   `setup`
-- **office.gd** (752) — One working day on an office floor.
+- **office.gd** (758) — One working day on an office floor.
   `busy, day_part, clock, clock_string, time_text, status_text, advance_time, end_day, chair_ready, person_position, give_to_assistant, take_from_assistant, object_point, to_screen, …`
 - **office_alive.gd** (75) — Small moving things on the furniture: steam over the coffee, bubbles in the water, blinking lamps, a working copier. One node per object, sorted together with it, so that
   `wants, setup, update`
@@ -231,6 +231,8 @@
 - **tile_node.gd** (25) — One floor object as its own canvas item (needed for depth sorting and lighting). The node position is the bottom-left corner of the cell, so y sorting works.
   `setup`
 - **title_backdrop.gd** (158) — The living background of the screens around the main menu: a night city with windows going on and off, cars on the road, papers falling and (with "office") a lit window w
+- **tutorial.gd** (482) — The tutorial: one step for each mechanic, shown the first time that mechanic is there. The screen dims except a window of light over the thing explained; a callout beside
+  `state, is_on, is_done, start, stop, setup, place`
 - **ui.gd** (110) — Small helpers for building the interface from code. The shapes and colours come from ui_theme.gd (they follow the floor), the pictures from icons.gd.
   `label, slide_in, outline, panel, window, plate, icon, keys, text_height, rect`
 - **ui_theme.gd** (106) — The 80s look of the interface: colours that follow the floor (data/ui_theme.json) and the shapes every screen is built from: windows, plates, bars and key caps. Each shap
@@ -286,10 +288,10 @@
 - **check_ui.gd** (349) — Screenshots of the interface, four to a picture. Never touches the player's files. godot --path . res://tests/check_ui.tscn --quit-after 6000 -- <folder> <name> <lang> <s
 - **check_ui_flow.gd** (158) — The interface screens by keyboard only: menu, form, loading, pause, settings, morning, letter, wheel, promotion, statistics.
 - **check_work.gd** (694) — Checks of the work activities: every kind of assignment is taken, played and finished in the real office with key events, as badly and as well as possible; Esc, expiry, t
-- **debug_run.gd** (463) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
+- **debug_run.gd** (464) — A bot drives the hidden debug panel with real key events. First run: from the menu through the office, the night street and the morning screen, jumping floors with the pa
 - **export_sounds.gd** (64) — Writes every sound of the game to build/sounds_preview/<name>.wav, so that each can be listened to on its own: the code-made placeholders of autoload/sound.gd (a loop twi
-- **fps_probe.gd** (63) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
-- **playthrough.gd** (677) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
+- **fps_probe.gd** (64) — Frame rate of the office or the evening street at a chosen quality, in a real window. Never touches the player's files. godot --path . --disable-vsync res://tests/fps_pro
+- **playthrough.gd** (679) — A bot plays the whole game from a new run to the finale through the real screens, with key events only: menu, name, loading, every floor on foot and with every mini-game,
 - **screenshot.gd** (32) — Developer tool: renders a scene and saves a PNG. godot --path . res://tests/screenshot.tscn -- <scene> <level 0..4> <out.png> [frames]
-- **test_runner.gd** (1356) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
-- **walkthrough.gd** (1132) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree
+- **test_runner.gd** (1357) — Headless check: every script loads and every scene starts. Exit code 0 means OK.
+- **walkthrough.gd** (1157) — A bot that plays the game by pressing keys: it walks the real floors, talks, takes assignments, plays every mini-game, stops thieves, eats lunch, shops on the night stree

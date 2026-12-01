@@ -18,6 +18,7 @@ var failures: Array = []
 
 
 func _ready() -> void:
+	Engine.set_meta("bot", true)   # a bot is never offered the tutorial
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Stats.path = "user://agent_bot_debug_stats.json"
 	SaveManager.path = "user://agent_bot_debug_run.json"

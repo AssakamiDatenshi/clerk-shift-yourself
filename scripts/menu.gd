@@ -35,6 +35,7 @@ func _ready() -> void:
 	if saved:
 		options.append({"text": Texts.t("menu.continue"), "call": _continue})
 	options.append({"text": Texts.t("menu.help"), "call": func(): HelpWindow.open(self)})
+	options.append({"text": Texts.t("tutorial.menu"), "call": _tutorial})
 	options.append({"text": Texts.t("catalog.open"), "call": func():
 		Catalog.open(self, "cars", Callable(), "", Callable(), true)})
 	options.append({"text": Texts.t("menu.stats"), "call": func(): GameState.go("stats")})
@@ -82,3 +83,13 @@ func _ready() -> void:
 func _continue() -> void:
 	if SaveManager.load_run():
 		GameState.go("morning")
+
+
+## The tutorial from the main menu: it starts in the game played next, the saved one if there
+## is one, a new one otherwise.
+func _tutorial() -> void:
+	Config.set_value("tutorial_next", true)
+	if SaveManager.has_save():
+		_continue()
+	else:
+		GameState.go("difficulty")

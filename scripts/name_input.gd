@@ -144,6 +144,9 @@ func _submit(text: String) -> void:
 		SaveManager.delete_run()
 	Sound.play("done")
 	GameState.new_run(hero_name)
+	# the first office of this run asks whether to show the tutorial (bots are never asked)
+	if not Engine.has_meta("bot"):
+		GameState.run["tutorial"] = {"ask": true}
 	SaveManager.save_run()
 	GameState.go("hired")
 
