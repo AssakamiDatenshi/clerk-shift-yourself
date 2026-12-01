@@ -25,9 +25,12 @@ const WEB_SOUNDS := "res://assets/sounds_web/"
 const MUSIC := "res://assets/audio/music/"
 const MENU_THEME := "menu_theme"
 const WORK_THEME := "work_theme"
+## The Shark's own track (tools/make_shark_music.py): it rises over the slowed office while
+## Shift is held and keeps its own tempo, so the world sounds slow and the hero does not.
+const SHARK_THEME := "shark_theme"
 const MENU_SCREENS := ["menu", "difficulty", "name_input", "stats"]   # where it is heard
 ## Level of each track at full, dB: the theme of the day stays far under the office.
-const MUSIC_DB := {MENU_THEME: -9.0, WORK_THEME: -21.0}
+const MUSIC_DB := {MENU_THEME: -9.0, WORK_THEME: -21.0, SHARK_THEME: -14.0}
 const MUSIC_BUS := "Music"
 const MUSIC_SOUNDS := ["music"]   # loops of an ambience that are music too
 const MUSIC_IN := 2.5     # seconds from silence to full
@@ -43,7 +46,7 @@ const VOLUME := {"click": -17.0, "tick": -15.0, "done": -12.0, "fail": -18.0,
 	"promotion": -10.0, "morning": -15.0, "hurry": -15.0, "thief": -13.0, "lunch": -15.0,
 	"buy": -15.0, "day_end": -14.0, "rush": -15.0, "stamp": -8.0,
 	"shark": -11.0, "shark_off": -15.0, "shark_denied": -13.0, "stomach": -12.0, "shark_ready": -16.0,
-	"shark_step": -19.0, "shark_pulse": -15.0, "shark_wind": -21.0,
+	"shark_step": -19.0, "shark_pulse": -19.0, "shark_wind": -21.0,
 	"crowd": -14.0, "city": -17.0, "music": -16.0,
 	"laugh": -12.0, "cheer": -13.0, "glass": -18.0, "car": -15.0, "horn": -22.0,
 	"steps": -10.0, "tension": -13.0, "axe": -4.0,
@@ -88,6 +91,7 @@ var _ambient: Array = []       # background one-shots, silenced with their ambie
 var _loops: Dictionary = {}    # loop name -> player
 var _loop_level: Dictionary = {}   # loop name -> 0 silent .. 1 full, on its way to what is wanted
 var music_player: AudioStreamPlayer
+var shark_music: AudioStreamPlayer   # the Shark's track, on the Music bus
 var music_wanted := false      # a menu screen is up
 var music_track := ""          # the track in music_player
 var music_level := 0.0         # 0 silent .. 1 full, on its way to what is wanted
@@ -121,6 +125,8 @@ func _ready() -> void:
 			_loops[sound].bus = MUSIC_BUS
 	music_player = _new_player()
 	music_player.bus = MUSIC_BUS
+	shark_music = _new_player()
+	shark_music.bus = MUSIC_BUS
 	get_tree().root.child_entered_tree.connect(_on_root_child)
 	get_tree().auto_accept_quit = false  # closing the window goes through quit_game
 	prepare()
@@ -425,6 +431,7 @@ func _fade_loops(delta: float) -> void:
 	var wanted: Array = AMBIENCE_LOOPS.get(current, [])
 	shark_level = move_toward(shark_level, 1.0 if shark_wanted else 0.0,
 		delta / (SHARK_IN if shark_wanted else SHARK_OUT))
+	_fade_shark_music()
 	for sound in LOOPS:
 		var player: AudioStreamPlayer = _loops[sound]
 		var shark := SHARK_LOOPS.has(sound)
@@ -444,6 +451,21 @@ func _fade_loops(delta: float) -> void:
 			player.volume_db = float(VOLUME[sound]) + linear_to_db(maxf(0.001, level * level)) \
 				- (0.0 if shark else _duck())
 			player.pitch_scale = 1.0 if shark else _slow()
+
+
+## The Shark's track follows the Shark's loops; it starts from its first beat every time.
+func _fade_shark_music() -> void:
+	if shark_level <= 0.0:
+		if shark_music.playing:
+			shark_music.stop()
+		return
+	if not shark_music.playing:
+		var track := _music_stream(SHARK_THEME)
+		if not track:
+			return
+		shark_music.stream = track
+		shark_music.play()
+	shark_music.volume_db = float(MUSIC_DB[SHARK_THEME]) + linear_to_db(maxf(0.001, shark_level * shark_level))
 
 
 ## How many dB the office and its music sink under the Shark.

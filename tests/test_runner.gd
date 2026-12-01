@@ -875,6 +875,16 @@ func _check_sound() -> void:
 	for kind in ["office", "street", ""]:
 		Sound.ambience(kind)
 		Sound._process(20.0)
+	# the Shark's own track rises over the office and stops with the Shark
+	Sound.ambience("office")
+	Sound.shark_mode(true)
+	Sound._process(1.0)
+	check(Sound.shark_music.playing and Sound.shark_music.stream != null, "sound: the Shark's track does not play")
+	Sound.shark_mode(false)
+	Sound._process(5.0)
+	check(not Sound.shark_music.playing, "sound: the Shark's track outlives the Shark")
+	Sound.ambience("")
+	Sound._process(20.0)
 
 
 ## Both languages have the same keys and the same {placeholders}, with the area files laid
