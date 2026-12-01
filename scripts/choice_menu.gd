@@ -1,6 +1,8 @@
 extends VBoxContainer
 ## Vertical list of options: arrows/WASD to move, action key or mouse to choose.
-## Option: {"text": String, "call": Callable, "enabled": bool (optional)}
+## Option: {"text": String, "call": Callable, "enabled": bool (optional),
+## "adjust": Callable (optional; left/right call it with -1 or 1 and show the text it returns,
+## a slider such as a volume)}
 ## "centered" and "mouse_only" are set before setup(). The selected line carries a lit bar
 ## that glides to it.
 
@@ -171,3 +173,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action("action"):
 		get_viewport().set_input_as_handled()
 		choose()
+	elif (event.is_action("move_left") or event.is_action("move_right")) and index < options.size() 			and options[index].has("adjust") and _enabled(index):
+		get_viewport().set_input_as_handled()
+		var adjust: Callable = options[index]["adjust"]
+		options[index]["text"] = str(adjust.call(1 if event.is_action("move_right") else -1))
+		Sound.play("tick")
+		_refresh()

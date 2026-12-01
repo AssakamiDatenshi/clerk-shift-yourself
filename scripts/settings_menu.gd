@@ -3,6 +3,7 @@ extends RefCounted
 
 const Dialog := preload("res://scripts/dialog.gd")
 const Hints := preload("res://scripts/feedback_hints.gd")
+const VOLUME_STEP := 10   # percent per press of left or right on a volume line
 
 
 ## owner: the node that shows the window; if it has a "modal" variable (office, street) the
@@ -10,11 +11,15 @@ const Hints := preload("res://scripts/feedback_hints.gd")
 ## with "Back" or Esc. The language can only be switched from the main menu (screens read
 ## texts when built).
 static func open(owner: Node, back: Callable, with_language: bool = false, selected: int = 0) -> Control:
-	var rows: Array = [   # [text, what it switches]
+	var rows: Array = [   # [text, what it switches, what left/right do (optional)]
 		[Effects.menu_text(), Effects.toggle],
 		[Sound.mute_text(), Sound.toggle_mute],
-		[Sound.volume_text(), Sound.cycle_volume],
-		[Sound.music_text(), Sound.cycle_music],
+		[Sound.volume_text(), Sound.cycle_volume, func(step: int) -> String:
+			Sound.set_volume(Sound.volume + VOLUME_STEP * step)
+			return Sound.volume_text()],
+		[Sound.music_text(), Sound.cycle_music, func(step: int) -> String:
+			Sound.set_music_volume(Sound.music_volume + VOLUME_STEP * step)
+			return Sound.music_text()],
 		[Texts.t("settings.fullscreen_on" if Config.get_value("fullscreen") else "settings.fullscreen_off"),
 			func(): Config.set_value("fullscreen", not Config.get_value("fullscreen"))],
 		[Texts.t("settings.blood_on" if Config.get_value("blood") else "settings.blood_off"),
@@ -37,6 +42,8 @@ static func open(owner: Node, back: Callable, with_language: bool = false, selec
 		options.append({"text": rows[i][0], "call": func():
 			switch.call()
 			open(owner, back, with_language, i)})
+		if rows[i].size() > 2:
+			options[-1]["adjust"] = rows[i][2]
 	options.append({"text": Texts.t("common.back"), "call": back})
 	var window := Dialog.open(owner, Texts.t("settings.title"), "", options)
 	var menu: Node = window.find_children("*", "VBoxContainer", true, false)[0]
