@@ -1,7 +1,7 @@
 # Клерк (Shift Yourself) — правила проекта
 
 Источник истины по игре: [GAME_DESIGN.md](GAME_DESIGN.md). Как открыть и запустить:
-[README.md](README.md). Журнал: [PROGRESS.md](PROGRESS.md), решения:
+[README_RU.md](README_RU.md). Журнал: [PROGRESS.md](PROGRESS.md), решения:
 [QUESTIONS.md](QUESTIONS.md), замена арта и звука: [ASSETS.md](ASSETS.md).
 
 ## Карта кода

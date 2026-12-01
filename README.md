@@ -1,256 +1,97 @@
-# Клерк (Shift Yourself)
+# Clerk (Shift Yourself)
 
-**English:** [README_EN.md](README_EN.md) — about the game, controls, how it was made. Made for GitHub Game Off 2026.
+A pixel-art office career in the cold neon of the 1980s, made for **GitHub Game Off 2026**
+(theme: **SHIFT**). Godot 4.7.2, GDScript. Russian documentation: [README_RU.md](README_RU.md).
 
-Пиксельная игра про офис 80-х: из стажёра в архиве до босса на крыше. Godot 4.7.2, GDScript.
-Описание игры — [GAME_DESIGN.md](GAME_DESIGN.md).
+You start as an intern in a grey basement archive and climb five floors to the boss's red chair
+on the roof. **Hold the left Shift (or K) and you become the Shark:** black shades, slicked-back
+hair, a driving synth track, and the whole office sinks into slow motion around you —
+colleagues, thieves, the clock and every deadline — while you move a little faster and earn 30%
+more reputation. Every second in the mask raises suspicion and makes you hungry sooner, and a
+starving clerk cannot be the Shark. A soft glow at your feet tells you when the Shark is ready.
 
-## Как открыть проект
-1. Запусти Godot 4.7.2 (на этом компьютере —
-   `C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64.exe`).
-2. В менеджере проектов нажми **Import**, выбери файл `project.godot` из этой папки, потом
-   **Import & Edit**.
+## How SHIFT is the game
+- **Shift, the key:** the Shark is a held button, a choice every few seconds — slow the world
+  to beat a deadline, or stay a quiet clerk and keep suspicion and hunger down.
+- **Shift, the change:** each promotion moves you up a floor, and the office shifts with you —
+  from a dull grey archive to an open space, glass meeting rooms, the directors' floor and the
+  roof, brighter and richer every time. Your suit, watch, cards, haircut and car change too.
+- **Shift, the work day:** after the day shift comes the night street — a bar, shops, a diner,
+  a pharmacy, a barber, a car dealer… and the alley, where rivals can quietly disappear.
 
-## Как запустить
-Дважды щёлкни значок **Клерк** на рабочем столе: он открывает собранную игру
-`build\Clerk.exe`.
+## Play
+- **In the browser:** on the itch.io page (click the game once to turn the sound on).
+- **Windows:** download `Clerk.zip` from the itch.io page, unzip, run `Clerk.exe`. SmartScreen
+  may warn about an unknown publisher: *More info → Run anyway*.
+- **From source:** install Godot 4.7.2, import `project.godot`, press F5, or run
+  `godot --path .` in this folder.
 
-В редакторе — клавиша **F5**. Без редактора, из PowerShell в папке проекта:
+The game starts in English; Russian can be switched on in *Settings* in the main menu.
 
-```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64.exe" --path .
-```
-
-Собранная игра, если она уже собрана (см. ниже), — `build\Clerk.exe`.
-
-## Управление
-| Клавиша | Действие |
+## Controls
+| Key | Action |
 |---|---|
-| WASD или стрелки | ходить, выбирать пункты меню, листать витрину |
-| E, пробел или Enter | действие, пропуск перехода после работы |
-| левый Shift (или K), держать | Акула: мир вокруг замедляется, растут подозрения (только в офисе; обессилевшему от голода недоступна) |
-| Q | поручения помощнику (с этажа менеджера, когда он нанят) |
-| Esc | пауза в офисе (там же «закончить рабочий день»), закрыть окно на улице |
-| M | выключить и включить звук |
+| WASD / arrows | move, choose in menus; left/right change the volume in Settings |
+| E / Space / Enter | act, talk, take |
+| Left Shift (hold) or K | the Shark (in the office) |
+| Q | hand work to your assistant (from the manager's floor) |
+| Esc | pause; end the working day |
+| M | mute |
 
-## Как играть
-То же по слайдам — **Как играть** в главном меню и в паузе (офис и улица): слева список механик,
-справа живая картинка и пара строк, «Назад» / «Далее» или стрелки ← →. В паузе офиса день стоит.
-**Каталог** (меню, паузы, автосалон, салон красоты) показывает все машины и причёски с ценой и
-условиями открытия; купить можно только в самом магазине. Марки машин выдуманные.
+A new game asks *"Would you like a tutorial?"*. The tutorial explains each mechanic once, the
+first time it appears, with the clock stopped while you read; it can be skipped, and taken again
+from the main menu or the pause menu. *How to play* in both menus explains every mechanic with a
+small live picture.
 
-- **Shift Yourself.** Держи левый Shift (или K) в офисе — герой становится Акулой: чёрные очки, мир
-  вокруг замедляется (люди, воры, часы и сроки), сам герой чуть быстрее, репутации на 30% больше.
-  Пока маска надета, растут подозрения и быстрее приходит голод; обессилевшему (сытость ниже 25)
-  Акула недоступна. Правый Shift не работает нарочно: в Windows его удержание открывает «Фильтрацию
-  ввода». Тряску экрана и яркие эффекты можно выключить в настройках.
-- **Язык.** Пока язык не выбран в настройках, игра берёт язык системы: русский на русской Windows,
-  иначе английский. Версия для браузера всегда начинается по-английски.
-- Выбери сложность («Практикант» — самая лёгкая). Бери поручения у коллег со знаком «!», сдавай
-  их в срок и выполняй дневную норму: невыполненная норма — выговор, третий выговор — понижение,
-  а иногда увольнение.
-- Репутация даёт повышения, но без нужных костюма, часов и визиток она упирается в замок (часы
-  нужны уже стажёру). Всё это покупается вечером на улице.
-- Ешь вовремя (обед с должности клерка, перекус у кулера, ужин), стригись раз в несколько дней,
-  лови воров: мигающий красный «!» — подойди и нажми E.
-- **С этажа менеджера (третьего) нужен помощник.** Норма там рассчитана на двоих: найми его в
-  своём кабинете за компьютером (25 $ в день) и отдавай ему дела клавишей Q. Без помощника норму
-  этажей 3–5 почти не выполнить.
-- **Срочные поручения** (с должности клерка): розовый «!!» над коллегой вместо «!», три быстрые
-  ноты и сообщение справа. Срок на треть короче, деньги и репутация в 1.5 раза больше; сразу —
-  не больше одного. Не взял — ничего не теряешь, взял и опоздал — обычный штраф.
-- **События дня** (с должности клерка, с 3-го дня, не два утра подряд): первой новостью утра
-  иногда объявляют день премий (оплата +30%), проверку сверху (репутация +25%, штраф за просрочку
-  ×2), сломанный ксерокс (поручений на копии нет), аврал (поручения на 25% чаще) или тихий день
-  (воры не крадут). В офисе о событии напоминает первая строка справа внизу.
-- Вечером на улице в каждом месте одно действие: бар, магазины, закусочная, аптека, салон, переулок.
-  Утром игра сохраняется. Провал (увольнение) возвращает на первый этаж, остаётся только статистика.
+## How the game works
+- Tasks from colleagues marked "!" with deadlines and short mini-games: sorting, copying,
+  filing, reports, phones, coffee, printers, stamps, contracts, meetings. A daily quota; three
+  warnings mean a demotion.
+- Reputation earns promotions. Money buys the suit, watch, business cards, haircuts, lunch and
+  a car on the evening street.
+- Hunger and lunch, work thieves, rush tasks, daily events, an assistant, your own office.
+- Five floors, four difficulties, a new office layout every run; the game saves every morning.
+  A letter from the boss can spin the wheel of fate: nothing, a demotion or the sack.
+- Content note: stylised violence in a short alley scene (shadows on a wall; blood can be
+  switched off in Settings) and in the ending. No gore.
 
-## Как поправить картинку
-Вся графика нарисована в Aseprite. У каждой картинки есть исходник `art_src\<папка>\<имя>.aseprite`,
-а игра берёт PNG из `assets\sprites\` (значок — из `assets\icon\`). PNG и лежащие рядом `*.json`
-руками не правь: их перезаписывает экспорт.
+## Settings and accessibility
+Volume and music sliders, mute (M), graphics quality, fullscreen; screen shake, bright flashes
+and blood can each be switched off. The Shark listens to the **left** Shift or K only (holding
+the right Shift for 8 seconds opens Windows Filter Keys).
 
-1. Найди исходник по таблице в [ASSETS.md](ASSETS.md) («Инвентаризация арта»). У каждого PNG в
-   соседнем `.json` поле `src` тоже называет его исходник.
-2. Открой файл двойным щелчком или из Aseprite: **File → Open**.
-3. Поправь. Слои: `shadow`, `color`, `shade`, `outline`, `light`. Группы `@1` … `@5` — этажи
-   (в интерфейсе ещё `@menu`), теги — анимации и варианты, slices (`origin`, `foot`, `patch` и
-   другие) говорят игре, куда ставить картинку. Не меняй размер кадра, имена тегов и slices.
-   Слой с именем на `_` и скрытый слой в PNG не попадают.
-4. Сохрани (**Ctrl+S**) и экспортируй из PowerShell в папке проекта:
+## How it was made
+- **Art:** every sprite is drawn by Aseprite Lua scripts (`tools/aseprite/make_*.lua`) into
+  `art_src/*.aseprite` and exported to `assets/` (`tools/export_all.ps1`). The pixel font is
+  described pixel by pixel in `assets/fonts/pixel_font.txt`.
+- **Sound and music:** synthesized by code — the sound effects by `scripts/synth.gd`, the menu,
+  office and Shark themes by `tools/make_music.py`, `tools/make_work_music.py` and
+  `tools/make_shark_music.py`.
+- **Balance:** every number lives in `data/balance.gd`; texts in `data/texts_en.json`,
+  `data/texts_ru.json` and `data/text_parts/`. Code map: [docs/CODEMAP.md](docs/CODEMAP.md).
+- **Licenses and credits:** [CREDITS.md](CREDITS.md). No third-party assets, no real brands.
 
+### Use of AI
+The game was made with Claude Code (an AI coding assistant). AI wrote the code, the Aseprite
+scripts that draw the sprites, the sound and music synthesis, the texts and the trailer
+scripts. The author came up with the game, directed the design, art and sound, playtested and
+decided what stays.
+
+## Building
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\export_all.ps1
+# Windows
+godot --headless --path . --export-release "Windows Desktop" build/Clerk.exe
+# Browser: the sounds are rendered ahead of time, because a web build has no threads
+godot --headless --path . res://tools/web_sounds.tscn
+godot --headless --path . --export-release "Web" build/web/index.html
 ```
+The Godot 4.7.2 export templates must be installed. More details (in Russian): [README_RU.md](README_RU.md).
 
-Один файл или папку — быстрее: `... -File tools\export_all.ps1 -Only tiles/plant`. Если скрипт не
-находит Aseprite, укажи путь: `-Aseprite "D:\steam\steamapps\common\Aseprite\Aseprite.exe"`.
-В конце должно быть `EXPORT OK`.
-
-5. Запусти игру из исходников: свежий PNG виден сразу. Новым файлам нужен импорт
-   (`... Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`), а `Clerk.exe` надо
-   собрать заново.
-
-Исходники впервые нарисованы скриптами `tools\aseprite\make_*.lua`
-(`tools\aseprite\generate.ps1 -Name <имя>`). Готовый `.aseprite` они **никогда не
-перезаписывают без `-Force`**, поэтому твои правки в безопасности; с `-Force` правки в выбранных
-файлах пропадут. Если нужной картинки нет, игра пишет ошибку `ART MISSING <путь>` и показывает
-розовый квадрат. Подробно — [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md).
-
-## Настройки
-Меню **Настройки** (в главном меню, в паузе офиса и на улице):
-
-- **Графика: высокое / среднее** — качество. На слабом компьютере выбирай «среднее».
-- Звук, громкость, полный экран.
-- **Отладочная панель** — вкл/выкл.
-- **Язык** (только в главном меню) — русский (по умолчанию) или английский.
-
-Выбор запоминается в `%APPDATA%\Godot\app_userdata\Clerk\settings.json`. Значения по умолчанию —
-в `data/settings.json`. Что выключает каждое качество, и отдельные эффекты — `data/effects.json`.
-Сколько прохожих и машин на улице при каждом качестве — `data/street.json`.
-
-## Музыка
-Музыка меню — `assets\audio\music\menu_theme.wav` (заглушку делает `python tools\make_music.py`).
-Положи свой трек с тем же именем, чтобы заменить её.
-
-## Отладочная панель
-Для проверки: пропустить день, добавить репутацию, деньги или подозрения, перейти на любой этаж,
-задать seed этажей забега (по нему можно воспроизвести планировку).
-По умолчанию выключена. Включи её в настройках, затем в офисе, на улице или утром нажми **F12**
-или клавишу **`** (под Esc). Esc закрывает панель.
-
-Панель меняет текущее сохранение, а такие забеги тоже попадают в статистику.
-
-## Сборка для Windows
-В проекте есть настройка экспорта **Windows Desktop**. Нужны шаблоны экспорта Godot 4.7.2
-(в редакторе: **Editor → Manage Export Templates → Download and Install**). Из PowerShell в папке
-проекта (запущенную `Clerk.exe` сначала закрой):
-
-```powershell
-New-Item -ItemType Directory -Force build | Out-Null; & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --export-release "Windows Desktop" build/Clerk.exe
+## Tests
 ```
-
-Получится один файл `build\Clerk.exe`. Папка `build` в git не попадает. Для передачи игра
-упакована в `build\Clerk.zip` (внутри только `Clerk.exe`; сохранения и настройки игрока живут в
-`%APPDATA%\Godot\app_userdata\Clerk\` и в архив не попадают):
-
-```powershell
-Compress-Archive -Path build\Clerk.exe -DestinationPath build\Clerk.zip -Force
+godot --headless --path . res://tests/test_runner.tscn     # exit code 0 = OK
+godot --headless --path . res://tests/playthrough.tscn     # a bot plays the whole career
+godot --headless --path . res://tests/debug_run.tscn       # the finale and the sack by the wheel
+godot --headless --path . res://tests/balance_sim.tscn     # the balance in numbers
 ```
-
-## Сборка для браузера (itch.io)
-Настройка экспорта **Web** — однопоточная (itch.io не нужны особые заголовки сервера). Нужны
-веб-шаблоны Godot 4.7.2 (`web_*.zip` в `%APPDATA%\Godot\export_templates\4.7.2.stable\`). В браузере
-нет потоков, поэтому звуки там не синтезируются при старте, а берутся готовыми из
-`assets/sounds_web/` (в сборку для Windows эта папка не попадает). Если звук в `scripts/synth.gd`
-поменялся, сначала перепиши их:
-
-```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tools/web_sounds.tscn
-```
-
-```powershell
-New-Item -ItemType Directory -Force build\web | Out-Null; & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --export-release "Web" build/web/index.html
-```
-
-```powershell
-Compress-Archive -Path build\web\* -DestinationPath build\Clerk_web.zip -Force
-```
-
-На itch.io архив `Clerk_web.zip` загружается с отметкой «This file will be played in the browser»,
-размер окна — 1280×720. Проверить у себя: `python -m http.server 8060 --directory build/web`, затем
-открыть http://127.0.0.1:8060 в браузере.
-
-## Трейлер
-Ролик к выходу игры записывается из самой игры: `tools/trailer/director.gd` ставит сцены, бот
-играет их настоящими клавишами, Movie Maker пишет кадры и звук, а `make_trailer.py` монтирует их
-под выбранную музыку из `music.py`. Нужны Python с пакетами `numpy`, `scipy`, `pillow`, `imageio-ffmpeg`.
-Из папки проекта:
-
-```powershell
-python tools/trailer/make_trailer.py record
-```
-
-```powershell
-python tools/trailer/music.py
-```
-
-Послушай варианты музыки в `build\trailer\music` и укажи выбранный при монтаже:
-
-```powershell
-python tools/trailer/make_trailer.py edit --music 4_cinematic
-```
-
-Результат — `build\trailer\clerk_trailer_ru.mp4` (1920×1080, 60 кадров в секунду). Английская
-версия — те же команды с `--lang en`. Запись идёт около 25 минут и открывает окно игры: **не
-сворачивай его**, иначе кадры застынут (скрипт это замечает и переснимает дубль).
-
-- Надписи и слово на последнем экране («скоро») — `tools/trailer/texts.json`.
-- Порядок и длина кадров — функция `cut_list` в `make_trailer.py`; черновик монтажа без
-  кодирования — команда `preview`, кадры одного дубля — `sheet <дубль>`.
-- Переснять часть дублей: `record alley:1 shops:3`.
-
-Второй трейлер (31 с, на английском, по раскадровке) собирает `make_trailer_v2.py` командами
-`record`, `edit` и `check`; результат — `build\trailer\clerk_trailer_v2.mp4`. Третий (для джема, с Акулой) —
-`make_trailer_v3.py`, `build\trailer\clerk_trailer_v3.mp4`.
-
-Четвёртый (30 с, для страницы джема) — `make_trailer_v4.py`: анкета и печать HIRED, работа в подвале,
-нарезка мини-игр, Shift в обеденной суматохе (до и после нажатия), карьера и вечер, тёмный поворот,
-финальная карточка. Кадры игры — только в целом масштабе (×3, ×4, ×6), окна магазинов и колесо — на
-чистом фоне. Дубли пишутся на диск D (`D:\clerk_trailer_v4_takes`, другая папка задаётся переменной
-`CLERK_TAKES_V4`). Команды: `record`, `preview`, `frames <секунды>`, `edit`, `check` (листы по 2 кадра в
-секунду в `build\trailer\check_v4` и громкость). Результат — `build\trailer\clerk_trailer_v4.mp4`.
-Пятый (25 с, правки по разбору четвёртого) — `make_trailer_v5.py`, те же команды, те же дубли плюс
-`rush:1` и `wheel:3:fire`; результат — `build\trailer\clerk_trailer_v5.mp4`. Шестой (36,9 с, спокойный
-темп третьего) — `make_trailer_v6.py`, те же дубли; результат — `build\trailer\clerk_trailer_v6.mp4`.
-
-## Проверки
-Все проверки без окна одной командой, из PowerShell в папке проекта:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\check_all.ps1
-```
-
-В конце — таблица «имя — время — результат» и строка `CHECK ALL: OK`. Проверка считается
-упавшей, если она не дошла до своего `OK`, вышла с ошибкой или в выводе есть `SCRIPT ERROR` или
-неожиданный `ART MISSING`; полный вывод каждой — в `build\check_logs`. Полный прогон идёт около
-25 минут, половину занимает `check_floorgen`. Снимки интерфейса (`check_ui`) требуют окна и
-пропускаются. Одну проверку или несколько:
-`... -File tools\check_all.ps1 -Only check_work,check_lunch`. Другой путь к Godot — ключ `-Godot`
-или переменная `GODOT`.
-
-Отдельные проверки так же; в конце вывода должно быть `OK`, а в выводе не должно быть
-`SCRIPT ERROR`.
-
-```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/test_runner.tscn --quit-after 100000
-```
-
-```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn --fixed-fps 30 --quit-after 2000000
-```
-
-```powershell
-& "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/debug_run.tscn --fixed-fps 60 --quit-after 200000
-```
-
-Первая проверяет части игры, вторая проходит игру от меню до финала, третья — путь через
-отладочную панель и увольнение. Остальные проверки по частям игры — `tests/check_*.tscn`, баланс —
-`tests/balance_sim.tscn` и `tests/walkthrough.tscn` (подробности — в [CLAUDE.md](CLAUDE.md)).
-
-Боты обучения не видят. Чтобы бот прошёл игру с обучением (соглашается на него и листает выноски):
-
-```powershell
-$env:CLERK_BOT_TUTORIAL = "1"; & "C:\Users\artur\Desktop\Pixel CLAY\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . res://tests/playthrough.tscn -- 7 60 tut; Remove-Item Env:CLERK_BOT_TUTORIAL
-```
-
-Посмотреть обучение и стены картинками (окно игры должно быть развёрнуто): дубли `tutorial:<этаж>` и
-`tutorialstreet:1` режиссёра трейлера, снимки стен до/после — `tools/wall_shots.py`.
-
-## Документы
-- [PROGRESS.md](PROGRESS.md) — что сделано и что проверить.
-- [docs/PLAN.md](docs/PLAN.md) — план улучшения по этапам и раздел «Передача».
-- [docs/PLAYTEST.md](docs/PLAYTEST.md) — чек-лист игры руками и замечания.
-- [QUESTIONS.md](QUESTIONS.md) — спорные решения.
-- [ASSETS.md](ASSETS.md) — список арта с размерами и имена звуков для замены.
+Set the environment variable `CLERK_BOT_TUTORIAL=1` to let the bots take the tutorial too.
