@@ -45,8 +45,11 @@ func get_value(key: String) -> Variant:
 
 
 ## The language of a first start, before the player has chosen one: Russian on a Russian
-## system, English everywhere else (data/settings.json holds the fallback, "en").
+## system, English everywhere else (data/settings.json holds the fallback, "en"). The browser
+## build always starts in English: it is played on the jam page.
 static func system_language() -> String:
+	if OS.has_feature("web"):
+		return "en"
 	return "ru" if OS.get_locale_language() == "ru" else "en"
 
 

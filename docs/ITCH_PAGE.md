@@ -67,7 +67,7 @@ The first floor teaches the basics. Try the Shark as soon as you have a task wit
 GOOD TO KNOW
 - Windows only (64-bit). Unzip and run Clerk.exe. Windows SmartScreen may warn about an unknown publisher: More info -> Run anyway.
 - The Shark listens to the LEFT Shift only: holding the right Shift for 8 seconds opens Windows Filter Keys. If tapping Shift five times opens Sticky Keys, use K instead.
-- English and Russian. The game follows your system language; switch it in Settings in the main menu.
+- English and Russian. The browser version starts in English, the Windows build follows your system language; switch it in Settings in the main menu.
 - Settings: screen shake and bright effects can be switched off; graphics quality; blood in the alley scene.
 
 CONTENT NOTE
