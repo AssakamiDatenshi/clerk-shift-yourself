@@ -379,6 +379,7 @@ func _ending() -> void:
 
 func _check_walk(office_scene: Node, keys: Array, what: String) -> void:
 	for entry in keys:
+		await _clear_tutorial(office_scene)
 		var start: Vector2 = office_scene.player.pos
 		var ahead: Rect2 = Rect2(start + Vector2(-9, 0) + entry[1] * 14.0, Vector2(18, 12))
 		if not office_scene.map.rect_free(ahead):
@@ -404,6 +405,31 @@ func _check_morning_save() -> void:
 		and GameState.run["letter"] == saved["letter"], "the morning save differs from the run")
 
 
+## With the tutorial on (CLERK_BOT_TUTORIAL=1): waits until no question or callout of the
+## tutorial stands over the floor, answering "Yes" to the question.
+func _clear_tutorial(office_scene: Node) -> void:
+	var began := clock
+	while office_scene.busy() and clock - began < 15.0:
+		var menu := menu_of(office_scene.modal) if _window(office_scene.modal) else null
+		if menu != null and str(menu.options[0]["text"]) == Texts.t("tutorial.yes"):
+			await choose_line(office_scene.modal, 0)
+		await get_tree().process_frame
+
+
+## The second run checks the menus: the question of the tutorial, if it comes, is answered
+## "Skip" (also a check that saying no works).
+func _decline_tutorial(office_scene: Node) -> void:
+	var began := clock
+	while clock - began < 3.0:
+		var menu := menu_of(office_scene.modal) if _window(office_scene.modal) else null
+		if menu != null and str(menu.options[0]["text"]) == Texts.t("tutorial.yes"):
+			await choose_line(office_scene.modal, 1)
+			await frames()
+			check(not office_scene.get("tutorial").is_on(), "the tutorial is on after Skip")
+			return
+		await get_tree().process_frame
+
+
 ## Walking and the pause menu with real keys. The floors differ from run to run: each time
 ## a key whose way is free is pressed.
 func _check_controls(office_scene: Node) -> void:
@@ -411,10 +437,13 @@ func _check_controls(office_scene: Node) -> void:
 		[KEY_DOWN, Vector2.DOWN], [KEY_UP, Vector2.UP]], "arrow keys do not move the hero")
 	await _check_walk(office_scene, [[KEY_S, Vector2.DOWN], [KEY_W, Vector2.UP], [KEY_D, Vector2.RIGHT],
 		[KEY_A, Vector2.LEFT]], "WASD does not move the hero")
+	await _clear_tutorial(office_scene)
 	await tap(KEY_ESCAPE)
 	check(office_scene.busy(), "no pause menu")
 	await tap(KEY_ENTER)
-	check(not office_scene.busy(), "pause menu does not close")
+	var guide: Variant = office_scene.get("tutorial")
+	var callout_up: bool = is_instance_valid(guide) and is_instance_valid(guide.callout) and office_scene.modal == guide.callout
+	check(not office_scene.busy() or callout_up, "pause menu does not close")
 
 
 ## From the loading screen into the office.
@@ -431,6 +460,7 @@ func _skip_loading(loading: Node = null) -> Node:
 
 ## Ends the day through the pause menu and waits for the summary.
 func _end_day(office_scene: Node) -> void:
+	await _clear_tutorial(office_scene)
 	await tap(KEY_ESCAPE)
 	await pick("office.pause_end_day")
 	await pick("office.end_yes")
@@ -478,6 +508,7 @@ func _second_run() -> void:
 	var room := await _skip_loading()
 	if not room:
 		return
+	await _decline_tutorial(room)
 	check(GameState.run["name"] == "Zed" and GameState.level() == 0 and GameState.run["day"] == 1
 		and GameState.run["counters"]["tasks"] == 0 and GameState.run["dead"].is_empty(), "second run: old state left")
 	check(int(Stats.data["runs"]) == runs + 1, "second run: counted wrongly")
